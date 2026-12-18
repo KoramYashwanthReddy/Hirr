@@ -8,6 +8,6 @@
 - **Log & Header Sanitization:** `CorrelationFilter`, `GatewayHeaderSanitizationFilter`, `SanitizedHeaderHttpServletRequestWrapper`.
 - **Tamper-Evident & Tenant Auditing:** `TenantSecurityAuditLogger`, `WebhookRecoveryAudit`, and IAM audit logs (`docs/audits/module-61-iam-audit-integration-2026-12-05.md`).
 - **SBOM Generation:** `cyclonedx-maven-plugin` (`2.9.1`, CycloneDX 1.6) configured in `pom.xml`.
-- **Licensing Posture:** Proprietary / unlicensed (`pom.xml` `<licenses/>` empty; `frontend/package.json` `"license": "UNLICENSED"`).
+- **Licensing Posture:** Open-source under **Apache License, Version 2.0** (`LICENSE`, `NOTICE`, `pom.xml`, `services/pom.xml`, `frontend/package.json`).
 
 See [Privacy & Retention Controls](privacy-and-retention.md).

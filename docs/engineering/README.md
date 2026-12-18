@@ -31,5 +31,6 @@ npm --prefix frontend run build
 ## Engineering References
 
 - [15-Module Services Reactor](services-reactor.md)
+- [Extending & Reusing HirrApp Components](extending-and-reusing.md)
 - [Architecture Decision Records (ADRs)](adrs/README.md)
 - [Repository Rules](../standards/README.md)

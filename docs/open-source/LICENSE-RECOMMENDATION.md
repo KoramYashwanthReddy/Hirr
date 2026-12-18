@@ -1,6 +1,6 @@
 # License Evaluation & Recommendation
 
-> **Status:** `PENDING_OWNER_APPROVAL` — No `LICENSE` file has been added to HirrApp, and `pom.xml` / `frontend/package.json` remain unlicensed until explicit owner approval is granted.
+> **Status:** `APPLIED` — Approved by repository owner on `2026-12-19`. **Apache License 2.0** is now applied via root `LICENSE`, `NOTICE`, `pom.xml`, `services/pom.xml`, and `frontend/package.json`.
 
 ## 1. License Comparison for HirrApp
 

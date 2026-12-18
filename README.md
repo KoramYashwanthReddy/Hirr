@@ -1,6 +1,11 @@
-﻿# HirrApp
+# HirrApp
 
-HirrApp is a recruitment platform for candidate discovery, employer job management, and hiring workflows. This repository contains a Java/Spring Boot backend, two maintained browser UI surfaces, and an optional Maven service reactor.
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-21%2B-orange.svg)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.1-brightgreen.svg)](pom.xml)
+[![Pre-Release](https://img.shields.io/badge/Version-0.1.0--alpha.1-informational.svg)](CHANGELOG.md)
+
+HirrApp is an open-source recruitment platform for candidate discovery, employer job management, and hiring workflows, licensed under the [Apache License, Version 2.0](LICENSE). This repository contains a Java 21 / Spring Boot 4 backend, two maintained browser UI surfaces, and an optional 15-module Maven service reactor.
 
 > **Repository status:** This README describes the code and deployment configuration present in this repository. It does not claim that every feature, service, integration, or security control is enabled in every environment, or that the platform has completed an external security or compliance certification.
 

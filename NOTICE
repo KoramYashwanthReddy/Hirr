@@ -1,0 +1,10 @@
+HirrApp
+Copyright 2026 Yashwanth Reddy Koram
+
+This product includes software developed by Yashwanth Reddy Koram
+(https://github.com/KoramYashwanthReddy/Hirr).
+
+Third-party runtime and build dependencies are licensed under their respective
+open-source licenses (predominantly Apache-2.0, MIT, BSD-2-Clause, and ISC),
+as cataloged in the project CycloneDX SBOM (application.cdx.json) and
+docs/open-source/LICENSE-RECOMMENDATION.md.

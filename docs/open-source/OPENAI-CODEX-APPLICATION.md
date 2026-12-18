@@ -6,9 +6,9 @@
 
 | Official Requirement | `Hirr` (`KoramYashwanthReddy/Hirr`) | Extracted `egress-guard` Library |
 | --- | --- | --- |
-| **Public GitHub repository** | **BLOCKED** (currently private/local; awaiting owner approval) | **PENDING** (awaiting owner approval to create public repo) |
+| **Public GitHub repository** | **PENDING PUSH/VISIBILITY** (local commits & untracked `data/` ready; awaiting push + Public toggle) | **PENDING** (awaiting owner approval to create public repo) |
 | **Primary / core maintainer** | **PASS** (`Yashwanth Reddy Koram`, 46 commits, sole author) | **PASS** (`Yashwanth Reddy Koram`) |
-| **OSI-approved license** | **BLOCKED** (unlicensed; `Apache-2.0` recommended, awaiting approval) | **PASS** (`Apache-2.0` applied) |
+| **OSI-approved license** | **PASS** (`Apache-2.0` applied to `LICENSE`, `NOTICE`, `pom.xml`, `services/pom.xml`, `frontend/package.json`) | **PASS** (`Apache-2.0` applied) |
 | **Active maintenance history** | **PASS** (46 commits on `main`, active multi-month development) | **NEW EXTRACTION** (1 initial local commit; no external history yet) |
 | **Ecosystem impact / broad adoption** | **EARLY STAGE** (0 external stars/contributors; full-stack app rather than a reusable library) | **STRONG REUSABILITY** (zero-dependency Java 21 SSRF + webhook security library; 0 stars at launch) |
 

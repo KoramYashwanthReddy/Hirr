@@ -82,11 +82,11 @@ logs/
 frontend/node_modules/
 frontend/.npm/
 
-# Runtime data & document uploads (preserves tracked test fixtures)
+# Runtime data & document uploads
 data/documents/users/*
-!data/documents/users/61/
 data/company-branding/*
 data/invoices/*
+data/support-attachments/*
 
 # AI agents, assistant configurations & local governance rules
 /rules/

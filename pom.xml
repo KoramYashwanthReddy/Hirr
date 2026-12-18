@@ -11,20 +11,28 @@
 	<groupId>com.hyrrapp</groupId>
 	<artifactId>hyrrapp</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
+	<name>HirrApp</name>
+	<description>Modular enterprise recruitment and hiring platform built with Java 21, Spring Boot 4, PostgreSQL, Redis, and React 19.</description>
+	<url>https://github.com/KoramYashwanthReddy/Hirr</url>
 	<licenses>
-		<license/>
+		<license>
+			<name>Apache License, Version 2.0</name>
+			<url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+			<distribution>repo</distribution>
+		</license>
 	</licenses>
 	<developers>
-		<developer/>
+		<developer>
+			<id>KoramYashwanthReddy</id>
+			<name>Yashwanth Reddy Koram</name>
+			<url>https://github.com/KoramYashwanthReddy</url>
+		</developer>
 	</developers>
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<connection>scm:git:https://github.com/KoramYashwanthReddy/Hirr.git</connection>
+		<developerConnection>scm:git:ssh://git@github.com/KoramYashwanthReddy/Hirr.git</developerConnection>
+		<tag>HEAD</tag>
+		<url>https://github.com/KoramYashwanthReddy/Hirr</url>
 	</scm>
 	<properties>
 		<java.version>21</java.version>
