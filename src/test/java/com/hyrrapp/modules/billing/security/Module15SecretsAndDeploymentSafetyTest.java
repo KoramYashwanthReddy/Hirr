@@ -56,10 +56,14 @@ public class Module15SecretsAndDeploymentSafetyTest {
             env.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             env.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
             env.setProperty("hyrrapp.security.encryption.master-key", "dedicated-vault-billing-encryption-key-minimum-32-bytes");
-            env.setProperty("spring.datasource.url", "jdbc:postgresql://db.prod.internal:5432/hyrrapp_prod");
+            env.setProperty("spring.datasource.url", "jdbc:postgresql://db.prod.internal:5432/hyrrapp_prod?sslmode=verify-full");
+            env.setProperty("spring.datasource.username", "hyrrapp_app");
             env.setProperty("spring.datasource.password", "vault_db_pass_9281!xK#");
+            env.setProperty("spring.flyway.user", "hyrrapp_migrator");
+            env.setProperty("spring.flyway.password", "vault_flyway_migrator_pass_9281!xK#");
             env.setProperty("app.redis.enabled", "true");
             env.setProperty("app.redis.host", "redis.prod.internal");
+            env.setProperty("spring.data.redis.ssl.enabled", "true");
             env.setProperty("spring.data.redis.password", "vault_managed_redis_password_9281!xK#");
             env.setProperty("hyrrapp.services.internal-service-key", "a_very_secure_internal_service_key_min_32_bytes_long!");
             env.setProperty("hyrrapp.payment.razorpay.key-id", "rzp_live_1234567890ABCDEF");

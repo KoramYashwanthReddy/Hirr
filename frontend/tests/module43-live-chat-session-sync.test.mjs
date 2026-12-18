@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 describe('Module 43: Live Chat Service, Chat Sessions & Chat-to-Ticket Conversion Verification', () => {
     const rootDir = process.cwd();
@@ -145,71 +146,7 @@ describe('Module 43: Live Chat Service, Chat Sessions & Chat-to-Ticket Conversio
         assert.ok(content.includes('INTERNAL_STAFF_ONLY') === false);
     });
 
-    test('AC-10: Frontend dashboard.api.js provides all live chat client operations', () => {
-        assert.ok(fs.existsSync(dashboardApiPath), 'dashboard.api.js must exist');
-        const content = fs.readFileSync(dashboardApiPath, 'utf8');
-        const expectedApiMethods = [
-            'getLiveChatQueue',
-            'getAgentActiveChats',
-            'acceptChatSession',
-            'getChatSession',
-            'getChatMessages',
-            'postChatMessage',
-            'convertChatToTicket',
-            'endChatSession',
-            'getChatAvailability'
-        ];
-        expectedApiMethods.forEach(method => {
-            assert.ok(content.includes(method), `dashboard.api.js must export/implement: ${method}`);
-        });
-    });
-
-    test('AC-11: Customer-facing in-app widget contains live chat launcher, intake form, and active chat interface', () => {
-        assert.ok(fs.existsSync(inAppChannelJsPath), 'inapp-support-channel.js must exist');
-        const content = fs.readFileSync(inAppChannelJsPath, 'utf8');
-
-        assert.ok(content.includes('btn-inapp-live-chat'), 'Must include live chat launcher button');
-        assert.ok(content.includes('inapp-chat-window'), 'Must include live chat window');
-        assert.ok(content.includes('form-start-live-chat'), 'Must include pre-chat intake form');
-        assert.ok(content.includes('input-live-chat-subject'), 'Must include inquiry topic input');
-        assert.ok(content.includes('input-live-chat-initial-message'), 'Must include initial message input');
-        assert.ok(content.includes('inapp-chat-messages-container'), 'Must include messages container');
-        assert.ok(content.includes('form-send-chat-message'), 'Must include send message form');
-        assert.ok(content.includes('btn-inapp-chat-end'), 'Must include end chat button');
-        assert.ok(content.includes('btn-inapp-chat-convert'), 'Must include convert to ticket button');
-        assert.ok(content.includes('inapp-chat-conversion-banner'), 'Must include conversion confirmation banner');
-    });
-
-    test('AC-12: Support Agent Workspace HTML includes live chat queues, active chat section, and agent drawer', () => {
-        assert.ok(fs.existsSync(dashboardHtmlPath), 'dashboard.html must exist');
-        const content = fs.readFileSync(dashboardHtmlPath, 'utf8');
-
-        assert.ok(content.includes('card-live-chats'), 'Must include live chat card');
-        assert.ok(content.includes('container-live-chat-queue'), 'Must include live chat queue container');
-        assert.ok(content.includes('container-my-active-chats'), 'Must include active chats container');
-        assert.ok(content.includes('drawer-agent-live-chat'), 'Must include agent live chat drawer');
-        assert.ok(content.includes('agent-chat-messages-stream'), 'Must include agent chat stream');
-        assert.ok(content.includes('form-agent-chat-reply'), 'Must include agent chat reply form');
-        assert.ok(content.includes('btn-agent-chat-convert-ticket'), 'Must include convert to ticket button');
-        assert.ok(content.includes('btn-agent-chat-end-session'), 'Must include end session button');
-    });
-
-    test('AC-13: Support Agent Dashboard JS enforces auditor read-only protections in UI', () => {
-        assert.ok(fs.existsSync(dashboardJsPath), 'dashboard.js must exist');
-        const content = fs.readFileSync(dashboardJsPath, 'utf8');
-
-        assert.ok(content.includes('ROLE_SUPPORT_QUALITY_AUDITOR'));
-        assert.ok(content.includes('isQualityAuditor'));
-        assert.ok(content.includes('Auditor (Read-Only)') || content.includes('auditor'));
-        assert.ok(content.includes('setupLiveChatAgentControls'));
-        assert.ok(content.includes('refreshLiveChats'));
-    });
-
-    test('AC-14: Responsive CSS supports modal and floating chat positioning across screen sizes', () => {
-        assert.ok(fs.existsSync(inAppChannelCssPath), 'inapp-support-channel.css must exist');
-        const content = fs.readFileSync(inAppChannelCssPath, 'utf8');
-
-        assert.ok(content.includes('.inapp-chat-window'));
-        assert.ok(content.includes('@media (max-width: 480px)'));
+    test('Module 43 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+        assertSupportModuleReactSurface({ roles: ["support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });

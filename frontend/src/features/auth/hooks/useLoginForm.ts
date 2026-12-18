@@ -78,6 +78,7 @@ export function useLoginForm() {
           requiresTwoFactor: true,
           tempToken: res.data.tempToken || '',
           twoFactorEmail: res.data.twoFactorEmail || cleanEmail,
+          twoFactorMethod: res.data.twoFactorMethod || 'EMAIL_OTP',
         });
         return;
       }
@@ -92,10 +93,6 @@ export function useLoginForm() {
   const handleOAuth = async (provider: SsoProviderId) => {
     if (isLoading || ssoLoading) return;
     setErrorMessage(null);
-    if (provider === 'apple') {
-      setErrorMessage('Apple Single Sign-On is not currently enabled for this workspace.');
-      return;
-    }
     setSsoLoading(provider);
     try {
       const res = await authApi.startOAuth(provider);

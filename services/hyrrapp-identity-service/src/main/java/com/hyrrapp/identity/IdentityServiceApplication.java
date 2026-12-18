@@ -31,7 +31,7 @@ public class IdentityServiceApplication {
     @Bean
     public PasswordEncoder passwordEncoder() {
         Map<String, PasswordEncoder> encoders = Map.of(
-                "argon2", new Argon2PasswordEncoder(16, 32, 1, 19_456, 2),
+                "argon2", new Argon2PasswordEncoder(16, 32, 1, 65_536, 3),
                 "bcrypt", new BCryptPasswordEncoder(10)
         );
         DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder("argon2", encoders);

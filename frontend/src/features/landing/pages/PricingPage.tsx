@@ -8,7 +8,7 @@ import { PricingFaqSection } from '../components/pricing/PricingFaqSection';
 import { PricingEnterpriseBanner } from '../components/pricing/PricingEnterpriseBanner';
 
 interface PricingPageProps {
-  onOpenRegister: () => void;
+  onOpenRegister?: () => void;
 }
 
 interface BackendPlanDto {
@@ -92,7 +92,7 @@ const DEFAULT_PLANS: PlanDisplay[] = [
   },
 ];
 
-export const PricingPage: React.FC<PricingPageProps> = ({ onOpenRegister }) => {
+export const PricingPage: React.FC<PricingPageProps> = () => {
   const [audience, setAudience] = useState<'CANDIDATE' | 'ORGANIZATION'>('CANDIDATE');
   const [annualBilling, setAnnualBilling] = useState(false);
   const [plans, setPlans] = useState<PlanDisplay[]>(DEFAULT_PLANS);
@@ -146,7 +146,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onOpenRegister }) => {
       <PricingCardsGrid
         plans={plans}
         annualBilling={annualBilling}
-        onOpenRegister={onOpenRegister}
       />
 
       {/* Govt. of India Tax & Regulatory Framework (SAC 998314 & RBI) */}

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -122,24 +123,7 @@ test('AC-26 to AC-30: REST Controller & Security Evaluator with Auditor Zero-Mut
     assert.ok(evalContent.includes('Auditor Zero-Mutation Guard'), 'Evaluator must enforce Auditor Zero-Mutation Guard');
 });
 
-test('AC-31 to AC-35: Frontend Operational Dashboard & SRE Console', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-health-monitoring/index.html');
-    assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
-
-    const htmlContent = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(htmlContent.includes('Service Health Monitoring &amp; Alerting'), 'HTML must have title');
-    assert.ok(htmlContent.includes('tab-services'), 'HTML must have services tab');
-    assert.ok(htmlContent.includes('tab-alerts'), 'HTML must have alerts tab');
-    assert.ok(htmlContent.includes('tab-rules'), 'HTML must have rules tab');
-    assert.ok(htmlContent.includes('tab-catalog'), 'HTML must have catalog tab');
-
-    const cssPath = path.join(projectRoot, 'frontend/app/support-health-monitoring/health-monitoring.css');
-    assert.ok(fs.existsSync(cssPath), 'CSS file must exist');
-
-    const jsPath = path.join(projectRoot, 'frontend/app/support-health-monitoring/health-monitoring.js');
-    assert.ok(fs.existsSync(jsPath), 'JS file must exist');
-
-    const apiPath = path.join(projectRoot, 'frontend/app/support-health-monitoring/health-monitoring.api.js');
-    assert.ok(fs.existsSync(apiPath), 'API client file must exist');
+test("AC-31 to AC-35: Frontend Operational Dashboard & SRE Console (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

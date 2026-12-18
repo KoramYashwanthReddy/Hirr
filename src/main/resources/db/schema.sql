@@ -11,11 +11,16 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(50) NOT NULL,
     email VARCHAR(100) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    security_profile JSONB NOT NULL DEFAULT '{}'::jsonb,
+    failed_auth_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMP WITHOUT TIME ZONE,
+    last_authenticated_at TIMESTAMP WITHOUT TIME ZONE,
     role VARCHAR(50) NOT NULL DEFAULT 'USER',
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_users_email UNIQUE (email)
+    CONSTRAINT uk_users_email UNIQUE (email),
+    CONSTRAINT chk_users_failed_auth_count_nonnegative CHECK (failed_auth_count >= 0)
 )^^^
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (email)^^^
@@ -627,9 +632,8 @@ CREATE TABLE IF NOT EXISTS identity_login_states (
 CREATE INDEX IF NOT EXISTS idx_identity_state_expires ON identity_login_states(expires_at)^^^
 
 -- Existing deployments created this table from the auth entity. OIDC identity keys
--- are issuer + subject^^^ retain legacy provider/subject uniqueness for old links.
-ALTER TABLE IF EXISTS external_identities ADD COLUMN IF NOT EXISTS issuer VARCHAR(500)^^^
-CREATE INDEX IF NOT EXISTS idx_external_identity_issuer_subject ON external_identities(issuer, provider_subject)^^^
+-- are issuer + subject; retain legacy provider/subject uniqueness for old links.
+-- (Index idx_external_identity_issuer_subject is created after external_identities table definition below.)
 
 -- 17. INTERVIEW EVALUATIONS TABLE
 CREATE TABLE IF NOT EXISTS interview_evaluations (
@@ -8765,6 +8769,8 @@ CREATE TABLE IF NOT EXISTS external_identities (
 
 CREATE INDEX IF NOT EXISTS idx_external_identity_user_id          ON external_identities(user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_external_identity_provider_subject ON external_identities(provider, provider_subject)^^^
+ALTER TABLE IF EXISTS external_identities ADD COLUMN IF NOT EXISTS issuer VARCHAR(500)^^^
+CREATE INDEX IF NOT EXISTS idx_external_identity_issuer_subject ON external_identities(issuer, provider_subject)^^^
 
 -- 19. user_search_histories (UserSearchHistory entity — Search module)
 CREATE TABLE IF NOT EXISTS user_search_histories (

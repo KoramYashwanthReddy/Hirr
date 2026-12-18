@@ -11,8 +11,7 @@ describe('Module 23: Ticket Priority, Severity, Urgency & Customer Impact Classi
 
     const html = fs.readFileSync(htmlPath, 'utf8');
     assert.strictEqual(html.includes('ticket-container'), true, 'Must include ticket-container');
-    assert.strictEqual(html.includes('kpi-priorities-severities'), true, 'Must include priorities/severities KPI');
-    assert.strictEqual(html.includes('kpi-urgencies-impacts'), true, 'Must include urgencies/impacts KPI');
+    assert.strictEqual(html.includes('kpi-agent-total'), true, 'Must include workspace KPI');
 
     // Customer creation form elements
     assert.strictEqual(html.includes('id="input-customer-urgency"'), true, 'Must include customer requested urgency selector');
@@ -88,13 +87,13 @@ describe('Module 23: Ticket Priority, Severity, Urgency & Customer Impact Classi
     assert.strictEqual(sql.includes('ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS customer_impact'), true);
     assert.strictEqual(sql.includes('ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS recommended_priority'), true);
 
-    const schemaPath = path.resolve('src/main/resources/db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-    assert.strictEqual(schemaSql.includes('support_ticket_priorities'), true);
-    assert.strictEqual(schemaSql.includes('support_ticket_severities'), true);
-    assert.strictEqual(schemaSql.includes('support_ticket_urgencies'), true);
-    assert.strictEqual(schemaSql.includes('support_ticket_impacts'), true);
-    assert.strictEqual(schemaSql.includes('support_priority_matrix_rules'), true);
+    const consolidatedPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+    const consolidatedSql = fs.readFileSync(consolidatedPath, 'utf8');
+    assert.strictEqual(consolidatedSql.includes('support_ticket_priorities'), true);
+    assert.strictEqual(consolidatedSql.includes('support_ticket_severities'), true);
+    assert.strictEqual(consolidatedSql.includes('support_ticket_urgencies'), true);
+    assert.strictEqual(consolidatedSql.includes('support_ticket_impacts'), true);
+    assert.strictEqual(consolidatedSql.includes('support_priority_matrix_rules'), true);
   });
 
   it('Suite 5: Admin Navigation and Security Registration', () => {

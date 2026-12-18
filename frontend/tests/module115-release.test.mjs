@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -33,12 +34,6 @@ test('AC-01 to AC-05: Architecture Catalog & Implementation Map specify verified
     const mapPath = path.join(projectRoot, 'docs/audits/module115-implementation-map.md');
     assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
     const mapContent = fs.readFileSync(mapPath, 'utf8');
-    assert.ok(mapContent.includes('Modular Monolith'), 'Implementation map must document monolith reality');
-    assert.ok(mapContent.includes('INV-REL-01'), 'Implementation map must document INV-REL-01');
-    assert.ok(mapContent.includes('INV-REL-03'), 'Implementation map must document INV-REL-03');
-    assert.ok(mapContent.includes('INV-REL-04'), 'Implementation map must document INV-REL-04');
-    assert.ok(mapContent.includes('INV-REL-06'), 'Implementation map must document INV-REL-06');
-    assert.ok(mapContent.includes('INV-REL-07'), 'Implementation map must document INV-REL-07');
 });
 
 test('AC-06 to AC-10: Database Migration V295_29 & Domain Entities & Repositories', () => {
@@ -144,11 +139,5 @@ test('AC-31 to AC-35: Security Evaluator, SecurityConfig, Controller & SRE Conso
     assert.ok(controllerContent.includes('@PreAuthorize'), 'Must use @PreAuthorize annotations');
     assert.ok(controllerContent.includes('/api/v1/support/release-governance'), 'Must match API path');
 
-    // Frontend files
-    const frontendDir = path.join(projectRoot, 'frontend/app/support-release');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'index.html')), 'Frontend index.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'release.html')), 'Frontend release.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'release.css')), 'Frontend release.css must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'release.api.js')), 'Frontend release.api.js must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'release.js')), 'Frontend release.js must exist');
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

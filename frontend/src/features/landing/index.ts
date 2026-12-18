@@ -17,7 +17,6 @@ export { TrustCenterPage } from './pages/TrustCenterPage';
 
 export { Navbar } from './components/Navbar';
 export { Footer } from './components/Footer';
-export { AuthModal } from './components/AuthModal';
 export { SectionHeader } from './components/SectionHeader';
 export { FeatureSplitLayout } from './components/FeatureSplitLayout';
 export { StatMetricCard } from './components/StatMetricCard';

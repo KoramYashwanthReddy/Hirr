@@ -18,6 +18,7 @@ public class ChangePasswordRequest {
     private String currentPassword;
 
     @NotBlank(message = "New password is required")
-    @StrongPassword(message = "New password must be 15 to 128 characters and must not be a commonly used password")
+    @Size(max = 512, message = "Password is too long")
+    @StrongPassword(message = "New password must be 15 to 256 characters and must not be a commonly used password")
     private String newPassword;
 }

@@ -37,6 +37,7 @@ public class OwnerAccountRequest {
     private String title;
 
     @NotBlank(message = "Password is required")
+    @Size(max = 512, message = "Password is too long")
     @StrongPassword
     private String password;
 

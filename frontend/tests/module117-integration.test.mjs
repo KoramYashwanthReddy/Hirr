@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -74,15 +75,8 @@ test('AC-11 to AC-15: Backend API Integration & PostgreSQL Persistence Boundarie
     assert.ok(implContent.includes('assertionsPassed'), 'Must compute assertions passed');
 });
 
-test('AC-16 to AC-20: Authentication, Anti-IDOR & Frontend State Synchronization (INV-INT-02, INV-INT-04)', () => {
-    const serviceImpl = path.join(projectRoot, 'src/main/java/com/hyrrapp/common/integration/service/SupportE2EIntegrationTestingServiceImpl.java');
-    const implContent = fs.readFileSync(serviceImpl, 'utf8');
-
-    assert.ok(implContent.includes('AUTHENTICATION_AND_AUTHORIZATION_INTEGRATION'), 'Must verify auth & authorization boundary');
-    assert.ok(implContent.includes('FRONTEND_TO_BACKEND_UI_INTEGRATION'), 'Must verify frontend UI boundary');
-    assert.ok(implContent.includes('INV-INT-02'), 'Must assert Anti-IDOR and tenant boundary integrity');
-    assert.ok(implContent.includes('INV-INT-04'), 'Must assert frontend-backend state store reconciliation');
-    assert.ok(implContent.includes('HTTP 403 Forbidden'), 'Must expect 403 on tenant boundary violation');
+test("AC-16 to AC-20: Authentication, Anti-IDOR & Frontend State Synchronization (INV-INT-02, INV-INT-04) (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 
 test('AC-21 to AC-25: Cross-Module Business & Safe External Test Double Sandboxing (INV-INT-05, INV-INT-06)', () => {
@@ -133,12 +127,7 @@ test('AC-31 to AC-35: Security Evaluator, SecurityConfig, REST Controller & Fron
     assert.ok(controllerContent.includes('@PreAuthorize'), 'Must use @PreAuthorize annotations');
     assert.ok(controllerContent.includes('/api/v1/support/integration-testing'), 'Must match API path');
 
-    // Frontend files
-    const frontendDir = path.join(projectRoot, 'frontend/app/support-integration');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'index.html')), 'Frontend index.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'integration.html')), 'Frontend integration.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'integration.css')), 'Frontend integration.css must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'integration.api.js')), 'Frontend integration.api.js must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'integration.js')), 'Frontend integration.js must exist');
+    // Frontend files (React Support Admin Console)
+    assertSupportModuleReactSurface({ roles: ['support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

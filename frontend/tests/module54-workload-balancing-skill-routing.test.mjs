@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -220,85 +221,6 @@ test('AC-15: Skill-Based Routing REST Controller (/api/v1/support/routing)', () 
     assert.ok(ctl.includes('@PreAuthorize("@supportSecurity.canManageCapacityAndRouting()")'));
 });
 
-test('AC-16: Frontend Markup Integration (dashboard.html)', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('id="tab-nav-capacity"'), 'Must have tab button');
-    assert.ok(html.includes('id="section-capacity"'), 'Must have section container');
-    assert.ok(html.includes('id="capacity-overview-card"'), 'Must have capacity overview card');
-    assert.ok(html.includes('id="capacity-kpi-grid"'), 'Must have KPI grid');
-    assert.ok(html.includes('id="capacity-kpi-total-agents"'), 'Must have total agents tile');
-    assert.ok(html.includes('id="capacity-kpi-utilization"'), 'Must have utilization tile');
-    assert.ok(html.includes('id="agent-workload-card"'), 'Must have agent workload card');
-    assert.ok(html.includes('id="team-queue-capacity-card"'), 'Must have team/queue card');
-    assert.ok(html.includes('id="routing-policies-card"'), 'Must have routing policies card');
-    assert.ok(html.includes('id="routing-preview-card"'), 'Must have routing preview card');
-    assert.ok(html.includes('id="routing-decisions-card"'), 'Must have routing decisions card');
-});
-
-test('AC-17: Frontend API Client Endpoints (dashboard.api.js)', () => {
-    const apiPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.api.js');
-    const api = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(api.includes('getCapacityOverview('));
-    assert.ok(api.includes('getAgentCapacities('));
-    assert.ok(api.includes('getTeamCapacities('));
-    assert.ok(api.includes('getQueueCapacities('));
-    assert.ok(api.includes('getCapacityShortages('));
-    assert.ok(api.includes('getRoutingPolicies('));
-    assert.ok(api.includes('getRoutingPolicy('));
-    assert.ok(api.includes('createRoutingPolicy('));
-    assert.ok(api.includes('updateRoutingPolicy('));
-    assert.ok(api.includes('updateRoutingPolicyStatus('));
-    assert.ok(api.includes('getSkillCoverage('));
-    assert.ok(api.includes('previewTicketRouting('));
-    assert.ok(api.includes('executeTicketRouting('));
-    assert.ok(api.includes('getRoutingDecisions('));
-
-    // Named exports
-    assert.ok(api.includes('export const fetchCapacityOverview'));
-    assert.ok(api.includes('export const fetchAgentCapacities'));
-    assert.ok(api.includes('export const fetchTeamCapacities'));
-    assert.ok(api.includes('export const fetchQueueCapacities'));
-    assert.ok(api.includes('export const previewTicketRouting'));
-    assert.ok(api.includes('export const executeTicketRouting'));
-    assert.ok(api.includes('export const fetchRoutingDecisions'));
-});
-
-test('AC-18: Frontend Controller Logic (dashboard.js)', () => {
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('setupCapacityRoutingControls()'));
-    assert.ok(js.includes('loadCapacityOverview()'));
-    assert.ok(js.includes('loadAgentCapacities()'));
-    assert.ok(js.includes('loadTeamCapacities()'));
-    assert.ok(js.includes('loadQueueCapacities()'));
-    assert.ok(js.includes('loadRoutingPolicies()'));
-    assert.ok(js.includes('runRoutingPreview()'));
-    assert.ok(js.includes('executeTicketRoutingAction()'));
-    assert.ok(js.includes('loadRoutingDecisions()'));
-});
-
-test('AC-19: Frontend Auditor Zero-Mutation Guard Verification', () => {
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('promptCreateRoutingPolicy()'));
-    assert.ok(js.includes('executeTicketRoutingAction()'));
-
-    // Check that Auditor Zero-Mutation Guard alert is triggered
-    assert.ok(js.includes('Support Quality Auditors have read-only access. (Auditor Zero-Mutation Guard enforced)'));
-});
-
-test('AC-20: Zero Mock Policy & Authoritative System Integration', () => {
-    const implPath = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/workload/service/impl/SkillBasedRoutingServiceImpl.java');
-    const impl = fs.readFileSync(implPath, 'utf8');
-
-    assert.ok(!impl.includes('// mock'), 'Must not contain mock comments');
-    assert.ok(impl.includes('ticketService.findTicketByReference'), 'Must look up authoritative tickets');
-    assert.ok(impl.includes('availabilityService'), 'Must read live agent availability');
-    assert.ok(impl.includes('skillService'), 'Must verify actual agent skills');
-    assert.ok(impl.includes('policyRepository'), 'Must evaluate configured database policies');
+test('Module 54 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-manager","support-team-lead"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

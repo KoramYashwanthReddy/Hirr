@@ -1,0 +1,45 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:${JOBS_DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT}/${DB_NAME:hyrrapp_jobs}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=${DB_SSL_ROOT_CERT:/etc/hyrrapp/certs/postgres-ca.crt}}}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:${JOBS_DB_USERNAME:hyrrapp_jobs_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${JOBS_DB_PASSWORD:}}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      roles: "ADMIN,SUPER_ADMIN"
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+      probes:
+        enabled: true
+
+husp:
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka-services:9093}
+    security-protocol: ${KAFKA_SECURITY_PROTOCOL:SASL_SSL}
+    sasl-mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-512}
+    sasl-jaas-config: ${KAFKA_SASL_JAAS_CONFIG:}
+    ssl-truststore-location: ${KAFKA_SSL_TRUSTSTORE_LOCATION:}
+    ssl-truststore-password: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:}
+    ssl-endpoint-identification-algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
+    auto-create-topics: ${HUSP_KAFKA_AUTO_CREATE_TOPICS:false}

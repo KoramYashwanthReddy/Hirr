@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/workflow-configuration-versioning-catalog.json');
@@ -16,7 +17,7 @@ const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules
 const VALIDATION_SERVICE_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/workflow/service/WorkflowConfigurationValidationService.java');
 const CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/workflow/controller/WorkflowConfigurationController.java');
 const AUDIT_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/workflow/controller/WorkflowAuditController.java');
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -185,74 +186,6 @@ test('AC-15: REST Controllers Contract Verification', () => {
     assert.ok(auditCtrlCode.includes('@RequestMapping("/api/v1/support/admin/configuration-audit")'));
 });
 
-test('AC-16: Frontend Markup Integration in dashboard.html', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="tab-nav-workflow-config"'), 'Workflow tab navigation button required');
-    assert.ok(html.includes('id="section-workflow-config"'), 'Workflow section container required');
-    assert.ok(html.includes('id="workflow-kpi-grid"'), 'KPI metrics grid required');
-    assert.ok(html.includes('id="workflow-inventory-card"'), 'Workflow inventory card required');
-    assert.ok(html.includes('id="workflow-editor-card"'), 'Draft editor card required');
-    assert.ok(html.includes('id="workflow-version-history-card"'), 'Immutable version history card required');
-    assert.ok(html.includes('id="workflow-comparison-card"'), 'Comparison diff viewer card required');
-    assert.ok(html.includes('id="workflow-audit-card"'), 'Administrative audit trail card required');
-});
-
-test('AC-17: Frontend API Client Endpoints in dashboard.api.js', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    const requiredMethods = [
-        'getWorkflowConfigurationsOverview',
-        'getWorkflowConfigurations',
-        'getWorkflowConfiguration',
-        'createWorkflowConfiguration',
-        'updateWorkflowDraft',
-        'validateWorkflowDraft',
-        'publishWorkflowConfiguration',
-        'getWorkflowVersions',
-        'getWorkflowVersionDetail',
-        'compareWorkflowVersions',
-        'restoreWorkflowVersion',
-        'archiveWorkflowConfiguration',
-        'getWorkflowAuditLogs'
-    ];
-    for (const method of requiredMethods) {
-        assert.ok(apiCode.includes(method), `dashboard.api.js must include ${method}`);
-    }
-});
-
-test('AC-18: Frontend Controller Logic in dashboard.js', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const jsCode = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    const requiredHandlers = [
-        'setupWorkflowConfigurationControls',
-        'loadWorkflowOverview',
-        'loadWorkflowConfigurations',
-        'selectWorkflowConfiguration',
-        'saveWorkflowDraftAction',
-        'validateWorkflowDraftAction',
-        'publishWorkflowVersionAction',
-        'loadWorkflowVersions',
-        'compareWorkflowVersionAction',
-        'restoreWorkflowVersionAction',
-        'promptCreateWorkflowConfig',
-        'loadWorkflowAuditLogs'
-    ];
-    for (const handler of requiredHandlers) {
-        assert.ok(jsCode.includes(handler), `dashboard.js must define ${handler}`);
-    }
-});
-
-test('AC-19: Frontend Auditor Zero-Mutation Guard Enforcement', () => {
-    const jsCode = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(jsCode.includes('ROLE_SUPPORT_QUALITY_AUDITOR'), 'dashboard.js must reference auditor role');
-    assert.ok(jsCode.includes('Auditor Zero-Mutation Guard enforced'), 'Must display auditor notification for mutations');
-    assert.ok(jsCode.includes('isQualityAuditor()'), 'Checks quality auditor state');
-});
-
-test('AC-20: Zero Mock Policy & Authoritative System Integration', () => {
-    const implCode = fs.readFileSync(SERVICE_IMPL_PATH, 'utf8');
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(!implCode.includes('// mock data'), 'Backend must not have mock data');
-    assert.ok(!apiCode.includes('return Promise.resolve({ mock: true })'), 'Frontend API client must not return mock stubs');
+test('Module 55 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-manager","support-team-lead"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

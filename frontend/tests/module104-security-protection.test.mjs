@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const BASE_DIR = path.resolve('.');
 
@@ -129,26 +130,6 @@ test('AC-26 to AC-30: REST API Controller & Endpoints Specification', () => {
     assert.ok(ctrlCode.includes('getJwtKeyStatus'));
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real API Client', () => {
-    const frontDir = path.join(BASE_DIR, 'frontend/app/support-security-protection');
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-protection.html')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-protection.css')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-protection.js')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-protection.api.js')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'index.html')));
-
-    const html = fs.readFileSync(path.join(frontDir, 'security-protection.html'), 'utf8');
-    assert.ok(html.includes('data-tab="health"'));
-    assert.ok(html.includes('data-tab="keys"'));
-    assert.ok(html.includes('data-tab="services"'));
-    assert.ok(html.includes('data-tab="encryption"'));
-    assert.ok(html.includes('data-tab="webhooks"'));
-    assert.ok(html.includes('data-tab="catalog"'));
-
-    const apiJs = fs.readFileSync(path.join(frontDir, 'security-protection.api.js'), 'utf8');
-    assert.ok(apiJs.includes('getSecretHealth'));
-    assert.ok(apiJs.includes('encryptPayload'));
-    assert.ok(apiJs.includes('decryptPayload'));
-    assert.ok(apiJs.includes('createServiceIdentity'));
-    assert.ok(apiJs.includes('verifyWebhookSignature'));
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real API Client (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

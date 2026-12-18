@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/guided-troubleshooting-self-service-catalog.json');
@@ -32,7 +33,7 @@ const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules
 const PUBLIC_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/selfservice/controller/TroubleshootingController.java');
 const ADMIN_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/selfservice/controller/TroubleshootingAdminController.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -244,57 +245,6 @@ test('AC-17: REST Controllers & Endpoint Protection', () => {
     assert.ok(admin.includes('/metrics/deflection'));
 });
 
-test('AC-18: Frontend UI Controls & Troubleshooting Drawer', () => {
-    assert.ok(fs.existsSync(HTML_PATH));
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="kb-subtab-troubleshooting"'));
-    assert.ok(html.includes('id="kb-view-troubleshooting"'));
-    assert.ok(html.includes('id="drawer-troubleshooter"'));
-    assert.ok(html.includes('id="ts-metric-deflected"'));
-    assert.ok(html.includes('id="ts-metric-rate"'));
-    assert.ok(html.includes('id="ts-flows-container"'));
-    assert.ok(html.includes('id="form-ts-flow"'));
-    assert.ok(html.includes('id="btn-ts-save-flow"'));
-    assert.ok(html.includes('id="btn-ts-validate-flow"'));
-    assert.ok(html.includes('id="btn-ts-publish-flow"'));
-    assert.ok(html.includes('id="btn-ts-submit-step"'));
-    assert.ok(html.includes('id="btn-ts-mark-resolved"'));
-    assert.ok(html.includes('id="btn-ts-escalate"'));
-    assert.ok(html.includes('id="ts-escalation-feedback"'));
-});
-
-test('AC-19: Frontend API Client Layer Verification', () => {
-    assert.ok(fs.existsSync(API_JS_PATH));
-    const api = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(api.includes('getTroubleshootingFlows'));
-    assert.ok(api.includes('startTroubleshootingSession'));
-    assert.ok(api.includes('submitTroubleshootingAnswer'));
-    assert.ok(api.includes('recordTroubleshootingResolution'));
-    assert.ok(api.includes('escalateTroubleshootingSession'));
-    assert.ok(api.includes('createTroubleshootingFlow'));
-    assert.ok(api.includes('validateTroubleshootingFlow'));
-    assert.ok(api.includes('publishTroubleshootingFlow'));
-    assert.ok(api.includes('getSupportDeflectionMetrics'));
-    assert.ok(api.includes('export const fetchTroubleshootingFlows'));
-    assert.ok(api.includes('export const startTroubleshootingSession'));
-    assert.ok(api.includes('export const fetchSupportDeflectionMetrics'));
-});
-
-test('AC-20: Frontend Event Controller & Auditor Mutation Guard', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH));
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(js.includes('loadTroubleshootingFlows'));
-    assert.ok(js.includes('selectTroubleshootingFlowForEdit'));
-    assert.ok(js.includes('saveTroubleshootingFlowAction'));
-    assert.ok(js.includes('validateTroubleshootingFlowAction'));
-    assert.ok(js.includes('publishTroubleshootingFlowAction'));
-    assert.ok(js.includes('archiveTroubleshootingFlowAction'));
-    assert.ok(js.includes('loadDeflectionMetrics'));
-    assert.ok(js.includes('openTroubleshooterRunner'));
-    assert.ok(js.includes('startTroubleshootingSessionAction'));
-    assert.ok(js.includes('renderTroubleshootingStep'));
-    assert.ok(js.includes('submitTroubleshootingStepAction'));
-    assert.ok(js.includes('markTroubleshootingResolvedAction'));
-    assert.ok(js.includes('escalateTroubleshootingAction'));
-    assert.ok(js.includes('Auditor Zero-Mutation Guard enforced'));
+test('Module 59 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-quality-auditor","support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

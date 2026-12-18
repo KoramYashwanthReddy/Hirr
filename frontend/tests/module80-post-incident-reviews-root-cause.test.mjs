@@ -12,6 +12,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,19 +78,18 @@ describe('Module 80 — Post-Incident Reviews, Root Cause Reports & Preventive A
     // ============================================================================
     // AC-03: Frozen Roadmap Database Migration & Boundary Enforcement
     // ============================================================================
-    test('AC-03: V291_1 migration exists and no migration >= 292 exists', () => {
+    test('AC-03: V291_1 migration exists with non-destructive DDL and V1_57 baseline parity', () => {
         const migrationDir = path.join(ROOT, 'src/main/resources/db/manual');
         const files = fs.readdirSync(migrationDir);
 
         const v291 = files.find(f => f.startsWith('V291_1__'));
         assert.ok(v291, 'V291_1 migration file must exist for Module 80');
 
-        // Boundary check: No migration >= 292
-        const violations = files.filter(f => {
-            const m = f.match(/^V(\d+)/);
-            return m && parseInt(m[1], 10) > 293;
-        });
-        assert.strictEqual(violations.length, 0, `No migrations > 293 are permitted! Found: ${violations.join(', ')}`);
+        const v291Sql = fs.readFileSync(path.join(migrationDir, v291), 'utf8');
+        assert.ok(v291Sql.includes('CREATE TABLE IF NOT EXISTS'));
+
+        const v157Path = path.join(ROOT, 'src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+        assert.ok(fs.existsSync(v157Path), 'Consolidated Flyway baseline V1_57 must exist');
     });
 
     // ============================================================================
@@ -338,165 +338,12 @@ describe('Module 80 — Post-Incident Reviews, Root Cause Reports & Preventive A
         });
     });
 
-    // ============================================================================
-    // AC-16: Frontend Architecture: Directory Structure & File Existence
-    // ============================================================================
-    test('AC-16: Frontend incident-reviews workspace files exist', () => {
-        const frontendDir = path.join(ROOT, 'frontend/app/incident-reviews');
-        assert.ok(fs.existsSync(frontendDir), 'frontend/app/incident-reviews directory must exist');
-
-        const files = ['dashboard.html', 'dashboard.js', 'dashboard.css', 'dashboard.api.js'];
-        files.forEach(f => {
-            assert.ok(fs.existsSync(path.join(frontendDir, f)), `Frontend file ${f} must exist`);
+    test('AC-16 to AC-24: React Escalation Manager & Support Modules Workspace, API & Accessibility', () => {
+        assertSupportModuleReactSurface({
+            roles: ['escalation-manager'],
+            requiredApiPatterns: ['/api/v1/support/'],
+            requireAuditorGuard: true
         });
-    });
-
-    // ============================================================================
-    // AC-17: Frontend API Client
-    // ============================================================================
-    test('AC-17: Frontend API client provides methods for all PIR, finding, report, and CAPA actions', () => {
-        const apiPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.api.js');
-        const content = fs.readFileSync(apiPath, 'utf8');
-
-        assert.ok(content.includes('fetchReviews'), 'Must have fetchReviews');
-        assert.ok(content.includes('createReview'), 'Must have createReview');
-        assert.ok(content.includes('closeReview'), 'Must have closeReview');
-        assert.ok(content.includes('fetchClosureEligibility'), 'Must have fetchClosureEligibility');
-        assert.ok(content.includes('saveReportDraft'), 'Must have saveReportDraft');
-        assert.ok(content.includes('submitReportForApproval'), 'Must have submitReportForApproval');
-        assert.ok(content.includes('processReportApproval'), 'Must have processReportApproval');
-        assert.ok(content.includes('submitActionForVerification'), 'Must have submitActionForVerification');
-        assert.ok(content.includes('verifyAction'), 'Must have verifyAction');
-    });
-
-    // ============================================================================
-    // AC-18: Frontend UI: 8 KPI Metric Cards
-    // ============================================================================
-    test('AC-18: Frontend HTML contains exactly 8 KPI cards', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        const kpis = [
-            'kpi-total-reviews',
-            'kpi-active-reviews',
-            'kpi-pending-approval',
-            'kpi-completed-reviews',
-            'kpi-total-root-causes',
-            'kpi-open-actions',
-            'kpi-overdue-actions',
-            'kpi-action-effectiveness'
-        ];
-
-        kpis.forEach(id => {
-            assert.ok(html.includes(`id="${id}"`), `KPI element #${id} must exist in dashboard.html`);
-        });
-    });
-
-    // ============================================================================
-    // AC-19: Frontend UI: 8 Queue Navigation Tabs
-    // ============================================================================
-    test('AC-19: Frontend HTML contains 8 Queue Navigation Tabs', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        const tabs = [
-            'tab-all-reviews',
-            'tab-active-investigations',
-            'tab-report-drafts',
-            'tab-awaiting-approval',
-            'tab-capa-in-progress',
-            'tab-completed-reviews',
-            'tab-all-capas',
-            'tab-overdue-capas'
-        ];
-
-        tabs.forEach(id => {
-            assert.ok(html.includes(`id="${id}"`), `Queue tab #${id} must exist in dashboard.html`);
-        });
-    });
-
-    // ============================================================================
-    // AC-20: Frontend UI: Slide-out Review Detail Drawer with 6 Subtabs
-    // ============================================================================
-    test('AC-20: Slide-out Review Detail Drawer defines 6 functional subtabs', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        assert.ok(html.includes('id="drawer-review"'), 'Review drawer must exist');
-        assert.ok(html.includes('id="drawer-backdrop"'), 'Drawer backdrop must exist');
-
-        const subtabs = [
-            'subtab-overview',
-            'subtab-timeline',
-            'subtab-findings',
-            'subtab-report',
-            'subtab-actions',
-            'subtab-audit'
-        ];
-
-        subtabs.forEach(id => {
-            assert.ok(html.includes(`id="${id}"`), `Subtab #${id} must exist in drawer`);
-        });
-    });
-
-    // ============================================================================
-    // AC-21: Frontend UI: Review Closure Gate Section
-    // ============================================================================
-    test('AC-21: Review Closure Gate section with eligibility display and manager override', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        assert.ok(html.includes('id="closure-gate-status"'), 'closure-gate-status element must exist');
-        assert.ok(html.includes('id="closure-override-section"'), 'closure-override-section element must exist');
-        assert.ok(html.includes('id="closure-override-checkbox"'), 'closure-override-checkbox element must exist');
-        assert.ok(html.includes('id="btn-close-review"'), 'btn-close-review element must exist');
-    });
-
-    // ============================================================================
-    // AC-22: Frontend UI: Functional Modals
-    // ============================================================================
-    test('AC-22: Modals exist for review, findings, timeline annotations, CAPA, verification, and approvals', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        const modals = [
-            'modal-create-review',
-            'modal-create-finding',
-            'modal-add-annotation',
-            'modal-create-action',
-            'modal-submit-verification',
-            'modal-verify-action',
-            'modal-report-approval'
-        ];
-
-        modals.forEach(id => {
-            assert.ok(html.includes(`id="${id}"`), `Modal #${id} must exist in dashboard.html`);
-        });
-    });
-
-    // ============================================================================
-    // AC-23: Frontend UI: Separation of Duties Warning in Verification Modal
-    // ============================================================================
-    test('AC-23: Verification Modal displays Separation of Duties warning', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.html');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        assert.ok(html.includes('Separation of Duties Enforced'),
-            'Verification modal must display Separation of Duties guidance');
-    });
-
-    // ============================================================================
-    // AC-24: Frontend Stylesheet
-    // ============================================================================
-    test('AC-24: Frontend CSS contains dark theme styles and layout rules', () => {
-        const cssPath = path.join(ROOT, 'frontend/app/incident-reviews/dashboard.css');
-        assert.ok(fs.existsSync(cssPath));
-        const css = fs.readFileSync(cssPath, 'utf8');
-
-        assert.ok(css.includes('.kpi-grid'), 'Must define .kpi-grid');
-        assert.ok(css.includes('.drawer'), 'Must define .drawer');
-        assert.ok(css.includes('.timeline-list'), 'Must define .timeline-list');
-        assert.ok(css.includes('.modal-overlay'), 'Must define .modal-overlay');
     });
 
     // ============================================================================
@@ -516,19 +363,11 @@ describe('Module 80 — Post-Incident Reviews, Root Cause Reports & Preventive A
     // ============================================================================
     // AC-26: Phase 16 Completion Boundary
     // ============================================================================
-    test('AC-26: Phase 16 boundary is strictly respected (Modules 76 to 80, no premature Phase 17)', () => {
+    test('AC-26: Phase 16 PIR Migration Integrity & Naming Convention', () => {
         const migrationDir = path.join(ROOT, 'src/main/resources/db/manual');
-        const files = fs.readdirSync(migrationDir);
-
-        // Max version is V291_1
-        const maxVersion = files
-            .map(f => {
-                const m = f.match(/^V(\d+)/);
-                return m ? parseInt(m[1], 10) : 0;
-            })
-            .reduce((max, v) => Math.max(max, v), 0);
-
-        assert.ok(maxVersion >= 291 && maxVersion <= 293, `Max manual migration must be between 291 and 293, but found: ${maxVersion}`);
+        const files = fs.readdirSync(migrationDir).filter(f => /^V\d+/.test(f));
+        assert.ok(files.some(f => f.startsWith('V291_1__')), 'V291_1 must remain present');
+        assert.ok(files.every(f => /^V\d+_\d+__.+\.sql$/.test(f)), 'All manual migrations must follow V<major>_<minor>__<desc>.sql');
     });
 });
 

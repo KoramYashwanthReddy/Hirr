@@ -42,6 +42,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -139,8 +140,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
             enforceFeatureAccess(companyId, FEATURE_STANDARD_ANALYTICS, "Standard Recruitment Pipeline Analytics");
         }
 
-        LocalDate start = (startDate != null) ? startDate : LocalDate.now().minusDays(30);
-        LocalDate end = (endDate != null) ? endDate : LocalDate.now();
+        LocalDate start = (startDate != null) ? startDate : LocalDate.now(ZoneOffset.UTC).minusDays(30);
+        LocalDate end = (endDate != null) ? endDate : LocalDate.now(ZoneOffset.UTC);
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
@@ -242,8 +243,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         }
         enforceFeatureAccess(companyId, FEATURE_JOB_OUTCOMES, "Offer & Hiring Outcome Analytics");
 
-        LocalDate start = (startDate != null) ? startDate : LocalDate.now().minusDays(30);
-        LocalDate end = (endDate != null) ? endDate : LocalDate.now();
+        LocalDate start = (startDate != null) ? startDate : LocalDate.now(ZoneOffset.UTC).minusDays(30);
+        LocalDate end = (endDate != null) ? endDate : LocalDate.now(ZoneOffset.UTC);
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
@@ -352,8 +353,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
             enforceFeatureAccess(companyId, FEATURE_STANDARD_ANALYTICS, "Standard Interview Analytics");
         }
 
-        LocalDate start = (startDate != null) ? startDate : LocalDate.now().minusDays(30);
-        LocalDate end = (endDate != null) ? endDate : LocalDate.now();
+        LocalDate start = (startDate != null) ? startDate : LocalDate.now(ZoneOffset.UTC).minusDays(30);
+        LocalDate end = (endDate != null) ? endDate : LocalDate.now(ZoneOffset.UTC);
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
@@ -464,8 +465,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
         }
         enforceFeatureAccess(companyId, FEATURE_TIME_METRICS, "Recruitment Duration & SLA Analytics");
 
-        LocalDate start = (startDate != null) ? startDate : LocalDate.now().minusDays(30);
-        LocalDate end = (endDate != null) ? endDate : LocalDate.now();
+        LocalDate start = (startDate != null) ? startDate : LocalDate.now(ZoneOffset.UTC).minusDays(30);
+        LocalDate end = (endDate != null) ? endDate : LocalDate.now(ZoneOffset.UTC);
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
@@ -624,8 +625,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
             default -> 30;
         };
 
-        LocalDate startDate = LocalDate.now().minusDays(days);
-        LocalDate endDate = LocalDate.now();
+        LocalDate startDate = LocalDate.now(ZoneOffset.UTC).minusDays(days);
+        LocalDate endDate = LocalDate.now(ZoneOffset.UTC);
 
         RecruitmentFunnelAnalyticsDto funnel = getFunnelAnalytics(companyId, startDate, endDate, null);
         RecruitmentDurationMetricsDto durations = getDurationMetrics(companyId, startDate, endDate);
@@ -945,8 +946,8 @@ public class RecruitmentAdvancedAnalyticsServiceImpl implements RecruitmentAdvan
             if (limit > 0 && limit < 900000) {
                 BigDecimal currentUsage = BigDecimal.ZERO;
                 if (usageRecordRepositoryProvider != null && usageRecordRepositoryProvider.getIfAvailable() != null) {
-                    LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-                    LocalDateTime endOfMonth = LocalDate.now().plusMonths(1).withDayOfMonth(1).atStartOfDay();
+                    LocalDateTime startOfMonth = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).atStartOfDay();
+                    LocalDateTime endOfMonth = LocalDate.now(ZoneOffset.UTC).plusMonths(1).withDayOfMonth(1).atStartOfDay();
                     currentUsage = usageRecordRepositoryProvider.getIfAvailable()
                             .sumQuantityForPeriod(billingAccountId, METRIC_REPORTS_EXPORTED, startOfMonth, endOfMonth, UsageRecordStatus.RECORDED);
                 }

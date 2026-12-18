@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const catalogPath = path.resolve('src/main/resources/architecture/support-evidence-retention-catalog.json');
 const migrationPath = path.resolve('src/main/resources/db/manual/V253_1__evidence_history_attachment_integrity_and_retention.sql');
-const schemaPath = path.resolve('src/main/resources/db/schema.sql');
+const schemaPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
 const agentApiPath = path.resolve('frontend/app/admin/support-tickets/api.js');
 const agentHtmlPath = path.resolve('frontend/app/admin/support-tickets/index.html');
 const agentScriptPath = path.resolve('frontend/app/admin/support-tickets/script.js');

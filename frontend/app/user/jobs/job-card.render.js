@@ -126,14 +126,16 @@ export function renderJobCardHTML(job, category = 'recommended') {
             const unitLabel = durUnit === 'HOURS' ? 'hrs' : (durUnit === 'BUSINESS_DAYS' ? 'business days' : (durUnit === 'CALENDAR_DAYS' ? 'calendar days' : 'days'));
             transparencyPills += `<span class="lk-card-transparency-pill responsiveness-commitment lk-responsiveness-badge lk-badge-commitment-high" style="background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;" title="Declared commitment: ${escapeHtml(durVal)} ${escapeHtml(durUnit)}. ${escapeHtml(comm.candidateExplanation || '')}">⚡ Responds within ${escapeHtml(durVal)} ${escapeHtml(unitLabel)}</span>`;
         }
-        if (respSignal.historicalEvidence && respSignal.historicalEvidence.publicDisplayMode !== 'SUPPRESSED') {
+        if (respSignal.historicalEvidence && !respSignal.insufficientData && respSignal.historicalEvidence.evidenceLevel !== 'INSUFFICIENT_DATA' && respSignal.historicalEvidence.publicDisplayMode !== 'SUPPRESSED') {
             const hist = respSignal.historicalEvidence;
             const timeLabel = (hist.medianResponseDays !== null && hist.medianResponseDays !== undefined)
                 ? (hist.medianResponseDays < 1 ? `${hist.medianResponseHours || '<24'}h` : `${Number(hist.medianResponseDays).toFixed(1)}d`)
                 : (hist.medianResponseHours ? `${hist.medianResponseHours}h` : null);
             const sampleCount = hist.eligibleApplicationsCount || hist.totalApplicationsObserved || hist.totalApplicationsEvaluated || 0;
             const rateStr = (hist.responseRatePct !== null && hist.responseRatePct !== undefined) ? `${Math.round(hist.responseRatePct)}% response rate` : '';
-            const medStr = timeLabel ? `Med ${timeLabel} response` : '';
+            const medStr = timeLabel
+                ? `Med ${timeLabel} response • Typically responds in ${hist.medianResponseDays !== null && hist.medianResponseDays !== undefined && hist.medianResponseDays >= 1 ? `${Number(hist.medianResponseDays).toFixed(1)} days` : timeLabel}`
+                : '';
             const histSummary = [rateStr, medStr].filter(Boolean).join(' • ');
 
             if (histSummary) {

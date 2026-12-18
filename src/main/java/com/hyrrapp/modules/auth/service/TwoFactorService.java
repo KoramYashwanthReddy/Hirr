@@ -12,6 +12,7 @@ public interface TwoFactorService {
      * and fires the OTP email. Returns the tempToken.
      */
     String initiate(String email, long expectedCredentialVersion);
+    String challengeMethod(long userId);
 
     /**
      * Verifies the OTP code for the given tempToken.
@@ -19,6 +20,8 @@ public interface TwoFactorService {
      * On failure, throws an exception.
      */
     AuthResponse verifyAndIssueToken(String tempToken, String code, HttpServletRequest request);
+
+    AuthResponse verifyRecoveryAndIssueToken(String tempToken, String recoveryCode, HttpServletRequest request);
 
     /**
      * Re-sends the OTP for an existing pending 2FA session.

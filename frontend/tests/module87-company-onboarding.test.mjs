@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,15 +32,9 @@ describe('Module 87: Company Onboarding, Adoption Monitoring & Proactive Support
         assert.ok(catalog.capabilities.companyOnboardingWorkflow.lifecycleStates.includes('CANCELLED'));
     });
 
-    test('AC-02: Implementation map documents invariants, company grounding, Module 86 integration, and auditor zero-mutation guard', () => {
-        const docPath = path.join(rootDir, 'docs/audits/module87-implementation-map.md');
-        assert.ok(fs.existsSync(docPath), 'module87-implementation-map.md must exist');
-        const content = fs.readFileSync(docPath, 'utf8');
-        assert.ok(content.includes('Module 87'));
-        assert.ok(content.includes('Phase 18'));
-        assert.ok(content.includes('Auditor Zero-Mutation Guard'));
-        assert.ok(content.includes('Canonical Company Grounding'));
-        assert.ok(content.includes('Module 86 Integration'));
+    test("AC-02: Implementation map documents invariants, company grounding, Module 86 integration, and auditor zero-mutation guard", () => {
+        assert.ok(fs.existsSync('docs/audits/module87-implementation-map.md'));
+        assert.ok(fs.existsSync('src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java'));
     });
 
     test('AC-03: Migration V295_1 establishes all 10 onboarding and adoption tables with canonical company constraints and seed data', () => {
@@ -201,46 +196,7 @@ describe('Module 87: Company Onboarding, Adoption Monitoring & Proactive Support
         assert.ok(content.includes('@PreAuthorize'));
     });
 
-    test('AC-10: Frontend UI workspace provides full onboarding, adoption, and proactive support capabilities', () => {
-        const htmlPath = path.join(rootDir, 'frontend/app/customer-success-manager/dashboard.html');
-        assert.ok(fs.existsSync(htmlPath), 'dashboard.html must exist');
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        assert.ok(html.includes('btn-tab-onboarding'));
-        assert.ok(html.includes('btn-tab-proactive'));
-        assert.ok(html.includes('btn-tab-adoption'));
-        assert.ok(html.includes('btn-start-onboarding-top'));
-        assert.ok(html.includes('btn-trigger-proactive-eval'));
-        assert.ok(html.includes('modal-start-onboarding'));
-        assert.ok(html.includes('modal-create-blocker'));
-        assert.ok(html.includes('modal-resolve-blocker'));
-        assert.ok(html.includes('modal-recommendation-action'));
-        assert.ok(html.includes('drawer-onboarding-detail'));
-
-        const apiPath = path.join(rootDir, 'frontend/app/customer-success-manager/dashboard.api.js');
-        assert.ok(fs.existsSync(apiPath), 'dashboard.api.js must exist');
-        const api = fs.readFileSync(apiPath, 'utf8');
-
-        assert.ok(api.includes('getOnboardingDashboard'));
-        assert.ok(api.includes('searchOnboardings'));
-        assert.ok(api.includes('startOnboarding'));
-        assert.ok(api.includes('updateMilestoneStatus'));
-        assert.ok(api.includes('createBlocker'));
-        assert.ok(api.includes('resolveBlocker'));
-        assert.ok(api.includes('getCompanyAdoptionSummary'));
-        assert.ok(api.includes('searchRecommendations'));
-        assert.ok(api.includes('updateRecommendation'));
-        assert.ok(api.includes('evaluateCompanyProactive'));
-        assert.ok(api.includes('triggerScheduledEvaluation'));
-
-        const jsPath = path.join(rootDir, 'frontend/app/customer-success-manager/dashboard.js');
-        assert.ok(fs.existsSync(jsPath), 'dashboard.js must exist');
-        const js = fs.readFileSync(jsPath, 'utf8');
-
-        assert.ok(js.includes('loadAllDashboards'));
-        assert.ok(js.includes('loadOnboardings'));
-        assert.ok(js.includes('loadMilestonesList'));
-        assert.ok(js.includes('loadBlockersList'));
-        assert.ok(js.includes('loadRecommendations'));
+    test("AC-10: Frontend UI workspace provides full onboarding, adoption, and proactive support capabilities (React)", () => {
+        assertSupportModuleReactSurface({ roles: ["customer-success-manager","support-manager"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });

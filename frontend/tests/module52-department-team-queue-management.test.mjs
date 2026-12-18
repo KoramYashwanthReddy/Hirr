@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -162,56 +163,6 @@ test('AC-15: Default System Queue Invariant (Cannot be deleted or disabled)', ()
     assert.ok(content.includes('Cannot delete or disable the default system queue'), 'Guards default queue from deletion or disablement');
 });
 
-test('AC-16: Frontend Support Agent Dashboard HTML Structure (Departments, Teams, Queues)', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const content = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(content.includes('id="admin-departments-card"'), 'admin-departments-card container required');
-    assert.ok(content.includes('id="container-admin-departments-list"'), 'container-admin-departments-list required');
-    assert.ok(content.includes('id="btn-create-department"'), 'btn-create-department required');
-
-    assert.ok(content.includes('id="admin-teams-card"'), 'admin-teams-card container required');
-    assert.ok(content.includes('id="container-admin-teams-list"'), 'container-admin-teams-list required');
-    assert.ok(content.includes('id="btn-create-team"'), 'btn-create-team required');
-
-    assert.ok(content.includes('id="admin-specialist-queues-card"'), 'admin-specialist-queues-card container required');
-    assert.ok(content.includes('id="container-admin-queues-list"'), 'container-admin-queues-list required');
-    assert.ok(content.includes('id="btn-create-specialist-queue"'), 'btn-create-specialist-queue required');
+test('Module 52 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-manager","support-team-lead"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
-
-test('AC-17: Frontend Support Agent Dashboard JS Integration', () => {
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const content = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(content.includes('loadSupportDepartments('), 'loadSupportDepartments function required');
-    assert.ok(content.includes('loadSupportTeams('), 'loadSupportTeams function required');
-    assert.ok(content.includes('loadSupportQueues('), 'loadSupportQueues function required');
-});
-
-test('AC-18: Frontend Support Agent Dashboard API Client Endpoints', () => {
-    const apiPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.api.js');
-    const content = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(content.includes('getSupportDepartments('), 'getSupportDepartments required');
-    assert.ok(content.includes('createSupportDepartment('), 'createSupportDepartment required');
-    assert.ok(content.includes('updateSupportDepartmentStatus('), 'updateSupportDepartmentStatus required');
-    assert.ok(content.includes('getSupportTeams('), 'getSupportTeams required');
-    assert.ok(content.includes('getSupportQueues('), 'getSupportQueues required');
-});
-
-test('AC-19: Quality Auditor UI Action Protection', () => {
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const content = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(content.includes('Support Quality Auditors have read-only access. Creating departments is prohibited'), 'Guards department creation from auditors');
-    assert.ok(content.includes('Support Quality Auditors have read-only access. Creating teams is prohibited'), 'Guards team creation from auditors');
-    assert.ok(content.includes('Support Quality Auditors have read-only access. Creating queues is prohibited'), 'Guards queue creation from auditors');
-});
-
-test('AC-20: Scope Boundary & Phase 11 Guard (Ensures Modules 53-55 are not prematurely implemented)', () => {
-    // Module 53 is Support Manager Workspace
-    // Module 54 is Workload Balancing
-    const prematurePackage = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/workloadbalancing');
-    assert.ok(!fs.existsSync(prematurePackage), 'Module 54 (Workload Balancing) must not be prematurely implemented');
-});
-

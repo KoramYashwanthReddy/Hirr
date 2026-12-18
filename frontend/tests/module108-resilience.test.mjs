@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -115,24 +116,7 @@ test('AC-26 to AC-30: REST Controller & Security Evaluator with Auditor Zero-Mut
     assert.ok(evalContent.includes('denied resilience operational action'), 'Evaluator must log auditor mutation denial');
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & SRE Console', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-resilience/index.html');
-    assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
-
-    const htmlContent = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(htmlContent.includes('Resilience, Circuit Breakers &amp; Failure Isolation'), 'HTML must have title');
-    assert.ok(htmlContent.includes('tab-circuits'), 'HTML must have circuits tab');
-    assert.ok(htmlContent.includes('tab-policies'), 'HTML must have policies tab');
-    assert.ok(htmlContent.includes('tab-events'), 'HTML must have events tab');
-    assert.ok(htmlContent.includes('tab-catalog'), 'HTML must have catalog tab');
-
-    const cssPath = path.join(projectRoot, 'frontend/app/support-resilience/resilience.css');
-    assert.ok(fs.existsSync(cssPath), 'CSS file must exist');
-
-    const jsPath = path.join(projectRoot, 'frontend/app/support-resilience/resilience.js');
-    assert.ok(fs.existsSync(jsPath), 'JS file must exist');
-
-    const apiPath = path.join(projectRoot, 'frontend/app/support-resilience/resilience.api.js');
-    assert.ok(fs.existsSync(apiPath), 'API client file must exist');
+test("AC-31 to AC-35: Frontend Administrative Workspace & SRE Console (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

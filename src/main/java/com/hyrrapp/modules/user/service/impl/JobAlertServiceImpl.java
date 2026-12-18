@@ -279,7 +279,6 @@ public class JobAlertServiceImpl implements JobAlertService {
             } catch (Exception ex) {
                 jobAlertDeliveryRepository.release(recipientUserId, alert.getId(), job.getId(), deliveryToken);
                 throw new IllegalStateException("Job alert delivery failed", ex);
-                // log.warn("Failed to create notification for alert {} and job {}: {}", alert.getId(), job.getId(), ex.getMessage());
             }
         }
 

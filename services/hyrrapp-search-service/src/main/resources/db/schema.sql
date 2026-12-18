@@ -335,26 +335,26 @@ CREATE TABLE IF NOT EXISTS user_search_preferences (
     -- Category A: Location Preferences
     preferred_locations TEXT,
     remote_only BOOLEAN DEFAULT FALSE,
-    location_boost_weight NUMERIC(3,2) DEFAULT 0.25,
+    location_boost_weight DOUBLE PRECISION DEFAULT 0.25,
     
     -- Category B: Employment Preferences
     preferred_employment_types TEXT,
-    employment_boost_weight NUMERIC(3,2) DEFAULT 0.20,
+    employment_boost_weight DOUBLE PRECISION DEFAULT 0.20,
     
     -- Category C: Experience Preferences
-    min_experience_years NUMERIC(4,1) DEFAULT 0.0,
-    max_experience_years NUMERIC(4,1) DEFAULT 30.0,
-    experience_boost_weight NUMERIC(3,2) DEFAULT 0.20,
+    min_experience_years DOUBLE PRECISION DEFAULT 0.0,
+    max_experience_years DOUBLE PRECISION DEFAULT 30.0,
+    experience_boost_weight DOUBLE PRECISION DEFAULT 0.20,
     
     -- Category D: Skill Preferences
     preferred_skills TEXT,
     required_skills TEXT,
-    skill_boost_weight NUMERIC(3,2) DEFAULT 0.35,
+    skill_boost_weight DOUBLE PRECISION DEFAULT 0.35,
     
     -- Category E: Industry and Department Preferences
     preferred_industries TEXT,
     preferred_departments TEXT,
-    industry_boost_weight NUMERIC(3,2) DEFAULT 0.15,
+    industry_boost_weight DOUBLE PRECISION DEFAULT 0.15,
     
     -- Category F: Search Presentation Preferences
     default_sort VARCHAR(50) DEFAULT 'relevance',

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/knowledge-categories-versioning-approval-catalog.json');
@@ -20,7 +21,7 @@ const SERVICE_IFACE_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/module
 const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/service/impl/KnowledgeGovernanceServiceImpl.java');
 const CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/controller/KnowledgeGovernanceController.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -221,52 +222,6 @@ test('AC-17: REST Controller & Endpoint Governance', () => {
     assert.ok(code.includes('/api/v1/support/admin/knowledge/approval-requests/{requestId}/withdraw'));
 });
 
-test('AC-18: Frontend UI Controls & Subtab Management', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="kb-subtab-categories"'));
-    assert.ok(html.includes('id="kb-subtab-approvals"'));
-    assert.ok(html.includes('id="kb-view-categories"'));
-    assert.ok(html.includes('id="kb-view-approvals"'));
-    assert.ok(html.includes('id="kb-versions-panel"'));
-    assert.ok(html.includes('id="btn-kb-compare-revs"'));
-    assert.ok(html.includes('id="kb-diff-panel"'));
-    assert.ok(html.includes('id="modal-kb-approval-submit"'));
-    assert.ok(html.includes('id="form-kb-category"'));
-    assert.ok(html.includes('id="btn-kb-approve-request"'));
-    assert.ok(html.includes('id="btn-kb-reject-request"'));
-    assert.ok(html.includes('id="btn-kb-withdraw-request"'));
-});
-
-test('AC-19: Frontend API Client Layer', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const code = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(code.includes('getReaderKnowledgeCategories'));
-    assert.ok(code.includes('getAdminKnowledgeCategories'));
-    assert.ok(code.includes('createKnowledgeCategory'));
-    assert.ok(code.includes('updateKnowledgeCategory'));
-    assert.ok(code.includes('getArticleRevisions'));
-    assert.ok(code.includes('compareArticleRevisions'));
-    assert.ok(code.includes('restoreArticleRevision'));
-    assert.ok(code.includes('submitArticleApproval'));
-    assert.ok(code.includes('getArticleApprovalRequests'));
-    assert.ok(code.includes('approveArticleRequest'));
-    assert.ok(code.includes('rejectArticleRequest'));
-    assert.ok(code.includes('withdrawArticleRequest'));
-});
-
-test('AC-20: Frontend Event Controller & Auditor Zero-Mutation Guard', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const code = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(code.includes('loadKnowledgeCategories'));
-    assert.ok(code.includes('saveKnowledgeCategoryAction'));
-    assert.ok(code.includes('loadArticleRevisions'));
-    assert.ok(code.includes('restoreArticleRevisionAction'));
-    assert.ok(code.includes('compareArticleRevisionsAction'));
-    assert.ok(code.includes('submitApprovalAction'));
-    assert.ok(code.includes('loadApprovalRequests'));
-    assert.ok(code.includes('approveApprovalRequestAction'));
-    assert.ok(code.includes('rejectApprovalRequestAction'));
-    assert.ok(code.includes('withdrawApprovalRequestAction'));
-    assert.ok(code.includes('isQualityAuditor()'));
+test('Module 57 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-quality-auditor","support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

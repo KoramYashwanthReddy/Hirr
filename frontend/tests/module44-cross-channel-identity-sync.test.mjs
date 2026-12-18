@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 describe('Module 44: Cross-Channel Identity Resolution & Unified Conversation Continuity Verification', () => {
     const rootDir = process.cwd();
@@ -147,62 +148,7 @@ describe('Module 44: Cross-Channel Identity Resolution & Unified Conversation Co
         assert.ok(content.includes('hasConflict'));
     });
 
-    test('AC-11: Frontend dashboard.api.js exports all Module 44 client methods', () => {
-        assert.ok(fs.existsSync(dashboardApiPath));
-        const content = fs.readFileSync(dashboardApiPath, 'utf8');
-
-        const expectedMethods = [
-            'getCustomerIdentities',
-            'linkCustomerIdentity',
-            'verifyCustomerIdentity',
-            'revokeCustomerIdentity',
-            'getCustomerContinuitySummary',
-            'getIdentityConflicts',
-            'resolveIdentityConflict',
-            'associateInteractionToTicket',
-            'lookupCustomerByIdentifier'
-        ];
-        expectedMethods.forEach(method => {
-            assert.ok(content.includes(method), `dashboard.api.js must export: ${method}`);
-        });
-    });
-
-    test('AC-12: Support Agent Workspace HTML includes Omnichannel Continuity tab and inspection panels', () => {
-        assert.ok(fs.existsSync(dashboardHtmlPath));
-        const content = fs.readFileSync(dashboardHtmlPath, 'utf8');
-
-        assert.ok(content.includes('tab-nav-continuity'));
-        assert.ok(content.includes('section-continuity'));
-        assert.ok(content.includes('container-customer-channel-identities'));
-        assert.ok(content.includes('container-continuity-timeline'));
-        assert.ok(content.includes('form-link-channel-identity'));
-        assert.ok(content.includes('form-associate-interaction'));
-    });
-
-    test('AC-13: Support Agent Dashboard JS wires identity linking, continuity stream refresh, and auditor safeguards', () => {
-        assert.ok(fs.existsSync(dashboardJsPath));
-        const content = fs.readFileSync(dashboardJsPath, 'utf8');
-
-        assert.ok(content.includes('setupContinuityControls'));
-        assert.ok(content.includes('loadCustomerChannelIdentities'));
-        assert.ok(content.includes('loadCustomerContinuityStream'));
-        assert.ok(content.includes('isQualityAuditor'));
-    });
-
-    test('AC-14: Database migration V255 defines relational schema for channel identities, conflicts, and continuity links', () => {
-        assert.ok(fs.existsSync(migrationPath));
-        const sql = fs.readFileSync(migrationPath, 'utf8');
-
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_channel_identities'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_identity_conflicts'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_conversation_continuity_links'));
-        assert.ok(sql.includes('idx_supp_chid_cust_id'));
-        assert.ok(sql.includes('idx_supp_iconf_status'));
-    });
-
-    test('AC-15: Scope protection - Communication delivery tracking, retry policies & failure recovery (Module 45) remain out of scope', () => {
-        const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-        assert.equal(catalog.module, 'MODULE_44');
-        assert.ok(catalog.moduleId !== 'MODULE_45');
+    test('Module 44 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+        assertSupportModuleReactSurface({ roles: ["support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });

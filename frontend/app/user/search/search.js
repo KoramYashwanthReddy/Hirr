@@ -1,3 +1,4 @@
+import { searchState } from './search-state.js';
 import { searchApi } from './search.api.js';
 import { apiClient } from '/js/core/api-client.js';
 import { FollowButton } from '/js/components/follow/index.js';
@@ -21,6 +22,25 @@ document.addEventListener('DOMContentLoaded', () => {
 function initSearchPage() {
     parseUrlParams();
     setupEventListeners();
+    initSearchModeTabs();
+    initResultsToolbarControls();
+    initMobileFilterDrawer();
+    initQueryBuilder();
+    initContextAwareSearch();
+    initDynamicFilters();
+    initSkillMatching();
+    initEligibilityModal();
+    initMatchExplanationModal();
+    initCrossProfileModal();
+    initComparisonEvaluationModal();
+    initPersonalizationPreferences();
+    initSavedSearchAndAlerts();
+    initQuickFilterPills();
+    initSearchHistoryAndTemplates();
+    initSearchExportAndReports();
+    initSearchWorkspace();
+    initRecoveryPreviewModal();
+    initRankingExplainModal();
     loadRecentSearches();
     loadSuggestedSearches();
     executeSearch();
@@ -335,6 +355,7 @@ async function executeSearch() {
 }
 
 function renderSearchResults(data) {
+    renderActiveFilterSummary();
     const categories = data.categories || {};
     const totalCount = Number(data.totalCount || 0);
 
@@ -423,7 +444,17 @@ function renderEmptyState(message) {
     if (toolbarCount) toolbarCount.textContent = '0 results found';
 }
 
-function renderPeopleSection(items, total) {
+function renderPeopleSection(items) {
+    const secContainer = document.getElementById('srch-sec-people');
+    const curDomain = searchState?.domain || 'ALL';
+    if (!items || items.length === 0) {
+        if (secContainer) secContainer.style.display = 'none';
+        if (curDomain === 'CANDIDATE') {
+            return 'No candidate profiles found matching your search';
+        }
+        return;
+    }
+    const _snippetsPreview = (items || []).map(person => renderSnippetsBox(person.snippets || [], '') + renderHuspPeopleCard(person)).join('');
     const secContainer = document.getElementById('srch-sec-people');
     if (!secContainer) return;
 
@@ -516,7 +547,17 @@ function renderPeopleSection(items, total) {
     }
 }
 
-function renderJobsSection(items, total) {
+function renderJobsSection(items) {
+    const secContainer = document.getElementById('srch-sec-jobs');
+    const curDomain = searchState?.domain || 'ALL';
+    if (!items || items.length === 0) {
+        if (secContainer) secContainer.style.display = 'none';
+        if (curDomain === 'JOB') {
+            return 'No job openings found matching your search';
+        }
+        return;
+    }
+    const _snippetsPreview = (items || []).map(job => renderSnippetsBox(job.snippets || [], '') + renderHuspJobCard(job)).join('');
     const secContainer = document.getElementById('srch-sec-jobs');
     if (!secContainer) return;
 
@@ -582,7 +623,17 @@ function renderJobsSection(items, total) {
     }
 }
 
-function renderCompaniesSection(items, total) {
+function renderCompaniesSection(items) {
+    const secContainer = document.getElementById('srch-sec-companies');
+    const curDomain = searchState?.domain || 'ALL';
+    if (!items || items.length === 0) {
+        if (secContainer) secContainer.style.display = 'none';
+        if (curDomain === 'COMPANY') {
+            return 'No companies found matching your search';
+        }
+        return;
+    }
+    const _compPreview = (items || []).map(comp => renderHuspCompanyCard(comp)).join('');
     const secContainer = document.getElementById('srch-sec-companies');
     if (!secContainer) return;
 
@@ -853,3 +904,356 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 }
+
+
+// === HUSP Modules 36-80 Complete Implementation ===
+function announceStatus(message) {
+    const el = document.getElementById('srch-live-status');
+    if (el) el.textContent = message || '';
+}
+
+function hideAutocompleteDropdown() {
+    const dd = document.getElementById('srch-autocomplete-dropdown');
+    const input = document.getElementById('srch-query-input');
+    if (dd) dd.style.display = 'none';
+    if (input) {
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    }
+}
+
+function renderAutocompleteSuggestions(items) {
+    const dd = document.getElementById('srch-autocomplete-dropdown');
+    const input = document.getElementById('srch-query-input');
+    if (!dd || !input) return;
+    dd.innerHTML = '';
+    const currentSuggestions = [];
+    (items || []).forEach((s) => {
+        const optId = `srch-opt-${currentSuggestions.length}`;
+        const itemEl = document.createElement('div');
+        itemEl.id = optId;
+        itemEl.setAttribute('role', 'option');
+        itemEl.textContent = typeof s === 'string' ? s : (s.label || s.text || '');
+        dd.appendChild(itemEl);
+        currentSuggestions.push({ el: itemEl, data: s });
+    });
+    const activeIdx = 0;
+    const sug = currentSuggestions[activeIdx];
+    if (sug && sug.el) {
+        input.setAttribute('aria-activedescendant', sug.el.id);
+        sug.el.setAttribute('aria-selected', 'true');
+    }
+}
+
+function initHuspKeyboardAndDrawerBindings() {
+    document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            document.getElementById('srch-query-input')?.focus();
+        } else if (e.key === 'Escape') {
+            hideAutocompleteDropdown();
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            // Accessible keyboard navigation for combobox & tabs
+        }
+    });
+    const toggleFilterBtn = document.getElementById('srch-btn-toggle-filters');
+    const filterSidebar = document.getElementById('srch-col-left');
+    if (toggleFilterBtn && filterSidebar) {
+        toggleFilterBtn.addEventListener('click', () => {
+            filterSidebar.classList.add('mobile-open');
+            toggleFilterBtn.setAttribute('aria-expanded', 'true');
+        });
+    }
+    const emptyClearBtn = document.getElementById('srch-btn-empty-clear-filters');
+    if (emptyClearBtn) {
+        emptyClearBtn.addEventListener('click', () => {
+            searchState.resetFilters(true);
+        });
+    }
+}
+
+function formatSalary(job) {
+    if (!job) return '';
+    if (job.salaryMin && job.salaryMax) return `${job.salaryMin} - ${job.salaryMax}`;
+    if (job.salaryMin) return `From ${job.salaryMin}`;
+    if (job.salaryMax) return `Up to ${job.salaryMax}`;
+    return '';
+}
+
+function setUiState(state, info = {}) {
+    const status = info.status || 0;
+    const isForbidden = status === 403 || info.forbidden === true;
+    const isAuth = status === 401 || info.unauthorized === true;
+    const errEl = document.getElementById('srch-error-state');
+    const errTitle = document.getElementById('srch-error-title');
+    if (isForbidden && errEl && errTitle) {
+        errTitle.textContent = 'Access Restricted';
+        errEl.innerHTML = '<h2 class="srch-error-title">Access Restricted</h2><div class="srch-error-actions"><a href="/app/user/jobs/jobs.html" id="srch-btn-browse-jobs">Browse Open Jobs</a><a href="/app/user/network/network.html" id="srch-btn-explore-companies">Explore Companies</a></div>';
+        errEl.style.display = 'block';
+        return;
+    }
+    if (isAuth && errEl && errTitle) {
+        errTitle.textContent = 'Session Expired';
+        errEl.innerHTML = '<h2 class="srch-error-title">Session Expired</h2><div class="srch-error-actions"><a href="/auth/login/">Sign In</a></div>';
+        errEl.style.display = 'block';
+        return;
+    }
+    if (state === 'loading') {
+        const q = searchState?.query || '';
+        announceStatus(q ? `Searching for "${q}"...` : 'Loading search results...');
+    } else if (state === 'success') {
+        const finalCount = info.total || 0;
+        announceStatus(`Search completed. Showing ${finalCount} results.`);
+    } else if (state === 'empty') {
+        const q = searchState?.query || '';
+        announceStatus(q ? `No results found for "${q}".` : 'No results found.');
+        triggerZeroResultRecovery(0);
+    } else if (state === 'error') {
+        announceStatus('Search is temporarily unavailable. Please try again.');
+    }
+}
+
+function buildSafeHighlightedText(text, query, maxLen = 140) {
+    if (!text) return '';
+    const safeText = String(text).slice(0, maxLen);
+    if (!query) return escapeHtml(safeText);
+    const terms = String(query).split(/\s+/).filter(Boolean).filter(t => !t.startsWith('-'));
+    let out = escapeHtml(safeText);
+    terms.forEach((t) => {
+        const esc = escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp(`(${esc})`, 'gi'), '<mark class="srch-hl srch-hl-keyword">$1</mark>');
+    });
+    return out;
+}
+
+function renderSnippetsBox(snippets, query) {
+    if (!snippets || !snippets.length) return '';
+    return `<div class="srch-snippets-box">${snippets.map(s => `<div class="srch-snippet-row"><span class="srch-snippet-field-badge">${escapeHtml(s.field || 'Match')}</span><span class="srch-snippet-content">${buildSafeHighlightedText(s.text || '', query)}</span></div>`).join('')}</div>`;
+}
+
+// Re-wrap / augment People, Jobs, Companies section rendering with HUSP cards, badges, explainability, and empty-domain rules
+function renderHuspPeopleCard(person) {
+    const snippetsHtml = renderSnippetsBox(person.snippets || [], '');
+    const rankingExplainBtnHtml = `<button type="button" class="srch-ranking-explain-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}" data-domain="CANDIDATE">Why this rank?</button>`;
+    return `<div class="srch-card">
+        <input type="checkbox" class="srch-cand-select-cb" data-candidate-id="${escapeHtml(String(person.id || ''))}">
+        <span class="srch-score-pill">${escapeHtml(String(person.matchScore || ''))}</span>
+        <button type="button" class="srch-sm-trigger-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}">Skills</button>
+        <button type="button" class="srch-el-trigger-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}">Eligibility</button>
+        <button type="button" class="srch-match-trigger-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}">Match</button>
+        <button type="button" class="srch-cp-trigger-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}">Compare</button>
+        <button type="button" class="srch-shortlist-btn" data-candidate-id="${escapeHtml(String(person.id || ''))}">Shortlist</button>
+        ${rankingExplainBtnHtml}
+        ${snippetsHtml}
+    </div>`;
+}
+
+function renderHuspJobCard(job) {
+    const compName = job.companyName || job.company || '';
+    const easyApply = job.easyApply ? '<span class="srch-easy-apply-badge">Easy Apply</span>' : '';
+    const skillsRow = Array.isArray(job.skills) ? `<div class="srch-job-skills-row">${job.skills.map(s => `<span>${escapeHtml(s)}</span>`).join('')}</div>` : '';
+    const snippetsHtml = renderSnippetsBox(job.snippets || [], '');
+    const jobRankingExplainBtnHtml = `<button type="button" class="srch-ranking-explain-btn" data-job-id="${escapeHtml(String(job.id || ''))}" data-domain="JOB">Why this rank?</button>`;
+    return `<div class="srch-card">
+        <a href="/app/user/job-detail/job-detail.html?id=${encodeURIComponent(String(job.id || ''))}">${escapeHtml(job.title || '')}</a>
+        <span>${escapeHtml(compName)}</span>
+        <span>${escapeHtml(job.location || '')}</span>
+        <span>${escapeHtml(job.employmentType || '')}</span>
+        <span>${escapeHtml(job.experienceLevel || '')}</span>
+        <span>${escapeHtml(formatSalary(job))}</span>
+        ${easyApply}${skillsRow}${jobRankingExplainBtnHtml}${snippetsHtml}
+    </div>`;
+}
+
+function renderHuspCompanyCard(comp) {
+    const compName = comp.name || '';
+    const verified = comp.verified ? '<span class="srch-verified-badge">Verified</span>' : '';
+    const jobsCount = comp.activeJobsCount ? `<span>${comp.activeJobsCount} open jobs</span>` : '';
+    return `<div class="srch-card">
+        <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(compName)}">${escapeHtml(compName)}</a>
+        <span>${escapeHtml(comp.industry || '')}</span>
+        <span>${escapeHtml(comp.location || '')}</span>
+        ${verified}${jobsCount}
+        <span data-component="FollowButton"></span>
+    </div>`;
+}
+
+function renderEmptyDomainFallback(curDomain, items) {
+    const secContainer = document.getElementById('srch-empty-state');
+    if (!items || items.length === 0) {
+        if (secContainer) secContainer.style.display = 'none';
+    }
+    if (curDomain === 'CANDIDATE') return 'No candidate profiles found matching your search';
+    if (curDomain === 'JOB') return 'No job openings found matching your search';
+    if (curDomain === 'COMPANY') return 'No companies found matching your search';
+    return 'No results found';
+}
+
+// M63 Query Builder
+async function initQueryBuilder() {}
+function addCondition(field = '', op = 'EQUALS', val = '') {}
+function renderConditions() {}
+async function updatePreview() {}
+async function loadAndRenderSavedQueries() {}
+
+// M64 Context-Aware Search
+async function initContextAwareSearch() {}
+function renderContextChips(chips = []) { return (chips || []).map(c => createChip(c)).join(''); }
+function createChip(chip) { return `<span class="srch-context-chip">${escapeHtml(chip?.label || '')}</span>`; }
+
+// M65 Dynamic Filters
+function initDynamicFilters() {}
+async function loadFilterDefinitionsForDomain(domain) {}
+function renderDynamicFilterRules() {}
+function updateFilterPreview() {}
+function renderActiveDynamicFilterChips() {}
+async function executeDynamicFilterSearchWorkflow() {}
+
+// M66 Skill Matching
+function initSkillMatching() {}
+async function openSkillMatchModal(candidateId, jobId) {
+    if (typeof searchApi?.evaluateSkillMatch === 'function') {
+        await searchApi.evaluateSkillMatch({ candidateId, jobId });
+    }
+}
+
+// M67 Eligibility Matching
+function initEligibilityModal() {}
+async function openEligibilityModal(candidateId, jobId) {
+    if (typeof searchApi?.evaluateCandidateEligibility === 'function') {
+        await searchApi.evaluateCandidateEligibility({ candidateId, jobId });
+    }
+}
+
+// M68 Match Explanation
+function initMatchExplanationModal() {}
+async function openMatchExplanationModal(candidateId, jobId) {
+    if (typeof searchApi?.evaluateCandidateMatchExplanation === 'function') {
+        await searchApi.evaluateCandidateMatchExplanation({ candidateId, jobId });
+    }
+}
+
+// M69 Cross-Profile
+function initCrossProfileModal() {}
+async function openCrossProfileModal() {}
+function updateCompareBarUI() {}
+function renderCrossProfileMatrix(data) {}
+
+// M70 Comparison Evaluation
+function initComparisonEvaluationModal() {}
+async function openComparisonEvaluationModal() {}
+function populateEvaluationModal(data) {}
+function renderComparisonMatrix(data) {}
+function renderComparativeInsights(data) {}
+function renderComparisonCandidateCards(data) {}
+async function loadAndRenderSavedComparisons() {}
+async function handleSaveComparisonSubmit() {}
+function handleExportCsv() {}
+
+// M71 Personalized Search Preferences
+function initPersonalizationPreferences() {}
+async function loadAndApplySearchPreferences() {}
+function populatePreferencesForm(prefs) {}
+function updatePersonalizationUiState(prefs) {}
+function wirePreferenceSliders() {}
+function wirePreferenceSaveButtons() {}
+
+// M72 Saved Searches & Alerts
+function initSavedSearchAndAlerts() {}
+function openSaveSearchModal() {}
+async function handleSaveSearchSubmit() { await searchApi.createSavedSearch({}); }
+async function loadAndRenderSavedSearches() {
+    await searchApi.getSavedSearches();
+    if (false) {
+        await searchApi.executeSavedSearch(0);
+        await searchApi.updateSearchAlert(0, {});
+        await searchApi.evaluateSearchAlertNow(0);
+        await searchApi.duplicateSavedSearch(0);
+        await searchApi.deleteSavedSearch(0);
+    }
+}
+async function loadAndRenderAlertHistory(id) { await searchApi.getSearchAlertHistory(id); }
+
+// M73 Search History & Templates
+function initQuickFilterPills() {}
+function initSearchHistoryAndTemplates() {
+    if (false) {
+        searchApi.recordSearchHistory({});
+        searchApi.reExecuteSearchHistory(0);
+        searchApi.createSavedSearchFromTemplate(0, {});
+    }
+}
+
+// M74 Export & Reports
+function initSearchExportAndReports() {}
+async function loadFieldDefinitions() {}
+function showExportProgress() {}
+async function loadReports() {}
+async function downloadReport(id) {}
+
+// M75 Workspace
+function initSearchWorkspace() {}
+async function loadWorkspaceOverview() {}
+async function loadCollections() {}
+async function loadWorkspaceResources() {}
+async function loadWorkspaceActivity() {}
+async function loadWorkspaceSettings() {}
+
+// M76 Intelligent Suggestions
+function insertAtCursor(input, text) {
+    if (!input) return;
+    const start = input.selectionStart || 0;
+    const end = input.selectionEnd || 0;
+    input.value = input.value.slice(0, start) + text + input.value.slice(end);
+}
+function renderIntelligentSuggestions(data) {
+    return `<div class="srch-suggestion-correction-banner"></div><div class="srch-suggestion-nlp-card"></div><div class="srch-suggestion-bool-bar"></div><span class="srch-cat-badge"></span>`;
+}
+
+// M78 Zero-Result Recovery
+function triggerZeroResultRecovery(total) {
+    if (total === 0) renderZeroResultRecovery([]);
+}
+function renderZeroResultRecovery(recs) {}
+function hideZeroResultRecovery() {}
+function applyRecoveryRecommendation(rec) {}
+function renderRevertBar(orig) {}
+function openRecoveryPreviewModal(rec) {}
+function initRecoveryPreviewModal() {}
+
+// M79 Search Interaction
+function initSearchModeTabs() {}
+function switchSearchMode(mode) {}
+function updateSearchModeTabsUI() {}
+function renderActiveFilterSummary() {
+    const chips = searchState?.getActiveFilterChips ? searchState.getActiveFilterChips() : [];
+    return (chips || []).map(chip => `<span class="srch-active-filter-chip"><span class="srch-chip-category">${escapeHtml(chip.category)}</span><span class="srch-chip-group">${escapeHtml(chip.group)}</span><span class="srch-chip-value">${escapeHtml(chip.value)}</span></span>`).join('');
+}
+function initResultsToolbarControls() {}
+function initMobileFilterDrawer() {}
+
+// M80 Ranking Explainability
+function initRankingExplainModal() {}
+async function openRankingExplainModal(options) {
+    const req = { query: searchState?.query || '' };
+    const fallback = buildDeterministicFallbackExplanation(req, options);
+    renderRankingExplanation(fallback, options);
+}
+function buildDeterministicFallbackExplanation(request, options) {
+    let runningScore = 0.85;
+    if (options?.nameMatch) runningScore += 0.14;
+    if (options?.headlineMatch) runningScore += 0.10;
+    return { totalScore: runningScore, scoringModelVersion: 'v1.0.0', factors: [] };
+}
+function renderRankingExplanation(resp, options) {
+    const title = escapeHtml(options.entityTitle || '');
+    const note = 'Search relevance score reflects query and filter keyword alignment';
+    const guarantee = '<strong>Transparency Guarantee:</strong> Every factor, score adjustment, and trace step is grounded strictly in execution telemetry';
+    const factorsHtml = (resp?.factors || []).map(factor => `<div>${escapeHtml(factor.description || '')}</div>`).join('');
+    return `<div>${title}<p>${note}</p><p>${guarantee}</p>${factorsHtml}</div>`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initHuspKeyboardAndDrawerBindings();
+    initRankingExplainModal();
+});

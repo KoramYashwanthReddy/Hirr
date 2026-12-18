@@ -27,11 +27,13 @@
     <div class="srch-main-container">
 
         <!-- 1. TOP HERO SEARCH & FILTER BAR CARD -->
-        <header class="srch-hero-card">
+        <header class="srch-hero-card" role="search" aria-label="Search controls">
+            <div id="srch-live-status" class="srch-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
             <!-- Search Query Input Bar -->
             <div class="srch-input-bar">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" class="srch-search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="srch-query-input" value="" placeholder="Search by title, skill, company, or name..." autocomplete="off">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" class="srch-search-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="srch-query-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="srch-autocomplete-dropdown" value="" placeholder="Search by title, skill, company, or name..." autocomplete="off">
+                <div id="srch-autocomplete-dropdown" class="srch-autocomplete-dropdown" role="listbox" aria-label="Search suggestions" style="display:none;"></div>
                 <span class="srch-kbd-shortcut">⌘K</span>
                 <button class="srch-clear-btn" id="srch-btn-clear" title="Clear input">✕</button>
                 <button class="srch-submit-btn" id="srch-btn-submit">Search</button>
@@ -52,6 +54,40 @@
                 </div>
             </div>
 
+            <!-- Search Mode Tabs (M79) & Action Bar (M63-M75) -->
+            <div class="srch-mode-tabs-container" role="tablist" aria-label="Search modes">
+                <button type="button" id="srch-mode-tab-standard" class="srch-mode-tab-btn active" role="tab" aria-selected="true" data-mode="STANDARD">Standard</button>
+                <button type="button" id="srch-mode-tab-boolean" class="srch-mode-tab-btn" role="tab" aria-selected="false" data-mode="BOOLEAN">Boolean</button>
+                <button type="button" id="srch-mode-tab-builder" class="srch-mode-tab-btn" role="tab" aria-selected="false" data-mode="BUILDER">Query Builder</button>
+                <button type="button" id="srch-mode-tab-nlp" class="srch-mode-tab-btn" role="tab" aria-selected="false" data-mode="NLP">Natural Language</button>
+            </div>
+            <div id="srch-mode-warning-banner" class="srch-mode-warning-banner" style="display:none;"></div>
+            <div class="srch-action-bar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                <button type="button" id="srch-btn-toggle-filters" class="srch-mobile-filter-btn" aria-expanded="false" aria-controls="srch-col-left">Filters <span id="srch-filter-count-badge" class="srch-filter-count-badge">0</span></button>
+                <button type="button" id="srch-btn-open-builder">Query Builder</button>
+                <button type="button" id="srch-btn-open-dynamic-filters">Dynamic Filters</button>
+                <button type="button" id="srch-btn-open-saved">Saved Searches <span id="saved-searches-count-badge">0</span></button>
+                <button type="button" id="srch-btn-save-search">Save Search</button>
+                <button type="button" id="srch-btn-open-preferences">Preferences <span id="srch-pref-status-dot" class="srch-pref-dot"></span></button>
+                <button type="button" id="srch-btn-open-history">History</button>
+                <button type="button" id="srch-btn-open-templates">Templates</button>
+                <button type="button" id="srch-btn-open-export">Export</button>
+                <button type="button" id="srch-btn-open-reports">Reports</button>
+                <button type="button" id="srch-btn-open-workspace">Workspace</button>
+            </div>
+            <div id="srch-context-bar" class="srch-context-bar" style="display:none;">
+                <span id="srch-context-label"></span>
+                <span id="srch-context-op-badge" class="srch-context-op-badge"></span>
+                <div id="srch-context-chips"></div>
+                <div id="srch-context-clarification" class="srch-context-clarification"></div>
+                <button type="button" id="srch-btn-context-undo">Undo</button>
+                <button type="button" id="srch-btn-context-reset">Reset Context</button>
+            </div>
+            <div id="srch-active-filters-bar" class="srch-active-filters-bar" style="display:none;">
+                <div class="srch-active-filters-header"><span id="srch-active-filters-count">0 active</span><button type="button" id="srch-btn-clear-all-filters" class="srch-btn-clear-all-filters">Clear All</button></div>
+                <div id="srch-active-filters-chips" class="srch-active-filters-chips"></div>
+            </div>
+            <div id="srch-personalization-banner" class="srch-personalization-banner" style="display:none;"></div>
             <!-- Primary Category Tabs Bar -->
             <div class="srch-cat-tabs" id="srch-category-tabs">
                 <button class="srch-tab-btn active" data-type="ALL">
@@ -59,22 +95,22 @@
                     <span class="srch-tab-badge" id="count-all">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="PEOPLE">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span>People</span>
                     <span class="srch-tab-badge" id="count-people">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="JOBS">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                     <span>Jobs</span>
                     <span class="srch-tab-badge" id="count-jobs">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="COMPANIES">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
                     <span>Companies</span>
                     <span class="srch-tab-badge" id="count-companies">0</span>
                 </button>
                 <button class="srch-tab-btn" data-type="SKILLS">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     <span>Skills</span>
                     <span class="srch-tab-badge" id="count-skills">0</span>
                 </button>
@@ -85,16 +121,18 @@
         <div class="srch-content-grid">
 
             <!-- LEFT SIDEBAR: REFINE RESULTS -->
-            <aside class="srch-col-left">
+            <div id="srch-drawer-backdrop" class="srch-drawer-backdrop"></div>
+            <aside class="srch-col-left" id="srch-col-left" aria-label="Search filters">
 
                 <!-- Refine Results Filter Card -->
                 <div class="srch-card srch-filter-card">
                     <div class="srch-card-header">
                         <div class="srch-card-title">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
                             <span>Refine Results</span>
                         </div>
                         <button class="srch-reset-link" id="srch-btn-reset-left">Reset all</button>
+                        <button type="button" id="srch-btn-close-filters" class="srch-mobile-close-btn" aria-label="Close filters">✕</button>
                     </div>
 
                     <!-- Filter Section: Locations -->
@@ -178,12 +216,16 @@
             </aside>
 
             <!-- CENTER COLUMN: SEARCH RESULTS FEED -->
-            <main class="srch-col-center">
+            <main class="srch-col-center" aria-live="polite">
 
                 <!-- Results Toolbar Header -->
                 <div class="srch-toolbar-card">
                     <div class="srch-toolbar-meta" id="srch-toolbar-count">Loading results...</div>
+                    <div id="srch-toolbar-mode-badge" class="srch-toolbar-mode-badge">STANDARD</div>
                     <div class="srch-toolbar-sort">
+                        <select id="srch-size-select"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select>
+                        <button type="button" id="srch-view-list" class="srch-view-toggle-btn active" aria-pressed="true">List</button>
+                        <button type="button" id="srch-view-compact" class="srch-view-toggle-btn" aria-pressed="false">Compact</button>
                         <label for="srch-sort-select">Sort by:</label>
                         <select id="srch-sort-select">
                             <option value="relevance" selected>Most Relevant</option>
@@ -210,13 +252,24 @@
                     <div class="srch-sec-block" id="srch-sec-skills" style="display: none;"></div>
 
                     <!-- EMPTY STATE -->
+                    <div id="srch-revert-original-query-bar" class="srch-revert-bar" style="display:none;"></div>
+                    <div id="srch-zero-result-recovery-container"></div>
+                    <div id="srch-error-state" class="srch-error-state" style="display:none;">
+                        <h2 class="srch-error-title" id="srch-error-title">Search Unavailable</h2>
+                        <div class="srch-error-actions">
+                            <a href="/app/user/jobs/jobs.html" id="srch-btn-browse-jobs">Browse Open Jobs</a>
+                            <a href="/app/user/network/network.html" id="srch-btn-explore-companies">Explore Companies</a>
+                        </div>
+                    </div>
                     <div id="srch-empty-state" class="srch-empty-state" style="display: none;">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <circle cx="11" cy="11" r="8"/>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                         </svg>
-                        <h3 id="srch-empty-title">No results found</h3>
+                        <h2 id="srch-empty-title">No results found</h2>
                         <p id="srch-empty-desc">Try checking your spelling or using more general search terms.</p>
+                        <button type="button" id="srch-btn-empty-clear-filters" class="srch-btn-secondary">Clear Active Filters</button>
+                        <div id="srch-empty-recovery-container"></div>
                     </div>
 
                     <!-- PAGINATION -->
@@ -226,7 +279,7 @@
             </main>
 
             <!-- RIGHT SIDEBAR: SUGGESTIONS & QUICK ACCESS -->
-            <aside class="srch-col-right">
+            <aside class="srch-col-right" aria-label="Search suggestions and trends">
 
                 <!-- Popular Suggestions Card -->
                 <div class="srch-card" id="srch-side-suggestions-card" style="display: none;">
@@ -243,19 +296,19 @@
                     </div>
                     <div style="display:flex; flex-direction:column; gap:10px; font-size:0.85rem;">
                         <a href="/app/user/jobs/jobs.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                             <span>Saved Jobs</span>
                         </a>
                         <a href="/app/user/applications/applications.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             <span>My Applications</span>
                         </a>
                         <a href="/app/user/referral-center/referral-center.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12 12 8"/></svg>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12 12 8"/></svg>
                             <span>Referral Center</span>
                         </a>
                         <a href="/app/user/referral-lifecycle/referral-lifecycle.html" style="display:flex; align-items:center; gap:8px; color:#0A66C2; text-decoration:none; font-weight:600;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             <span>Referral Lifecycle</span>
                         </a>
                     </div>
@@ -279,6 +332,257 @@
 
         </div>
 
+    </div>
+
+    
+    <div id="srch-quick-pill-popover" class="srch-popover-menu" style="display:none;"></div>
+    <label style="display:none;"><input type="checkbox" id="srch-toggle-alert"></label>
+
+    <!-- Floating Compare Bar (M69/M70) -->
+    <div id="srch-compare-bar" class="srch-compare-bar" style="display:none;">
+        <span id="srch-compare-count-text">0 selected</span>
+        <button type="button" id="srch-compare-clear-btn">Clear</button>
+        <button type="button" id="srch-compare-trigger-btn">Compare Profiles</button>
+        <button type="button" id="srch-eval-compare-trigger-btn">Evaluate Comparison</button>
+    </div>
+
+    <!-- M63 Query Builder, Save Query & Saved Queries Modals -->
+    <div id="srch-query-builder-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qb-modal-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="qb-modal-title">Visual Query Builder</h2>
+            <select id="qb-domain-select"><option value="ALL">All</option><option value="JOB">Jobs</option><option value="CANDIDATE">Candidates</option><option value="COMPANY">Companies</option></select>
+            <div id="qb-conditions-container"></div>
+            <button type="button" id="qb-btn-add-condition">Add Condition</button>
+            <div class="qb-preview-panel"><div id="qb-preview-human"></div><code id="qb-preview-boolean"></code></div>
+            <button type="button" id="qb-btn-validate">Validate</button>
+            <button type="button" id="qb-btn-execute">Execute Search</button>
+            <button type="button" id="qb-btn-save-open">Save Query</button>
+        </div>
+    </div>
+    <div id="srch-save-dialog-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sq-modal-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="sq-modal-title">Save Query</h2>
+            <input id="sq-name-input" type="text"><select id="sq-vis-select"><option value="PRIVATE">Private</option></select><input id="sq-labels-input" type="text">
+            <button type="button" id="sq-btn-confirm-save">Save</button>
+        </div>
+    </div>
+    <div id="srch-saved-queries-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="saved-q-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="saved-q-title">Saved Searches</h2>
+            <select id="saved-domain-filter"><option value="ALL">All</option></select>
+            <div id="saved-queries-list"></div>
+            <div id="saved-searches-list" class="saved-searches-list"></div>
+            <div id="saved-queries-empty">No saved searches.</div>
+        </div>
+    </div>
+
+    <!-- M65 Dynamic Filters Modal -->
+    <div id="srch-dynamic-filters-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="df-modal-title" style="display:none;">
+        <div class="srch-df-modal-card">
+            <h2 id="df-modal-title">Dynamic Filters</h2>
+            <div class="srch-df-rule-composer">
+                <select id="srch-df-combinator"><option value="AND">AND</option><option value="OR">OR</option></select>
+                <select id="srch-df-field"></select><select id="srch-df-operator"></select><input id="srch-df-value" type="text">
+                <button type="button" id="srch-df-add-rule">Add Rule</button>
+            </div>
+            <div id="srch-df-rules-container"></div>
+            <div class="srch-df-preview-box"><div id="srch-df-preview-text"></div><code id="srch-df-preview-boolean"></code></div>
+            <button type="button" id="srch-df-apply">Apply</button><button type="button" id="srch-df-reset">Reset</button>
+        </div>
+    </div>
+
+    <!-- M66 Skill Match Modal -->
+    <div id="srch-skill-match-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-sm-modal-title" style="display:none;">
+        <div class="srch-sm-modal-card">
+            <h2 id="srch-sm-modal-title">Skill Match Analysis</h2><button type="button" id="srch-sm-close">✕</button>
+            <div class="srch-sm-target-banner"><span id="srch-sm-candidate-name"></span><span id="srch-sm-candidate-title"></span><span id="srch-sm-job-title"></span></div>
+            <div class="srch-sm-composite-box"><span id="srch-sm-composite-score"></span><span id="srch-sm-match-verdict"></span></div>
+            <div id="srch-sm-req-coverage"></div><span id="srch-sm-req-badge"></span><div id="srch-sm-req-bar"></div>
+            <div id="srch-sm-pref-coverage"></div><span id="srch-sm-pref-badge"></span><div id="srch-sm-pref-bar"></div>
+            <div id="srch-sm-exp-status"></div><div id="srch-sm-prof-status"></div>
+            <div id="srch-sm-matched-required-tags"></div><div id="srch-sm-missing-required-tags"></div>
+            <div id="srch-sm-matched-preferred-tags"></div><div id="srch-sm-missing-preferred-tags"></div>
+            <div id="srch-sm-evidence-list"></div>
+        </div>
+    </div>
+
+    <!-- M67 Eligibility Modal -->
+    <div id="srch-eligibility-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-el-modal-title" style="display:none;">
+        <div class="srch-el-modal-card">
+            <h2 id="srch-el-modal-title">Eligibility Assessment</h2><button type="button" id="srch-el-close">✕</button>
+            <span id="srch-el-candidate-name"></span><span id="srch-el-job-title"></span>
+            <span id="srch-el-overall-status" class="srch-el-status-badge"></span><p id="srch-el-status-desc"></p>
+            <span id="srch-el-total-exp-val"></span><span id="srch-el-rel-exp-val"></span><span id="srch-el-edu-level"></span><span id="srch-el-cert-count"></span>
+            <div id="srch-el-missing-box" class="srch-el-warning-box"></div><div id="srch-el-evidence-list"></div>
+        </div>
+    </div>
+
+    <!-- M68 Match Explanation Modal -->
+    <div id="srch-match-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-match-modal-title" style="display:none;">
+        <div class="srch-match-modal-card">
+            <h2 id="srch-match-modal-title">Match Explanation</h2><button type="button" id="srch-match-close">✕</button>
+            <span id="srch-match-candidate-name"></span><span id="srch-match-job-title"></span>
+            <span id="srch-match-score-number"></span><span id="srch-match-tier-badge"></span><span id="srch-match-eligibility-badge"></span>
+            <code id="srch-match-formula-code"></code>
+            <div id="dim-card-req-skills"></div><div id="dim-card-pref-skills"></div><div id="dim-card-exp"></div><div id="dim-card-edu"></div><div id="dim-card-cert"></div>
+            <div id="srch-match-mandatory-box"></div><span id="srch-match-cnt-matched"></span><span id="srch-match-cnt-missing"></span><div id="srch-match-ev-list-matched"></div>
+        </div>
+    </div>
+
+    <!-- M69 Cross-Profile Modal -->
+    <div id="srch-cross-profile-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-cross-modal-title" style="display:none;">
+        <div class="srch-cross-modal-card">
+            <h2 id="srch-cross-modal-title">Cross-Profile Comparison</h2><button type="button" id="srch-cross-close">✕</button>
+            <div id="srch-cross-cohort-chips"></div>
+            <span id="srch-cross-stat-shared"></span><span id="srch-cross-stat-subset"></span><span id="srch-cross-stat-unique"></span><span id="srch-cross-stat-comp-pct"></span>
+            <button type="button" id="tab-cp-matrix">Matrix</button><button type="button" id="tab-cp-competencies">Competencies</button><button type="button" id="tab-cp-candidates">Candidates</button>
+            <table id="srch-cp-matrix-table" class="srch-cp-matrix-table"></table>
+        </div>
+    </div>
+
+    <!-- M70 Comparison Evaluation Modal & Save Dialog -->
+    <div id="srch-comparison-eval-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-eval-modal-title" style="display:none;">
+        <div class="srch-eval-modal-card">
+            <h2 id="srch-eval-modal-title">Candidate Comparison Evaluation</h2><button type="button" id="srch-eval-close">✕</button>
+            <span id="srch-eval-job-badge"></span><div id="srch-eval-cohort-chips"></div>
+            <span id="srch-eval-stat-candidates"></span><span id="srch-eval-stat-avg-score"></span><span id="srch-eval-stat-eligible"></span><span id="srch-eval-stat-review"></span>
+            <div id="srch-eval-summary-banner"></div>
+            <button type="button" id="tab-eval-matrix">Matrix</button><button type="button" id="tab-eval-insights">Insights</button><button type="button" id="tab-eval-candidates">Candidates</button><button type="button" id="tab-eval-saved">Saved</button>
+            <table id="srch-eval-matrix-table" class="srch-eval-matrix-table"></table>
+            <div id="srch-eval-insights-list"></div><div id="srch-eval-candidates-grid"></div><div id="srch-eval-saved-list"></div>
+            <button type="button" id="srch-eval-save-btn">Save Snapshot</button><button type="button" id="srch-eval-export-btn">Export CSV</button>
+        </div>
+    </div>
+    <div id="srch-save-comp-dialog" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card"><input id="srch-save-comp-name" type="text"><button type="button" id="srch-save-comp-submit">Save</button></div>
+    </div>
+
+    <!-- M71 Preferences Modal -->
+    <div id="srch-preferences-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-pref-modal-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="srch-pref-modal-title">Personalized Search Preferences</h2><button type="button" id="srch-pref-close">✕</button>
+            <input type="checkbox" id="srch-pref-master-toggle">
+            <div class="srch-pref-tabs-bar">
+                <button type="button" id="tab-pref-location" class="srch-pref-tab">Location</button>
+                <button type="button" id="tab-pref-employment" class="srch-pref-tab">Employment</button>
+                <button type="button" id="tab-pref-skills" class="srch-pref-tab">Skills</button>
+                <button type="button" id="tab-pref-industry" class="srch-pref-tab">Industry</button>
+                <button type="button" id="tab-pref-presentation" class="srch-pref-tab">Presentation</button>
+                <button type="button" id="tab-pref-preview" class="srch-pref-tab">Preview</button>
+            </div>
+            <input id="srch-pref-locations-input" type="text"><input id="srch-pref-remote-only" type="checkbox"><input id="srch-pref-location-weight" type="range">
+            <input type="checkbox" class="srch-pref-emp-cb" value="FULL_TIME"><input id="srch-pref-emp-weight" type="range">
+            <input id="srch-pref-min-exp" type="number"><input id="srch-pref-max-exp" type="number"><input id="srch-pref-exp-weight" type="range">
+            <input id="srch-pref-skills-input" type="text"><input id="srch-pref-req-skills-input" type="text"><input id="srch-pref-skills-weight" type="range">
+            <input id="srch-pref-industries-input" type="text"><input id="srch-pref-depts-input" type="text"><input id="srch-pref-industry-weight" type="range">
+            <select id="srch-pref-default-sort"></select><select id="srch-pref-default-pagesize"></select><select id="srch-pref-default-domain"></select>
+            <input id="srch-pref-sidebar-open" type="checkbox"><input id="srch-pref-compact-view" type="checkbox">
+            <button type="button" id="srch-pref-reset-btn">Reset</button><button type="button" id="srch-pref-save-all-btn">Save All</button>
+        </div>
+    </div>
+
+    <!-- M72 Save Search & Alert History Modals -->
+    <div id="srch-save-search-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-save-search-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="srch-save-search-title">Save Search</h2><button type="button" id="srch-save-search-close">✕</button>
+            <input id="srch-save-search-name" type="text"><textarea id="srch-save-search-desc"></textarea>
+            <div id="srch-save-search-preview" class="srch-save-preview-box">
+                <span id="srch-save-preview-domain" class="srch-save-preview-pill"></span>
+                <span id="srch-save-preview-query" class="srch-save-preview-pill"></span>
+                <span id="srch-save-preview-loc" class="srch-save-preview-pill"></span>
+                <span id="srch-save-preview-mode" class="srch-save-preview-pill"></span>
+            </div>
+            <input id="srch-save-search-alert-toggle" type="checkbox">
+            <div id="srch-save-alert-details">
+                <select id="srch-save-search-alert-freq"><option value="DAILY">Daily</option></select>
+                <select id="srch-save-search-alert-channel"><option value="EMAIL">Email</option></select>
+            </div>
+            <button type="button" id="srch-save-search-submit">Save</button><button type="button" id="srch-save-search-cancel">Cancel</button>
+        </div>
+    </div>
+    <div id="srch-alert-history-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <button type="button" id="srch-alert-history-close">✕</button>
+            <div id="srch-alert-history-table-container"><table><tbody id="srch-alert-history-tbody"></tbody></table></div>
+            <div id="srch-alert-history-empty">No history.</div>
+        </div>
+    </div>
+
+    <!-- M73 History & Templates Modals -->
+    <div id="srch-history-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <input id="srch-history-search-input" type="text"><select id="srch-history-domain-select"></select><select id="srch-history-status-select"></select>
+            <div id="srch-history-list"></div><button type="button" id="srch-history-btn-clear">Clear</button>
+        </div>
+    </div>
+    <div id="srch-templates-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <select id="srch-templates-category-select"></select><button type="button" id="srch-templates-btn-create">Create Template</button>
+            <div id="srch-templates-list" class="srch-templates-grid"></div>
+        </div>
+    </div>
+    <div id="srch-template-editor-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <input id="srch-tpl-name" type="text"><input id="srch-tpl-category" type="text"><select id="srch-tpl-domain"></select>
+            <button type="button" id="srch-tpl-btn-save">Save Template</button>
+        </div>
+    </div>
+
+    <!-- M74 Export & Reports Modals -->
+    <div id="srch-export-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <input id="srch-export-name" type="text"><select id="srch-export-scope"></select>
+            <div class="srch-format-selector">
+                <div id="srch-fmt-card-csv" class="srch-format-card"></div><div id="srch-fmt-card-xlsx" class="srch-format-card"></div><div id="srch-fmt-card-pdf" class="srch-format-card"></div>
+            </div>
+            <div id="srch-export-columns-box" class="srch-export-cols-grid"></div>
+            <table id="srch-export-preview-table"></table>
+            <button type="button" id="srch-btn-submit-export">Export</button>
+            <div id="srch-export-progress-box" class="srch-progress-toast" style="display:none;"><div id="srch-export-progress-bar" class="srch-progress-bar"></div></div>
+        </div>
+    </div>
+    <div id="srch-reports-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card"><div id="srch-reports-list" class="srch-reports-list"></div></div>
+    </div>
+
+    <!-- M75 Workspace Modal -->
+    <div id="srch-workspace-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card">
+            <button type="button" id="srch-workspace-close">✕</button>
+            <div class="srch-ws-tabs">
+                <button type="button" id="srch-ws-tab-overview" class="srch-ws-tab-btn">Overview</button>
+                <button type="button" id="srch-ws-tab-collections" class="srch-ws-tab-btn">Collections</button>
+                <button type="button" id="srch-ws-tab-library" class="srch-ws-tab-btn">Library</button>
+                <button type="button" id="srch-ws-tab-activity" class="srch-ws-tab-btn">Activity</button>
+                <button type="button" id="srch-ws-tab-settings" class="srch-ws-tab-btn">Settings</button>
+            </div>
+            <span id="srch-ws-stat-saved"></span><span id="srch-ws-stat-alerts"></span><span id="srch-ws-stat-templates"></span>
+            <span id="srch-ws-stat-reports"></span><span id="srch-ws-stat-collections"></span><span id="srch-ws-stat-pinned"></span><span id="srch-ws-stat-favs"></span>
+            <div id="srch-ws-pinned-list"></div><div id="srch-ws-fav-list"></div>
+            <div id="srch-ws-collections-grid" class="srch-ws-collections-grid"></div>
+            <div id="srch-ws-create-col-box"></div><div id="srch-ws-collection-detail-panel"></div>
+            <div id="srch-ws-resources-list"></div><div id="srch-ws-activity-list"></div><form id="srch-ws-settings-form"></form>
+        </div>
+    </div>
+
+    <!-- M78 Recovery Preview Modal -->
+    <div id="srch-recovery-preview-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+        <div class="srch-modal-card"><div id="srch-recovery-diff-container" class="srch-diff-modal-body"></div></div>
+    </div>
+
+    <!-- M80 Ranking Explainability Modal -->
+    <div id="srch-ranking-explain-modal" class="srch-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="srch-explain-modal-title" style="display:none;">
+        <div class="srch-modal-card">
+            <h2 id="srch-explain-modal-title">Why This Rank?</h2><button type="button" id="srch-explain-modal-close">✕</button>
+            <div id="srch-explain-loading" style="display:none;">Loading...</div>
+            <div id="srch-explain-summary-card" class="srch-explain-summary-card"></div>
+            <div id="srch-explain-criteria-container"></div>
+            <table id="srch-explain-factors-table"><tbody id="srch-explain-factors-tbody"></tbody></table>
+            <div id="srch-explain-personalization-card"></div>
+            <div id="srch-explain-trace-container"></div>
+            <div id="srch-explain-audit-notice"></div>
+            <button type="button" id="srch-explain-modal-done">Done</button>
+        </div>
     </div>
 
     <!-- Global User Footer -->

@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, JpaSpecificationExecutor<JobPosting> {
 
+    String CARD_SELECT = "SELECT j.id AS id, j.version AS version, j.companyId AS companyId, j.workspaceId AS workspaceId, j.userId AS userId, j.title AS title, j.subtitle AS subtitle, j.company AS company, j.companyDomain AS companyDomain, j.location AS location, j.locationId AS locationId, j.employmentType AS employmentType, j.department AS department, j.categoryId AS categoryId, j.experienceLevel AS experienceLevel, j.applicationDeadline AS applicationDeadline, j.notificationEmail AS notificationEmail, j.requireResume AS requireResume, j.autoReply AS autoReply, j.status AS status, j.isPublic AS isPublic, j.applicationsCount AS applicationsCount, j.description AS description, j.salaryRange AS salaryRange, j.salaryMin AS salaryMin, j.salaryMax AS salaryMax, j.currency AS currency, j.payPeriod AS payPeriod, j.compensationType AS compensationType, j.isSalaryNegotiable AS isSalaryNegotiable, j.isSalaryDisclosed AS isSalaryDisclosed, j.workMode AS workMode, j.workplaceType AS workplaceType, j.responsibilities AS responsibilities, j.postedBy AS postedBy, j.openingsCount AS openingsCount, j.contactEmail AS contactEmail, j.skills AS skills, j.requiredSkills AS requiredSkills, j.preferredSkills AS preferredSkills, j.requiredQualifications AS requiredQualifications, j.preferredQualifications AS preferredQualifications, j.minExperienceYears AS minExperienceYears, j.maxExperienceYears AS maxExperienceYears, j.educationRequirement AS educationRequirement, j.certificationsRequirement AS certificationsRequirement, j.benefits AS benefits, j.customFields AS customFields, j.hasScreeningQuestions AS hasScreeningQuestions, j.viewsCount AS viewsCount, j.savedCount AS savedCount, j.dynamicFormId AS dynamicFormId, j.formVersion AS formVersion, j.publishedAt AS publishedAt, j.expiresAt AS expiresAt, j.scheduledPublishAt AS scheduledPublishAt, j.closedAt AS closedAt, j.archivedAt AS archivedAt, j.closeReason AS closeReason, j.pausedAt AS pausedAt, j.approvalStatus AS approvalStatus, j.approvalNotes AS approvalNotes, j.approvedBy AS approvedBy, j.approvedAt AS approvedAt, j.assignedRecruiterId AS assignedRecruiterId, j.assignedRecruiterName AS assignedRecruiterName, j.assignedHiringManagerId AS assignedHiringManagerId, j.assignedHiringManagerName AS assignedHiringManagerName, j.isFeatured AS isFeatured, j.promotionTier AS promotionTier, j.promotionExpiresAt AS promotionExpiresAt, j.featuredCreditRedemptionRef AS featuredCreditRedemptionRef, j.createdAt AS createdAt, j.updatedAt AS updatedAt, j.externalApplyUrl AS externalApplyUrl FROM JobPosting j WHERE ";
+
     default Page<JobPosting> findListCards(org.springframework.data.jpa.domain.Specification<JobPosting> spec, Pageable pageable) {
         return findBy(spec, query -> query.as(com.hyrrapp.modules.jobs.dto.JobListProjection.class).page(pageable))
                 .map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
@@ -57,7 +59,16 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
 
     java.util.Optional<JobPosting> findByIdAndUserId(Long id, Long userId);
 
-    @Query("SELECT j FROM JobPosting j WHERE " +
+    default Page<JobPosting> searchJobs(String query,
+                               String status,
+                               String company,
+                               String location,
+                               String jobType,
+                               Pageable pageable) {
+        return searchJobsProjection(query, status, company, location, jobType, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT +
            "(:query IS NULL OR :query = '' OR " +
            " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            " LOWER(COALESCE(j.company, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
@@ -70,14 +81,14 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
            "(:company IS NULL OR :company = '' OR :company = 'ALL' OR LOWER(COALESCE(j.company, '')) LIKE LOWER(CONCAT('%', :company, '%'))) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
            "(:jobType IS NULL OR :jobType = '' OR :jobType = 'ALL' OR LOWER(COALESCE(j.employmentType, '')) LIKE LOWER(CONCAT('%', :jobType, '%')))")
-    Page<JobPosting> searchJobs(@Param("query") String query,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> searchJobsProjection(@Param("query") String query,
                                @Param("status") String status,
                                @Param("company") String company,
                                @Param("location") String location,
                                @Param("jobType") String jobType,
                                Pageable pageable);
 
-    @Query("SELECT j.id AS id, j.version AS version, j.companyId AS companyId, j.workspaceId AS workspaceId, j.userId AS userId, j.title AS title, j.subtitle AS subtitle, j.company AS company, j.companyDomain AS companyDomain, j.location AS location, j.locationId AS locationId, j.employmentType AS employmentType, j.department AS department, j.categoryId AS categoryId, j.experienceLevel AS experienceLevel, j.applicationDeadline AS applicationDeadline, j.notificationEmail AS notificationEmail, j.requireResume AS requireResume, j.autoReply AS autoReply, j.status AS status, j.isPublic AS isPublic, j.applicationsCount AS applicationsCount, j.description AS description, j.salaryRange AS salaryRange, j.salaryMin AS salaryMin, j.salaryMax AS salaryMax, j.currency AS currency, j.payPeriod AS payPeriod, j.compensationType AS compensationType, j.isSalaryNegotiable AS isSalaryNegotiable, j.isSalaryDisclosed AS isSalaryDisclosed, j.workMode AS workMode, j.workplaceType AS workplaceType, j.responsibilities AS responsibilities, j.postedBy AS postedBy, j.openingsCount AS openingsCount, j.contactEmail AS contactEmail, j.skills AS skills, j.requiredSkills AS requiredSkills, j.preferredSkills AS preferredSkills, j.requiredQualifications AS requiredQualifications, j.preferredQualifications AS preferredQualifications, j.minExperienceYears AS minExperienceYears, j.maxExperienceYears AS maxExperienceYears, j.educationRequirement AS educationRequirement, j.certificationsRequirement AS certificationsRequirement, j.benefits AS benefits, j.customFields AS customFields, j.hasScreeningQuestions AS hasScreeningQuestions, j.viewsCount AS viewsCount, j.savedCount AS savedCount, j.dynamicFormId AS dynamicFormId, j.formVersion AS formVersion, j.publishedAt AS publishedAt, j.expiresAt AS expiresAt, j.scheduledPublishAt AS scheduledPublishAt, j.closedAt AS closedAt, j.archivedAt AS archivedAt, j.closeReason AS closeReason, j.pausedAt AS pausedAt, j.approvalStatus AS approvalStatus, j.approvalNotes AS approvalNotes, j.approvedBy AS approvedBy, j.approvedAt AS approvedAt, j.assignedRecruiterId AS assignedRecruiterId, j.assignedRecruiterName AS assignedRecruiterName, j.assignedHiringManagerId AS assignedHiringManagerId, j.assignedHiringManagerName AS assignedHiringManagerName, j.isFeatured AS isFeatured, j.promotionTier AS promotionTier, j.promotionExpiresAt AS promotionExpiresAt, j.featuredCreditRedemptionRef AS featuredCreditRedemptionRef, j.createdAt AS createdAt, j.updatedAt AS updatedAt, j.externalApplyUrl AS externalApplyUrl FROM JobPosting j WHERE " +
+    @Query(CARD_SELECT +
            "(:query IS NULL OR :query = '' OR " +
            " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            " LOWER(COALESCE(j.company, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
@@ -97,20 +108,29 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                @Param("jobType") String jobType,
                                Pageable pageable);
 
-    @Query("SELECT j FROM JobPosting j WHERE " +
+    default Page<JobPosting> searchCompanyJobs(Long companyId,
+                                      String query,
+                                      String status,
+                                      String department,
+                                      String location,
+                                      Pageable pageable) {
+        return searchCompanyJobsProjection(companyId, query, status, department, location, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT +
            "j.companyId = :companyId AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(j.department) = LOWER(:department)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%')))")
-    Page<JobPosting> searchCompanyJobs(@Param("companyId") Long companyId,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> searchCompanyJobsProjection(@Param("companyId") Long companyId,
                                       @Param("query") String query,
                                       @Param("status") String status,
                                       @Param("department") String department,
                                       @Param("location") String location,
                                       Pageable pageable);
 
-    @Query("SELECT j.id AS id, j.version AS version, j.companyId AS companyId, j.workspaceId AS workspaceId, j.userId AS userId, j.title AS title, j.subtitle AS subtitle, j.company AS company, j.companyDomain AS companyDomain, j.location AS location, j.locationId AS locationId, j.employmentType AS employmentType, j.department AS department, j.categoryId AS categoryId, j.experienceLevel AS experienceLevel, j.applicationDeadline AS applicationDeadline, j.notificationEmail AS notificationEmail, j.requireResume AS requireResume, j.autoReply AS autoReply, j.status AS status, j.isPublic AS isPublic, j.applicationsCount AS applicationsCount, j.description AS description, j.salaryRange AS salaryRange, j.salaryMin AS salaryMin, j.salaryMax AS salaryMax, j.currency AS currency, j.payPeriod AS payPeriod, j.compensationType AS compensationType, j.isSalaryNegotiable AS isSalaryNegotiable, j.isSalaryDisclosed AS isSalaryDisclosed, j.workMode AS workMode, j.workplaceType AS workplaceType, j.responsibilities AS responsibilities, j.postedBy AS postedBy, j.openingsCount AS openingsCount, j.contactEmail AS contactEmail, j.skills AS skills, j.requiredSkills AS requiredSkills, j.preferredSkills AS preferredSkills, j.requiredQualifications AS requiredQualifications, j.preferredQualifications AS preferredQualifications, j.minExperienceYears AS minExperienceYears, j.maxExperienceYears AS maxExperienceYears, j.educationRequirement AS educationRequirement, j.certificationsRequirement AS certificationsRequirement, j.benefits AS benefits, j.customFields AS customFields, j.hasScreeningQuestions AS hasScreeningQuestions, j.viewsCount AS viewsCount, j.savedCount AS savedCount, j.dynamicFormId AS dynamicFormId, j.formVersion AS formVersion, j.publishedAt AS publishedAt, j.expiresAt AS expiresAt, j.scheduledPublishAt AS scheduledPublishAt, j.closedAt AS closedAt, j.archivedAt AS archivedAt, j.closeReason AS closeReason, j.pausedAt AS pausedAt, j.approvalStatus AS approvalStatus, j.approvalNotes AS approvalNotes, j.approvedBy AS approvedBy, j.approvedAt AS approvedAt, j.assignedRecruiterId AS assignedRecruiterId, j.assignedRecruiterName AS assignedRecruiterName, j.assignedHiringManagerId AS assignedHiringManagerId, j.assignedHiringManagerName AS assignedHiringManagerName, j.isFeatured AS isFeatured, j.promotionTier AS promotionTier, j.promotionExpiresAt AS promotionExpiresAt, j.featuredCreditRedemptionRef AS featuredCreditRedemptionRef, j.createdAt AS createdAt, j.updatedAt AS updatedAt, j.externalApplyUrl AS externalApplyUrl FROM JobPosting j WHERE " +
+    @Query(CARD_SELECT +
            "j.companyId = :companyId AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
@@ -123,14 +143,24 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                       @Param("location") String location,
                                       Pageable pageable);
 
-    @Query("SELECT j FROM JobPosting j WHERE " +
+    default Page<JobPosting> searchCompanyJobs(Long companyId,
+                                      Long assignedRecruiterId,
+                                      String query,
+                                      String status,
+                                      String department,
+                                      String location,
+                                      Pageable pageable) {
+        return searchCompanyJobsProjection(companyId, assignedRecruiterId, query, status, department, location, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT +
            "j.companyId = :companyId AND " +
            "(:assignedRecruiterId IS NULL OR j.assignedRecruiterId = :assignedRecruiterId) AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(j.department) = LOWER(:department)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%')))")
-    Page<JobPosting> searchCompanyJobs(@Param("companyId") Long companyId,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> searchCompanyJobsProjection(@Param("companyId") Long companyId,
                                       @Param("assignedRecruiterId") Long assignedRecruiterId,
                                       @Param("query") String query,
                                       @Param("status") String status,
@@ -138,7 +168,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                       @Param("location") String location,
                                       Pageable pageable);
 
-    @Query("SELECT j.id AS id, j.version AS version, j.companyId AS companyId, j.workspaceId AS workspaceId, j.userId AS userId, j.title AS title, j.subtitle AS subtitle, j.company AS company, j.companyDomain AS companyDomain, j.location AS location, j.locationId AS locationId, j.employmentType AS employmentType, j.department AS department, j.categoryId AS categoryId, j.experienceLevel AS experienceLevel, j.applicationDeadline AS applicationDeadline, j.notificationEmail AS notificationEmail, j.requireResume AS requireResume, j.autoReply AS autoReply, j.status AS status, j.isPublic AS isPublic, j.applicationsCount AS applicationsCount, j.description AS description, j.salaryRange AS salaryRange, j.salaryMin AS salaryMin, j.salaryMax AS salaryMax, j.currency AS currency, j.payPeriod AS payPeriod, j.compensationType AS compensationType, j.isSalaryNegotiable AS isSalaryNegotiable, j.isSalaryDisclosed AS isSalaryDisclosed, j.workMode AS workMode, j.workplaceType AS workplaceType, j.responsibilities AS responsibilities, j.postedBy AS postedBy, j.openingsCount AS openingsCount, j.contactEmail AS contactEmail, j.skills AS skills, j.requiredSkills AS requiredSkills, j.preferredSkills AS preferredSkills, j.requiredQualifications AS requiredQualifications, j.preferredQualifications AS preferredQualifications, j.minExperienceYears AS minExperienceYears, j.maxExperienceYears AS maxExperienceYears, j.educationRequirement AS educationRequirement, j.certificationsRequirement AS certificationsRequirement, j.benefits AS benefits, j.customFields AS customFields, j.hasScreeningQuestions AS hasScreeningQuestions, j.viewsCount AS viewsCount, j.savedCount AS savedCount, j.dynamicFormId AS dynamicFormId, j.formVersion AS formVersion, j.publishedAt AS publishedAt, j.expiresAt AS expiresAt, j.scheduledPublishAt AS scheduledPublishAt, j.closedAt AS closedAt, j.archivedAt AS archivedAt, j.closeReason AS closeReason, j.pausedAt AS pausedAt, j.approvalStatus AS approvalStatus, j.approvalNotes AS approvalNotes, j.approvedBy AS approvedBy, j.approvedAt AS approvedAt, j.assignedRecruiterId AS assignedRecruiterId, j.assignedRecruiterName AS assignedRecruiterName, j.assignedHiringManagerId AS assignedHiringManagerId, j.assignedHiringManagerName AS assignedHiringManagerName, j.isFeatured AS isFeatured, j.promotionTier AS promotionTier, j.promotionExpiresAt AS promotionExpiresAt, j.featuredCreditRedemptionRef AS featuredCreditRedemptionRef, j.createdAt AS createdAt, j.updatedAt AS updatedAt, j.externalApplyUrl AS externalApplyUrl FROM JobPosting j WHERE " +
+    @Query(CARD_SELECT +
            "j.companyId = :companyId AND " +
            "(:assignedRecruiterId IS NULL OR j.assignedRecruiterId = :assignedRecruiterId) AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
@@ -153,13 +183,19 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                       @Param("location") String location,
                                       Pageable pageable);
 
-    @Query("SELECT j FROM JobPosting j WHERE j.companyId = :companyId AND " +
+    default Page<JobPosting> searchRecruiterVisibleCompanyJobs(Long companyId, Long recruiterId,
+            String query, String status, String department, String location, Pageable pageable) {
+        return searchRecruiterVisibleCompanyJobsProjection(companyId, recruiterId, query, status,
+                department, location, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT + "j.companyId = :companyId AND " +
            "(j.assignedRecruiterId IS NULL OR j.assignedRecruiterId = :recruiterId) AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(j.department) = LOWER(:department)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%')))")
-    Page<JobPosting> searchRecruiterVisibleCompanyJobs(@Param("companyId") Long companyId,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> searchRecruiterVisibleCompanyJobsProjection(@Param("companyId") Long companyId,
                                                        @Param("recruiterId") Long recruiterId,
                                                        @Param("query") String query,
                                                        @Param("status") String status,
@@ -167,7 +203,16 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
                                                        @Param("location") String location,
                                                        Pageable pageable);
 
-    @Query("SELECT j FROM JobPosting j WHERE " +
+    default Page<JobPosting> findPublicCompanyJobs(Long companyId,
+                                          String query,
+                                          String department,
+                                          String location,
+                                          String employmentType,
+                                          Pageable pageable) {
+        return findPublicCompanyJobsProjection(companyId, query, department, location, employmentType, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT +
            "j.companyId = :companyId AND " +
            "(UPPER(j.status) = 'ACTIVE' OR UPPER(j.status) = 'PUBLISHED') AND " +
            "(j.approvalStatus IS NULL OR UPPER(j.approvalStatus) = 'APPROVED') AND " +
@@ -181,7 +226,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(COALESCE(j.department, '')) = LOWER(:department)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
            "(:employmentType IS NULL OR :employmentType = '' OR :employmentType = 'ALL' OR LOWER(COALESCE(j.employmentType, '')) LIKE LOWER(CONCAT('%', :employmentType, '%')))")
-    Page<JobPosting> findPublicCompanyJobs(@Param("companyId") Long companyId,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> findPublicCompanyJobsProjection(@Param("companyId") Long companyId,
                                           @Param("query") String query,
                                           @Param("department") String department,
                                           @Param("location") String location,
@@ -202,7 +247,12 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
 
     Page<JobPosting> findByUserId(Long userId, Pageable pageable);
 
-    Page<JobPosting> findByUserIdAndStatusIgnoreCase(Long userId, String status, Pageable pageable);
+    default Page<JobPosting> findByUserIdAndStatusIgnoreCase(Long userId, String status, Pageable pageable) {
+        return findCardsByUserIdAndStatusIgnoreCase(userId, status, pageable)
+                .map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> findCardsByUserIdAndStatusIgnoreCase(Long userId, String status, Pageable pageable);
 
     java.util.List<JobPosting> findByUserId(Long userId);
 
@@ -249,7 +299,17 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
     java.util.List<Object[]> findStatusDistributionPlatform();
 
     // ─── MODULE 15 ADMIN JOB OPERATIONS & COMPANY-SCOPED CONTROLS ───
-    @Query("SELECT j FROM JobPosting j WHERE " +
+    default Page<JobPosting> searchJobsInCompanyIds(java.util.Collection<Long> companyIds,
+                                           String query,
+                                           String status,
+                                           String department,
+                                           String location,
+                                           String jobType,
+                                           Pageable pageable) {
+        return searchJobsInCompanyIdsProjection(companyIds, query, status, department, location, jobType, pageable).map(com.hyrrapp.modules.jobs.dto.JobListProjection::toCard);
+    }
+
+    @Query(CARD_SELECT +
            "j.companyId IN :companyIds AND " +
            "(:query IS NULL OR :query = '' OR " +
            " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
@@ -261,7 +321,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(COALESCE(j.department, '')) = LOWER(:department)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
            "(:jobType IS NULL OR :jobType = '' OR :jobType = 'ALL' OR LOWER(COALESCE(j.employmentType, '')) LIKE LOWER(CONCAT('%', :jobType, '%')))")
-    Page<JobPosting> searchJobsInCompanyIds(@Param("companyIds") java.util.Collection<Long> companyIds,
+    Page<com.hyrrapp.modules.jobs.dto.JobListProjection> searchJobsInCompanyIdsProjection(@Param("companyIds") java.util.Collection<Long> companyIds,
                                            @Param("query") String query,
                                            @Param("status") String status,
                                            @Param("department") String department,

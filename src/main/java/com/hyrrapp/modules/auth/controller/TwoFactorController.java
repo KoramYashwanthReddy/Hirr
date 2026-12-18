@@ -25,6 +25,7 @@ public class TwoFactorController {
 
     private final TwoFactorService twoFactorService;
     private final DeviceTrustService deviceTrustService;
+    private final com.hyrrapp.modules.auth.service.AuthenticatorService authenticatorService;
 
     /**
      * Verify the 6-digit OTP and exchange the tempToken for a real JWT.
@@ -56,6 +57,57 @@ public class TwoFactorController {
             @Valid @RequestBody TwoFactorResendRequest request) {
         twoFactorService.resend(request.getTempToken());
         return ResponseEntity.ok(ApiResponse.success("Verification code resent successfully", null));
+    }
+
+    @PostMapping("/recovery/verify")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyRecovery(
+            @Valid @RequestBody RecoveryVerifyRequest request, HttpServletRequest httpRequest) {
+        AuthResponse response = twoFactorService.verifyRecoveryAndIssueToken(
+                request.tempToken(), request.recoveryCode(), httpRequest);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Recovery code verified", response));
+    }
+
+    @GetMapping("/authenticators")
+    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.auth.service.AuthenticatorService.AuthenticatorSummary>>> authenticators(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(
+                "Authenticators retrieved", authenticatorService.list(requirePrincipal(principal).getId())));
+    }
+
+    @PostMapping("/authenticators/totp/enroll")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.service.AuthenticatorService.TotpEnrollment>> enrollTotp(
+            @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody TotpEnrollmentRequest request) {
+        UserPrincipal user = requirePrincipal(principal);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(
+                "Scan the authenticator QR URI and confirm a current code to finish enrollment",
+                authenticatorService.beginTotp(user.getId(), user.getUsername(), request.displayName(), request.password())));
+    }
+
+    @PostMapping("/authenticators/totp/verify")
+    public ResponseEntity<ApiResponse<Void>> confirmTotp(
+            @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody TotpCodeRequest request) {
+        authenticatorService.confirmTotp(requirePrincipal(principal).getId(), request.code());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Authenticator enabled", null));
+    }
+
+    @DeleteMapping("/authenticators/{credentialRef}")
+    public ResponseEntity<ApiResponse<Void>> revokeAuthenticator(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable @jakarta.validation.constraints.Pattern(regexp = "^[0-9a-fA-F-]{36}$") String credentialRef,
+            @Valid @RequestBody ReauthRequest request) {
+        authenticatorService.revoke(requirePrincipal(principal).getId(), credentialRef, request.password());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Authenticator revoked", null));
+    }
+
+    @PostMapping("/recovery-codes")
+    public ResponseEntity<ApiResponse<java.util.List<String>>> regenerateRecoveryCodes(
+            @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody ReauthRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(
+                "Store these single-use recovery codes securely. They will not be shown again.",
+                authenticatorService.regenerateRecoveryCodes(requirePrincipal(principal).getId(), request.password())));
     }
 
     /**
@@ -120,4 +172,16 @@ public class TwoFactorController {
         }
         return principal.getUsername();
     }
+
+    private UserPrincipal requirePrincipal(UserPrincipal principal) {
+        if (principal == null || principal.getId() == null) throw new UnauthorizedException("Authentication is required.");
+        return principal;
+    }
+
+    public record ReauthRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password) { }
+    public record TotpEnrollmentRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String displayName,
+                                        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password) { }
+    public record TotpCodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "^[0-9]{6}$") String code) { }
+    public record RecoveryVerifyRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 128) String tempToken,
+                                        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 20, max = 64) String recoveryCode) { }
 }

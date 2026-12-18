@@ -27,6 +27,15 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class IdentityAuthController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.identity.service.IdentityOtpService otpService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.identity.service.IdentityLoginRateLimiter loginRateLimiter;
+
     private final IdentityAuthService authService;
     private final IdentityRefreshTokenService refreshTokenService;
     private final IdentitySessionService sessionService;
@@ -41,6 +50,12 @@ public class IdentityAuthController {
 
     @PostMapping({"/api/auth/register", "/api/v1/identity/register"})
     public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
+        rejectDisposableEmail(request.getEmail());
+        if (otpService != null && !otpService.isEmailVerificationTokenValid(request.getEmail(), request.getEmailVerificationToken())) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Email verification is required. Request and verify a new code before registering.");
+        }
+        screenNewPassword(request.getPassword());
         UserResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("User registered successfully", response));
@@ -50,6 +65,7 @@ public class IdentityAuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest) {
+        if (loginRateLimiter != null) loginRateLimiter.check(request.getEmail(), httpRequest);
         AuthResponse response = authService.login(request, httpRequest);
         return ResponseEntity.ok(ApiResponse.success("User authenticated successfully", response));
     }
@@ -143,9 +159,23 @@ public class IdentityAuthController {
     @PostMapping({"/api/auth/reset-password", "/api/v1/identity/reset-password"})
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {
+        screenNewPassword(request.getNewPassword());
         authService.resetPassword(request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Password has been reset successfully", null));
+    }
+
+    private void screenNewPassword(String password) {
+        if (compromisedPasswordChecker == null) return;
+        try {
+            if (compromisedPasswordChecker.isCompromised(password)) {
+                throw new com.hyrrapp.common.exception.BadRequestException(
+                        "Choose a password that has not appeared in known breach data.");
+            }
+        } catch (IllegalStateException unavailable) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Password screening is temporarily unavailable.");
+        }
     }
 
     @GetMapping({"/api/auth/me", "/api/v1/identity/me"})
@@ -213,13 +243,21 @@ public class IdentityAuthController {
         return ResponseEntity.ok(ApiResponse.success("All other sessions revoked successfully", null));
     }
 
-    @PostMapping("/api/auth/send-otp")
+    @PostMapping({"/api/auth/send-otp", "/api/v1/identity/send-otp"})
     public ResponseEntity<ApiResponse<OtpResponse>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
+        rejectDisposableEmail(request.getEmail());
         OtpResponse response = authService.sendEmailVerificationCode(request.getEmail());
         return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
     }
 
-    @PostMapping("/api/auth/verify-otp")
+    private void rejectDisposableEmail(String email) {
+        if (com.hyrrapp.common.security.DisposableEmailDomainPolicy.isDisposable(email)) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Use a non-temporary email address to create an account.");
+        }
+    }
+
+    @PostMapping({"/api/auth/verify-otp", "/api/v1/identity/verify-otp"})
     public ResponseEntity<ApiResponse<OtpResponse>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
         OtpResponse response = authService.verifyEmailCode(request.getEmail(), request.getOtpCode());
         if (!response.isVerified()) {

@@ -23,6 +23,7 @@ import com.hyrrapp.modules.hiringmanager.dto.*;
 import com.hyrrapp.modules.hiringmanager.document.ApprovalStageSnapshot;
 import com.hyrrapp.modules.hiringmanager.document.WorkflowTemplateSnapshot;
 import com.hyrrapp.modules.hiringmanager.entity.*;
+import com.hyrrapp.modules.hiringmanager.document.RequisitionAuditEntry;
 import com.hyrrapp.modules.hiringmanager.enums.ApprovalStageStatus;
 import com.hyrrapp.modules.hiringmanager.enums.RequisitionStatus;
 import com.hyrrapp.modules.hiringmanager.store.WorkflowTemplateJsonStore;

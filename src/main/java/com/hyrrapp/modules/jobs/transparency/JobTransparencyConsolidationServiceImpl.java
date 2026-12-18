@@ -159,7 +159,7 @@ public class JobTransparencyConsolidationServiceImpl implements JobTransparencyC
             CacheService cacheService = cacheServiceProvider != null ? cacheServiceProvider.getIfAvailable() : null;
             RedisKeyService redisKeyService = redisKeyServiceProvider != null ? redisKeyServiceProvider.getIfAvailable() : null;
             if (cacheService != null && cacheService.isAvailable()) {
-                String publicJobKey = (redisKeyService != null) ? redisKeyService.getPublicJobKey(jobId) : "hirr:jobs:public:" + jobId;
+                String publicJobKey = (redisKeyService != null) ? redisKeyService.getPublicJobKey(jobId) : "hirr:jobs:detail:" + jobId;
                 cacheService.delete(publicJobKey);
                 // Evict recommendation feeds and paged search caches
                 cacheService.deletePattern("hirr:recs:jobs:*");

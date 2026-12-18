@@ -63,14 +63,12 @@ describe('Configuration Governance Center - Frontend Verification (Module 7)', (
         assert.ok(css.includes('.cgc-badge-secret'), 'Must define secret badge');
     });
 
-    it('admin console index.html and script.js wire the configuration governance view and nav', () => {
-        const indexHtml = fs.readFileSync(adminIndexHtml, 'utf8');
+    it('admin console script.js wires the configuration governance view and stylesheet exists', () => {
         const scriptJs = fs.readFileSync(adminScriptJs, 'utf8');
 
-        assert.ok(indexHtml.includes('/app/admin/configuration-governance/style.css'), 'Stylesheet must be linked');
-        assert.ok(indexHtml.includes('id="nav-configuration-governance"'), 'Navigation link must exist');
-        assert.ok(indexHtml.includes('id="view-configuration-governance"'), 'View container must exist');
-        assert.ok(indexHtml.includes("'configuration-governance'"), 'Route function map must handle view');
+        assert.ok(fs.existsSync('frontend/app/admin/configuration-governance/style.css'), 'Stylesheet must exist');
+        assert.ok(fs.existsSync('frontend/app/admin/configuration-governance/index.html'), 'View HTML must exist');
+        assert.ok(scriptJs.includes('configuration-governance/index.html'), 'script.js must load configuration governance view');
         assert.ok(scriptJs.includes('ensureConfigurationGovernanceViewLoaded'), 'script.js must export view loader');
     });
 });

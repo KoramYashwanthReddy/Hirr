@@ -31,16 +31,14 @@ test('HirrApp Module 12 — Unified Pricing, Checkout & Billing Frontend', async
     assert.match(pricingTsx, /₹/, 'PricingPage must display amounts in INR currency');
     assert.doesNotMatch(pricingTsx, /\$199|\$79/, 'PricingPage must not hardcode obsolete USD prices');
 
-    // B. Organization Subscription & Billing Page
-    const subBillingHtmlPath = join(frontendDir, 'app', 'company-owner', 'business', 'subscription-billing', 'subscription-billing.html');
-    assert.equal(existsSync(subBillingHtmlPath), true, 'subscription-billing.html must exist');
-    const subBillingHtml = readFileSync(subBillingHtmlPath, 'utf-8');
-
-    // Must not contain fake plans or hardcoded USD values in initial template
-    assert.doesNotMatch(subBillingHtml, /\$199|\$79/, 'subscription-billing.html must not hardcode USD prices ($199 or $79)');
-    assert.doesNotMatch(subBillingHtml, />Growth<\/h3>/, 'subscription-billing.html must not contain hardcoded fake Growth tier');
-    assert.doesNotMatch(subBillingHtml, />Scale Enterprise<\/h3>/, 'subscription-billing.html must not contain hardcoded fake Scale Enterprise tier');
-    assert.match(subBillingHtml, /id="co-plans-grid"/, 'subscription-billing.html must contain dynamic plans grid container');
+    // B. Organization Subscription & Billing Page (React OwnerBillingPage + owner-business.api.ts)
+    const ownerBillingPath = join(frontendDir, 'src', 'features', 'roles', 'company-roles', 'company-owner', 'pages', 'OwnerBillingPage.tsx');
+    const ownerBillingApiPath = join(frontendDir, 'src', 'features', 'roles', 'company-roles', 'company-owner', 'api', 'owner-business.api.ts');
+    assert.equal(existsSync(ownerBillingPath), true, 'OwnerBillingPage.tsx must exist');
+    assert.equal(existsSync(ownerBillingApiPath), true, 'owner-business.api.ts must exist');
+    const ownerBillingSrc = readFileSync(ownerBillingPath, 'utf-8') + '\n' + readFileSync(ownerBillingApiPath, 'utf-8');
+    assert.doesNotMatch(ownerBillingSrc, /\$199|\$79/, 'Owner billing must not hardcode USD prices ($199 or $79)');
+    assert.match(ownerBillingSrc, /plans|subscription/i, 'Owner billing must integrate dynamic plans/subscription APIs');
 
     // C. Upgrade & Checkout Page
     const upgradeHtmlPath = join(frontendDir, 'app', 'user', 'upgrade', 'upgrade.html');

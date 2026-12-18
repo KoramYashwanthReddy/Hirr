@@ -25,8 +25,9 @@ describe('Module 86: Super Admin Referral Financial & Reconciliation UI Tests', 
 
     test('HTML: Auth defense token validation script in <head>', () => {
         const html = fs.readFileSync(htmlPath, 'utf8');
-        assert.ok(html.includes("localStorage.getItem('hyrr_access_token')"), 'Must check hyrr_access_token');
-        assert.ok(html.includes("window.location.replace('/auth/login/')"), 'Must redirect unauthenticated callers');
+        assert.ok(html.includes('/app/superadmin/components/session-bootstrap.js'), 'Must include shared session-bootstrap.js auth defense');
+        const bootstrapJs = fs.readFileSync(path.join(process.cwd(), 'frontend/app/superadmin/components/session-bootstrap.js'), 'utf8');
+        assert.ok(bootstrapJs.includes("window.location.replace('/auth/login/')"), 'Must redirect unauthenticated callers');
     });
 
     test('HTML: Non-Monetary Legal Accounting Notice Banner exists', () => {

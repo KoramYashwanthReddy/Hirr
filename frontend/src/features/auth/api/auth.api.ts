@@ -3,11 +3,12 @@ import {
   LoginResponseData,
   AuthApiResponse,
   TwoFactorVerifyPayload,
-  SsoProviderId,
   UserSession,
   InvitationValidationData,
 } from '../types/auth.types';
 import { authFetch, getBrowserAccessToken, logoutBrowserSession, refreshBrowserSession, setBrowserAccessToken } from '../../../core/auth/session';
+import { oauthApi } from './oauth.api';
+import { authenticatorApi } from './authenticator.api';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -15,6 +16,8 @@ const JSON_HEADERS = {
 };
 
 export const authApi = {
+  ...oauthApi,
+  ...authenticatorApi,
   async login(credentials: LoginCredentials): Promise<AuthApiResponse<LoginResponseData>> {
     const res = await fetch('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(credentials), credentials: 'same-origin' });
     const data: AuthApiResponse<LoginResponseData> = await res.json().catch(() => ({ success: false, message: 'Failed to parse response.' }));
@@ -35,40 +38,12 @@ export const authApi = {
     return res.json().catch(() => ({ success: false, message: 'Failed to resend code.' }));
   },
 
-  async startOAuth(provider: SsoProviderId): Promise<{ authUrl?: string }> {
-    const res = await fetch(`/api/auth/oauth/${provider}/url`, { method: 'GET', headers: JSON_HEADERS, credentials: 'same-origin' });
-    const data = (await res.json().catch(() => ({}))) as { authUrl?: string; data?: { authUrl?: string } };
-    return { authUrl: data.authUrl || data.data?.authUrl };
-  },
-
-  async startOAuthLink(provider: SsoProviderId): Promise<{ authUrl?: string }> {
-    sessionStorage.setItem('hyrr_oauth_link_mode', 'true');
-    return authApi.startOAuth(provider);
-  },
-
-  async handleOAuthCallback(provider: string, code: string, state?: string | null): Promise<AuthApiResponse<LoginResponseData>> {
-    const q = `?code=${encodeURIComponent(code)}${state ? `&state=${encodeURIComponent(state)}` : ''}`;
-    const res = await fetch(`/api/auth/oauth/${encodeURIComponent(provider)}/callback${q}`, { method: 'POST', headers: JSON_HEADERS, credentials: 'same-origin' });
-    const data: AuthApiResponse<LoginResponseData> = await res.json().catch(() => ({ success: false, message: 'OAuth failed.' }));
-    if (data.success && data.data && !data.data.requiresTwoFactor) authApi.saveSession(data.data);
+  async verifyRecoveryCode(tempToken: string, recoveryCode: string): Promise<AuthApiResponse<LoginResponseData>> {
+    const res = await fetch('/api/auth/2fa/recovery/verify', { method: 'POST', headers: JSON_HEADERS,
+      body: JSON.stringify({ tempToken, recoveryCode }), credentials: 'same-origin' });
+    const data: AuthApiResponse<LoginResponseData> = await res.json().catch(() => ({ success: false, message: 'Recovery failed.' }));
+    if (data.success && data.data) authApi.saveSession(data.data);
     return data;
-  },
-
-  async linkOAuthProvider(provider: string, code: string, state?: string | null): Promise<AuthApiResponse<void>> {
-    let token = authApi.getStoredToken();
-    if (!token) {
-      token = await refreshBrowserSession();
-    }
-    if (!token) {
-      return { success: false, message: 'Please sign in with your existing method first to link this provider.' };
-    }
-    const q = `?code=${encodeURIComponent(code)}${state ? `&state=${encodeURIComponent(state)}` : ''}`;
-    const res = await authFetch(`/api/auth/oauth/${encodeURIComponent(provider)}/link${q}`, {
-      method: 'POST',
-      headers: { ...JSON_HEADERS, Authorization: `Bearer ${token}` },
-      credentials: 'same-origin',
-    });
-    return res.json().catch(() => ({ success: res.ok, message: res.ok ? 'Linked successfully.' : 'Failed to link OAuth provider.' }));
   },
 
   async getDeviceInfo(): Promise<AuthApiResponse<{ deviceId?: string; userAgent?: string; ipAddress?: string; location?: string; isCurrentlyTrusted?: boolean }>> {
@@ -76,7 +51,6 @@ export const authApi = {
     const res = await authFetch('/api/auth/device-info', { method: 'GET', headers: { ...JSON_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
     return res.json().catch(() => ({ success: false }));
   },
-
   async updateDeviceTrust(rememberDevice: boolean): Promise<AuthApiResponse<void>> {
     const token = authApi.getStoredToken();
     const res = await authFetch('/api/auth/device-trust/trust', { method: 'POST', headers: { ...JSON_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ trustChoice: rememberDevice ? 'TRUST' : 'DONT_TRUST', rememberDays: 30 }) });
@@ -136,6 +110,7 @@ export const authApi = {
     ['hyrr_refresh_token', 'refresh_token', 'hyrr_user_data', 'user'].forEach((k) => localStorage.removeItem(k));
     sessionStorage.removeItem('hyrr_2fa_temp_token');
     sessionStorage.removeItem('hyrr_2fa_email');
+    sessionStorage.removeItem('hyrr_2fa_method');
   },
 
   getStoredToken(): string | null {

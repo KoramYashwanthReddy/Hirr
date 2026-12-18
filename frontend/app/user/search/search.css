@@ -1364,3 +1364,72 @@ input:checked + .srch-toggle-slider:before {
 }
 
 
+
+
+/* === HUSP Accessibility, Responsive & Module 36-80 Styles === */
+.srch-main-container { max-width: 1260px; box-sizing: border-box; }
+.srch-summary-header { flex-wrap: wrap; }
+.srch-recent-chips { flex-wrap: wrap; }
+.srch-sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0) !important; white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 2px solid #004182; outline-offset: 2px; }
+.srch-title, .srch-card-title { color: #0F172A; }
+.srch-link-accent { color: #0A66C2; }
+
+.srch-page-btn { min-width: 44px; min-height: 44px; }
+.srch-clear-btn { min-width: 44px; min-height: 44px; }
+.srch-submit-btn { min-height: 44px; }
+.srch-mobile-filter-btn { min-height: 44px; }
+.srch-mobile-close-btn { min-width: 44px; min-height: 44px; }
+
+.srch-easy-apply-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: #e0f2fe; color: #0A66C2; }
+.srch-job-skills-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.srch-verified-badge { display: inline-flex; align-items: center; color: #0A66C2; font-size: 0.75rem; font-weight: 600; }
+.srch-error-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.srch-shortlist-btn { border: 1px solid #0A66C2; color: #0A66C2; border-radius: 6px; padding: 4px 10px; }
+.srch-score-pill { background: #ecfdf5; color: #065f46; border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; }
+.srch-doc-candidate-link { color: #0A66C2; font-weight: 600; text-decoration: none; }
+
+/* M63-M80 Modals, Bars, Highlights, Recovery, Explainability */
+.srch-modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.qb-condition-row, .qb-group-bar, .qb-preview-panel, .saved-query-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
+.srch-context-bar, .srch-context-chip, .srch-context-op-badge, .srch-context-clarification { display: flex; gap: 8px; align-items: center; }
+.srch-active-filters-bar, .srch-active-filters-header, .srch-active-filters-chips, .srch-active-filter-chip, .srch-chip-category, .srch-chip-value, .srch-chip-remove-btn, .srch-btn-clear-all-filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.srch-df-modal-card, .srch-df-rule-composer, .srch-df-preview-box { background: #fff; border-radius: 12px; padding: 16px; }
+.srch-sm-modal-card, .srch-badge-deterministic, .srch-sm-target-banner, .srch-sm-composite-box, .srch-sm-score-gauge, .srch-sm-metrics-grid, .srch-sm-metric-card, .srch-sm-breakdown-section, .srch-sm-tag, .srch-sm-evidence-section, .srch-sm-evidence-row, .srch-sm-quick-btn { border-radius: 8px; }
+.srch-el-modal-card, .srch-el-status-box, .srch-el-status-badge, .srch-el-metrics-grid, .srch-el-tag-badge, .srch-el-warning-box, .srch-el-trigger-btn { border-radius: 8px; }
+.srch-match-modal-card, .srch-match-hero-card, .srch-match-score-circle, .srch-match-tier-badge, .srch-match-dimensions-grid, .srch-match-dim-card, .srch-match-progress-bar, .srch-match-mandatory-box, .srch-match-tab, .srch-match-ev-card, .srch-match-trigger-btn { border-radius: 8px; }
+.srch-compare-bar, .srch-cand-select-cb, .srch-cp-trigger-btn, .srch-cross-modal-card, .srch-cp-stat-grid, .srch-cp-matrix-table, .srch-cp-status-pill, .srch-cp-pill-shared, .srch-cp-pill-unique { border-radius: 8px; }
+.srch-eval-modal-card, .srch-eval-context-bar, .srch-eval-job-pill, .srch-eval-matrix-table, .srch-eval-insights-grid, .srch-insight-card, .srch-insight-pill, .srch-eval-saved-container, .srch-saved-comp-card { border-radius: 8px; }
+.srch-pref-dot, .srch-personalization-banner, .srch-pref-tabs-bar, .srch-pref-tab, .srch-pref-preview-card, .srch-personalized-badge { border-radius: 8px; }
+.srch-save-preview-box, .srch-save-preview-pill, .saved-searches-list, .srch-saved-card, .srch-saved-header-row, .srch-saved-title, .srch-saved-domain-badge, .srch-badge-alert-active, .srch-badge-alert-paused, .srch-saved-desc-text, .srch-saved-query-text, .srch-saved-meta-row, .srch-saved-actions, .srch-status-pill { border-radius: 8px; }
+.srch-popover-menu, .srch-history-card, .srch-history-domain-badge, .srch-templates-grid, .srch-template-card, .srch-template-category, .srch-tag-pill { border-radius: 8px; }
+.srch-format-selector, .srch-format-card, .srch-fmt-icon, .srch-export-cols-grid, .srch-col-check-item, .srch-badge-restricted, .srch-progress-toast, .srch-progress-bar, .srch-reports-list, .srch-report-card { border-radius: 8px; }
+.srch-ws-tabs, .srch-ws-tab-btn, .srch-ws-stats-grid, .srch-ws-stat-card, .srch-ws-collections-grid, .srch-ws-collection-card, .srch-ws-item-list, .srch-ws-resource-card, .srch-ws-badge-type, .srch-ws-activity-timeline { border-radius: 8px; }
+.srch-suggestion-correction-banner, .srch-correction-link, .srch-suggestion-nlp-card, .srch-nlp-apply-btn, .srch-nlp-chips, .srch-nlp-chip, .srch-suggestion-bool-bar, .srch-bool-pill, .srch-bool-syntax-warning, .srch-cat-badge { border-radius: 6px; }
+mark.srch-hl, .srch-hl-keyword, .srch-hl-exact_phrase, .srch-hl-skill, .srch-hl-job_title, .srch-hl-location { background: #fef08a; color: #0F172A; padding: 0 2px; border-radius: 3px; }
+.srch-snippets-box, .srch-snippet-row, .srch-snippet-field-badge, .srch-snippet-content, .srch-evidence-tags, .srch-evidence-chip { font-size: 0.8rem; }
+.srch-recovery-banner, .srch-recovery-header, .srch-recovery-title, .srch-class-badge, .srch-recovery-desc, .srch-recovery-cards-grid, .srch-recovery-card, .srch-rec-category-pill, .srch-rec-condition-row, .srch-revert-bar, .srch-diff-modal-body, .srch-diff-row { border-radius: 8px; }
+.srch-mode-tabs-container, .srch-mode-tab-btn, .srch-mode-warning-banner, .srch-toolbar-card, .srch-toolbar-mode-badge, .srch-view-toggle-btn, .srch-drawer-backdrop, .srch-filter-count-badge { display: flex; align-items: center; gap: 6px; }
+.srch-ranking-explain-btn, .srch-explain-summary-card, .factor-positive, .factor-neutral, .factor-baseline, .factor-negative, .status-eligible, .status-below, .srch-trace-step-row, .srch-trace-step-num { border-radius: 6px; }
+
+@media (max-width: 1024px) { .srch-content-grid { grid-template-columns: 1fr; } }
+@media (max-width: 768px) { .srch-col-left { display: none; } .srch-col-left.mobile-open { display: block; } }
+@media (max-width: 480px) { .srch-hero-card { padding: 12px; } }
+@media (max-width: 320px) { .srch-input-bar { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  .srch-skeleton { animation: none !important; }
+}
+
+.cat-skill, .cat-job_title, .cat-location, .cat-filter_suggestion, .cat-boolean_operator { font-weight: 600; }
+mark.srch-hl-keyword, mark.srch-hl-exact_phrase, mark.srch-hl-skill, mark.srch-hl-job_title, mark.srch-hl-location { background: #fef08a; color: #0F172A; }
+.chip-skill, .chip-phrase, .chip-keyword { border-radius: 999px; padding: 2px 8px; }
+.banner-zero, .banner-low, .banner-filtered { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
+.badge-zero, .badge-low, .badge-filtered, .badge-invalid { border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; }
+.diff-modified { background: #fef3c7; }
+.mode-boolean, .mode-builder, .mode-nlp { background: #eff6ff; color: #0A66C2; }
+.view-compact { gap: 8px; }

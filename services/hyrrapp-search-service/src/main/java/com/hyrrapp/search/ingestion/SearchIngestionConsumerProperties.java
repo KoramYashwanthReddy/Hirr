@@ -78,5 +78,50 @@ public class SearchIngestionConsumerProperties {
      * Graceful shutdown timeout in milliseconds.
      */
     private int shutdownTimeoutMs = 10000;
+
+    /**
+     * Security protocol for Kafka transport (PLAINTEXT, SSL, SASL_PLAINTEXT, SASL_SSL).
+     */
+    private String securityProtocol = "PLAINTEXT";
+
+    /**
+     * SASL mechanism when SASL_* protocol is active (e.g., SCRAM-SHA-512).
+     */
+    private String saslMechanism = "SCRAM-SHA-512";
+
+    /**
+     * Externalized SASL JAAS configuration string.
+     */
+    private String saslJaasConfig;
+
+    /**
+     * SSL truststore location for broker certificate verification.
+     */
+    private String sslTruststoreLocation;
+
+    /**
+     * SSL truststore password.
+     */
+    private String sslTruststorePassword;
+
+    /**
+     * SSL endpoint identification algorithm (defaults to 'https' for hostname verification).
+     */
+    private String sslEndpointIdentificationAlgorithm = "https";
+
+    /**
+     * Optional SSL keystore location for mutual TLS (mTLS).
+     */
+    private String sslKeystoreLocation;
+
+    /**
+     * Optional SSL keystore password.
+     */
+    private String sslKeystorePassword;
+
+    /**
+     * Optional SSL key password.
+     */
+    private String sslKeyPassword;
 }
 

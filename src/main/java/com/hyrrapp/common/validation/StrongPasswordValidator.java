@@ -30,7 +30,7 @@ public final class StrongPasswordValidator implements ConstraintValidator<Strong
     public static boolean isAcceptable(String value) {
         if (value == null) return false;
         int length = value.codePointCount(0, value.length());
-        return length >= 15 && length <= 128
+        return length >= 15 && length <= 256
                 && !COMMON_PASSWORDS.contains(value.toLowerCase(Locale.ROOT));
     }
 }

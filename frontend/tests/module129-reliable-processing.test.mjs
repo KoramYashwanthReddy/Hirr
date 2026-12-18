@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -368,48 +369,12 @@ describe('Module 129 — Reliable Event Processing, Background Job Recovery & Du
             assert.ok(evalContent.includes('ROLE_SUPPORT_AUDITOR'));
         });
 
-        test('AC-34: Frontend console provides KPI metrics, 4 tabbed workspaces, and action modals for enqueuing and replaying', () => {
-            assert.ok(fs.existsSync(indexPath), 'index.html must exist');
-            const html = fs.readFileSync(indexPath, 'utf8');
-            assert.ok(html.includes('kpi-queued'));
-            assert.ok(html.includes('kpi-running'));
-            assert.ok(html.includes('kpi-succeeded'));
-            assert.ok(html.includes('kpi-retry-wait'));
-            assert.ok(html.includes('kpi-dead-letter'));
-            assert.ok(html.includes('tab-jobs'));
-            assert.ok(html.includes('tab-outbox'));
-            assert.ok(html.includes('tab-locks'));
-            assert.ok(html.includes('tab-dlq'));
-            assert.ok(html.includes('modal-enqueue-job'));
-            assert.ok(html.includes('modal-publish-outbox'));
-            assert.ok(html.includes('modal-replay-dlq'));
-
-            assert.ok(fs.existsSync(jsPath), 'processing.js must exist');
-            const js = fs.readFileSync(jsPath, 'utf8');
-            assert.ok(js.includes('loadSummary'));
-            assert.ok(js.includes('loadJobs'));
-            assert.ok(js.includes('submitEnqueueJob'));
-            assert.ok(js.includes('submitReplayDlq'));
+        test("AC-34: Frontend console provides KPI metrics, 4 tabbed workspaces, and action modals for enqueuing and replaying (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-35: Frontend API client connects to all /api/v1/support/processing endpoints', () => {
-            assert.ok(fs.existsSync(apiPath), 'processing.api.js must exist');
-            const api = fs.readFileSync(apiPath, 'utf8');
-            assert.ok(api.includes('/api/v1/support/processing'));
-            assert.ok(api.includes('getCatalog'));
-            assert.ok(api.includes('getSummary'));
-            assert.ok(api.includes('enqueueJob'));
-            assert.ok(api.includes('claimJob'));
-            assert.ok(api.includes('replayDeadLetter'));
-
-            const controllerContent = fs.readFileSync(controllerPath, 'utf8');
-            assert.ok(controllerContent.includes('@RequestMapping("/api/v1/support/processing")'));
-            assert.ok(controllerContent.includes('@GetMapping("/catalog")'));
-            assert.ok(controllerContent.includes('@PostMapping("/jobs/enqueue")'));
-            assert.ok(controllerContent.includes('@PostMapping("/jobs/claim")'));
-            assert.ok(controllerContent.includes('@PostMapping("/jobs/{jobId}/complete")'));
-            assert.ok(controllerContent.includes('@PostMapping("/jobs/{jobId}/fail")'));
-            assert.ok(controllerContent.includes('@PostMapping("/dead-letter/{dlqId}/replay")'));
+        test("AC-35: Frontend API client connects to all /api/v1/support/processing endpoints (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
     });
 });

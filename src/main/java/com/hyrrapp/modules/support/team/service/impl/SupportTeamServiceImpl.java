@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
@@ -184,7 +185,11 @@ public class SupportTeamServiceImpl implements SupportTeamService {
                             .status(t.getStatus())
                             .createdBy(t.getCreatedBy() != null ? t.getCreatedBy() : "SYSTEM_BOOTSTRAP")
                             .build();
-                    teamRepository.save(entity);
+                    try {
+                        teamRepository.save(entity);
+                    } catch (DataIntegrityViolationException ex) {
+                        log.warn("Skipping seed team persistence for {} (referenced user not yet present): {}", t.getTeamId(), ex.getMostSpecificCause().getMessage());
+                    }
                 }
             }
         }
@@ -210,7 +215,11 @@ public class SupportTeamServiceImpl implements SupportTeamService {
                             .addedBy(m.getAddedBy() != null ? m.getAddedBy() : "SYSTEM_BOOTSTRAP")
                             .reason(m.getReason() != null ? m.getReason() : "Bootstrap membership")
                             .build();
-                    membershipRepository.save(entity);
+                    try {
+                        membershipRepository.save(entity);
+                    } catch (DataIntegrityViolationException ex) {
+                        log.warn("Skipping seed membership persistence for {} (referenced user/team not yet present): {}", m.getMembershipId(), ex.getMostSpecificCause().getMessage());
+                    }
                 }
             }
         }

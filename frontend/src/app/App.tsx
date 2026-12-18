@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
-import { Navbar, Footer, AuthModal } from '../features/landing';
+import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
+import { Navbar, Footer } from '../features/landing';
 import { ErrorBoundary } from '../features/errors';
 import { AppRoutes } from './routes';
 import { hasRememberedBrowserSession, refreshBrowserSession } from '../core/auth/session';
@@ -30,8 +30,7 @@ const ScrollToTopOnRouteChange: React.FC = () => {
 
 export const AppContent: React.FC = () => {
   const { pathname } = useLocation();
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const navigate = useNavigate();
 
   const isCompanyRegisterRoute =
     pathname.startsWith('/company-register') ||
@@ -57,13 +56,11 @@ export const AppContent: React.FC = () => {
       pathname.startsWith('/data-policy'));
 
   const openLogin = () => {
-    setAuthModalMode('login');
-    setAuthModalOpen(true);
+    navigate('/auth/login');
   };
 
   const openRegister = () => {
-    setAuthModalMode('register');
-    setAuthModalOpen(true);
+    navigate('/auth/register');
   };
 
   return (
@@ -81,12 +78,6 @@ export const AppContent: React.FC = () => {
       </div>
 
       {isLandingRoute && <Footer />}
-
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        initialMode={authModalMode}
-      />
     </div>
   );
 };

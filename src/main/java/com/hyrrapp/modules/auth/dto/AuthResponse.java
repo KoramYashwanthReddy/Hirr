@@ -34,12 +34,19 @@ public class AuthResponse {
     /** Masked email hint shown on the 2FA screen, e.g. "k***@gmail.com" */
     private String twoFactorEmail;
 
+    /** EMAIL_OTP is a compatibility recovery step; TOTP is an authenticator factor. */
+    private String twoFactorMethod;
+
     /** Short-lived token that links the pending 2FA session. Consumed on verify. */
     private String tempToken;
 
     /** Server-side snapshot used to reject a 2FA challenge if credentials change during sign-in. */
     @JsonIgnore
     private Long twoFactorCredentialVersion;
+
+    /** Internal account key for challenge orchestration; never serialized. */
+    @JsonIgnore
+    private Long twoFactorUserId;
 
     public static AuthResponse of(String accessToken, long expiresIn, UserResponse user) {
         return AuthResponse.builder()
@@ -61,10 +68,15 @@ public class AuthResponse {
     }
 
     public static AuthResponse twoFactorRequired(String tempToken, String maskedEmail) {
+        return twoFactorRequired(tempToken, maskedEmail, "EMAIL_OTP");
+    }
+
+    public static AuthResponse twoFactorRequired(String tempToken, String maskedEmail, String method) {
         return AuthResponse.builder()
                 .requiresTwoFactor(true)
                 .tempToken(tempToken)
                 .twoFactorEmail(maskedEmail)
+                .twoFactorMethod(method)
                 .build();
     }
 }

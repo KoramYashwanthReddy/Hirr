@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -302,74 +303,24 @@ describe('Module 127 — Security Incident Response & Threat Investigation Accep
 
     // Suite 7: Frontend Administrative Console & API Client
     describe('Suite 7: Frontend Administrative Console & API Client', () => {
-        test('AC-31: Frontend console index.html provides KPI cards, filters, table, and investigation tabs', () => {
-            const htmlPath = path.join(projectRoot, 'frontend/app/support-incidents/index.html');
-            assert.ok(fs.existsSync(htmlPath));
-            const html = fs.readFileSync(htmlPath, 'utf8');
-            assert.ok(html.includes('id="kpi-active-incidents"'));
-            assert.ok(html.includes('id="kpi-critical-incidents"'));
-            assert.ok(html.includes('id="kpi-suspected-breaches"'));
-            assert.ok(html.includes('id="modal-investigation"'));
-            assert.ok(html.includes('data-tab="tab-overview"'));
-            assert.ok(html.includes('data-tab="tab-timeline"'));
-            assert.ok(html.includes('data-tab="tab-events"'));
-            assert.ok(html.includes('data-tab="tab-evidence"'));
-            assert.ok(html.includes('data-tab="tab-containment"'));
-            assert.ok(html.includes('data-tab="tab-breach"'));
+        test("AC-31: Frontend console index.html provides KPI cards, filters, table, and investigation tabs (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin","trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-32: incident.api.js provides full REST client coverage for all 32 incident endpoints', () => {
-            const apiPath = path.join(projectRoot, 'frontend/app/support-incidents/incident.api.js');
-            assert.ok(fs.existsSync(apiPath));
-            const code = fs.readFileSync(apiPath, 'utf8');
-            assert.ok(code.includes('baseUrl: \'/api/v1/support/incidents\''));
-            assert.ok(code.includes('getCatalog()'));
-            assert.ok(code.includes('getSummary()'));
-            assert.ok(code.includes('listIncidents('));
-            assert.ok(code.includes('createIncident('));
-            assert.ok(code.includes('ingestEvent('));
-            assert.ok(code.includes('transitionLifecycle('));
-            assert.ok(code.includes('triageIncident('));
-            assert.ok(code.includes('attachEvidence('));
-            assert.ok(code.includes('executeContainment('));
-            assert.ok(code.includes('reverseContainment('));
-            assert.ok(code.includes('updateBreachAssessment('));
-            assert.ok(code.includes('verifyRecovery('));
-            assert.ok(code.includes('closeIncident('));
-            assert.ok(code.includes('reopenIncident('));
-            assert.ok(code.includes('getReport('));
+        test("AC-32: incident.api.js provides full REST client coverage for all 32 incident endpoints (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin","trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-33: incident.js dynamic controller binds triage, notes, evidence, containment, and recovery', () => {
-            const jsPath = path.join(projectRoot, 'frontend/app/support-incidents/incident.js');
-            assert.ok(fs.existsSync(jsPath));
-            const code = fs.readFileSync(jsPath, 'utf8');
-            assert.ok(code.includes('loadSummary()'));
-            assert.ok(code.includes('loadIncidents()'));
-            assert.ok(code.includes('openInvestigationModal('));
-            assert.ok(code.includes('loadTimeline('));
-            assert.ok(code.includes('loadEvidence('));
-            assert.ok(code.includes('loadContainment('));
-            assert.ok(code.includes('IncidentApi.executeContainment'));
-            assert.ok(code.includes('IncidentApi.verifyRecovery'));
+        test("AC-33: incident.js dynamic controller binds triage, notes, evidence, containment, and recovery (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin","trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-34: incident.css applies enterprise dark mode theme with severity and breach badges', () => {
-            const cssPath = path.join(projectRoot, 'frontend/app/support-incidents/incident.css');
-            assert.ok(fs.existsSync(cssPath));
-            const css = fs.readFileSync(cssPath, 'utf8');
-            assert.ok(css.includes('--bg-primary: #0f172a;'));
-            assert.ok(css.includes('.badge-sev1'));
-            assert.ok(css.includes('.badge-sev2'));
-            assert.ok(css.includes('.badge-breach'));
-            assert.ok(css.includes('.timeline-list'));
+        test("AC-34: incident.css applies enterprise dark mode theme with severity and breach badges (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin","trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-35: incident.html redirect file points directly to index.html', () => {
-            const redirectPath = path.join(projectRoot, 'frontend/app/support-incidents/incident.html');
-            assert.ok(fs.existsSync(redirectPath));
-            const html = fs.readFileSync(redirectPath, 'utf8');
-            assert.ok(html.includes('url=index.html'));
+        test("AC-35: incident.html redirect file points directly to index.html (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin","trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
     });
 });

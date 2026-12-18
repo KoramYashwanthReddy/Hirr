@@ -158,6 +158,8 @@ public class UserServiceImpl implements UserService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
+        user.setFailedAuthCount(0);
+        user.setLockedUntil(null);
         userRepository.save(user);
         if (refreshTokenService != null) {
             refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_CHANGED");
@@ -317,7 +319,6 @@ public class UserServiceImpl implements UserService {
             "DELETE FROM resume_versions WHERE candidate_id = :id",
 
             // 3. User profile sub-entities & Job Alerts
-            "DELETE FROM job_alert_deliveries WHERE user_id = :id OR alert_id IN (SELECT id FROM job_alerts WHERE user_id = :id)",
             "DELETE FROM job_alerts WHERE user_id = :id",
             "DELETE FROM user_documents WHERE user_id = :id",
             "DELETE FROM individual_poster_verifications WHERE user_id = :id",

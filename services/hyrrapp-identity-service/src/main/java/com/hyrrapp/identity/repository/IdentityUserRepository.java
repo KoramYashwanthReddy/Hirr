@@ -14,6 +14,21 @@ import java.util.Optional;
 @Repository
 public interface IdentityUserRepository extends JpaRepository<IdentityUser, Long> {
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update IdentityUser u set u.failedAuthCount = case when u.lockedUntil is not null and u.lockedUntil <= :now then 1 else u.failedAuthCount + 1 end, " +
+            "u.lockedUntil = case when (case when u.lockedUntil is not null and u.lockedUntil <= :now then 1 else u.failedAuthCount + 1 end) >= 5 " +
+            "then :lockUntil when u.lockedUntil is not null and u.lockedUntil <= :now then null else u.lockedUntil end " +
+            "where u.id = :userId")
+    int recordFailedAuthentication(@Param("userId") Long userId,
+                                   @Param("now") java.time.LocalDateTime now,
+                                   @Param("lockUntil") java.time.LocalDateTime lockUntil);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update IdentityUser u set u.failedAuthCount = 0, u.lockedUntil = null, " +
+            "u.lastAuthenticatedAt = :authenticatedAt where u.id = :userId")
+    int recordSuccessfulAuthentication(@Param("userId") Long userId,
+                                       @Param("authenticatedAt") java.time.LocalDateTime authenticatedAt);
+
     Optional<IdentityUser> findByEmail(String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

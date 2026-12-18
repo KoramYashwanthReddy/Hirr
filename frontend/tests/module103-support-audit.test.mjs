@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -186,30 +187,7 @@ test('AC-26 to AC-30: REST Controller & 13 Platform Endpoints', () => {
     assert.ok(cContent.includes('@GetMapping("/catalog")'));
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real Client', () => {
-    const feDir = path.join(REPO_ROOT, 'frontend/app/support-audit');
-    assert.ok(fs.existsSync(path.join(feDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-audit.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-audit.css')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-audit.api.js')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-audit.js')));
-
-    const apiContent = fs.readFileSync(path.join(feDir, 'support-audit.api.js'), 'utf8');
-    assert.ok(apiContent.includes('/api/v1/support/audit-platform'));
-    assert.ok(apiContent.includes('searchEvents'));
-    assert.ok(apiContent.includes('getSensitiveAccessSummary'));
-    assert.ok(apiContent.includes('listAlerts'));
-    assert.ok(apiContent.includes('updateAlertStatus'));
-    assert.ok(apiContent.includes('runIntegrityVerification'));
-    assert.ok(apiContent.includes('listIntegrityRuns'));
-
-    const htmlContent = fs.readFileSync(path.join(feDir, 'support-audit.html'), 'utf8');
-    assert.ok(htmlContent.includes('Module 103'));
-    assert.ok(htmlContent.includes('tab-explorer'));
-    assert.ok(htmlContent.includes('tab-sensitive'));
-    assert.ok(htmlContent.includes('tab-alerts'));
-    assert.ok(htmlContent.includes('tab-integrity'));
-    assert.ok(htmlContent.includes('tab-catalog'));
-    assert.ok(htmlContent.includes('modalAlertStatus'));
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real Client (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-auditor"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

@@ -39,4 +39,22 @@
 
         <p id="2fa-status-message" class="st-2fa-status" role="status" aria-live="polite" style="margin-top:16px;"></p>
     </div>
+    <div class="st-2fa-divider"></div>
+    <section aria-labelledby="authenticator-title">
+        <h3 id="authenticator-title">Authenticator app and recovery</h3>
+        <p class="st-subview-desc">Authenticator codes are time-based. Email codes remain a separate recovery option and are not phishing-resistant.</p>
+        <label class="st-field-label" for="authenticator-password">Confirm current password</label>
+        <input type="password" class="st-field-input" id="authenticator-password" autocomplete="current-password" maxlength="512">
+        <button type="button" class="st-btn-blue-pill" id="btn-totp-enroll">Add authenticator app</button>
+        <div id="totp-enrollment-panel" hidden>
+            <p>Enter this setup key in your authenticator app. This secret is shown only during enrollment.</p>
+            <code id="totp-setup-secret"></code>
+            <label class="st-field-label" for="totp-confirm-code">Enter the current 6-digit code</label>
+            <input type="text" class="st-field-input" id="totp-confirm-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+            <button type="button" class="st-btn-blue-pill" id="btn-totp-confirm">Verify and enable</button>
+        </div>
+        <div id="authenticator-list" aria-live="polite"></div>
+        <button type="button" class="st-btn-outline-pill" id="btn-recovery-codes">Generate new recovery codes</button>
+        <pre id="recovery-codes-output" hidden></pre>
+    </section>
 </div>

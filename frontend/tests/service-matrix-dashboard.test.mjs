@@ -62,13 +62,12 @@ describe('Service Responsibility & Dependency Explorer - Frontend Verification',
         assert.ok(css.includes('.badge-matrix-status'));
     });
 
-    it('admin console index.html registers service matrix view, stylesheet, and nav item', () => {
-        const adminIndex = fs.readFileSync('frontend/app/admin/index.html', 'utf8');
+    it('admin console script.js registers service matrix view and stylesheet exists', () => {
+        const scriptJs = fs.readFileSync('frontend/app/admin/script.js', 'utf8');
 
-        assert.ok(adminIndex.includes('/app/admin/service-matrix/style.css'));
-        assert.ok(adminIndex.includes('id="nav-service-matrix"'));
-        assert.ok(adminIndex.includes('id="view-service-matrix"'));
-        assert.ok(adminIndex.includes("'service-matrix': function()"));
+        assert.ok(fs.existsSync('frontend/app/admin/service-matrix/style.css'));
+        assert.ok(fs.existsSync('frontend/app/admin/service-matrix/index.html'));
+        assert.ok(scriptJs.includes('service-matrix/index.html'));
     });
 });
 

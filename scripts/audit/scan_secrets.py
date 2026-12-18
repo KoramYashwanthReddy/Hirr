@@ -94,7 +94,10 @@ RULES = [
         "extract": lambda m, line: m.group(3),
         "filter": lambda m: (
             any(k in m.group(1).lower() for k in ["password", "secret", "internal-service-key", "private-key"])
-            and not any(k in m.group(1).lower() for k in ["expiration", "count", "length", "size", "ttl", "timeout", "header", "interval"])
+            and not any(k in m.group(1).lower() for k in [
+                "expiration", "count", "length", "size", "ttl", "timeout", "header", "interval",
+                "url", "uri", "per-minute", "rpm"
+            ])
         )
     }
 ]
@@ -173,6 +176,10 @@ def scan_file(filepath: Path, findings: list):
                         continue
                     if line_str.endswith("password,") or line_str.endswith("password: password,") or "const password" in line_str or "let password" in line_str:
                         continue
+
+                # SEC-04 ("Hardcoded Password in Properties/YAML") applies only to config files, not source code
+                if rule["id"] == "SEC-04" and not rel.endswith((".properties", ".yaml", ".yml", ".conf", ".ini", ".toml", ".env")):
+                    continue
 
                 # If YAML rule SEC-04 matches a parameter expansion without a default, skip
                 if rule["id"] == "SEC-04" and "${" in line_str:

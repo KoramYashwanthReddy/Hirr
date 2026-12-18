@@ -54,7 +54,7 @@ test('Module 41 - 2. Search Governance API Client Implementation', () => {
 
 test('Module 41 - 3. Search Governance UI Component Structure', () => {
     // Metrics overview
-    assert.match(sgHtmlContent, /id="valEngine"/i, 'HTML must display cluster engine');
+    assert.match(sgHtmlContent, /id="valClusterStatus"/i, 'HTML must display cluster status');
     assert.match(sgHtmlContent, /id="valIndices"/i, 'HTML must display managed index count');
     assert.match(sgHtmlContent, /id="valQueryLimits"/i, 'HTML must display query limits');
     assert.match(sgHtmlContent, /id="valSafeguard"/i, 'HTML must display destructive safeguard status');

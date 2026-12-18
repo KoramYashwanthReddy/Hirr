@@ -29,10 +29,12 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,6 +71,9 @@ class AuthServiceTest {
     @Mock
     private UserSecurityProfileRepository userSecurityProfileRepository;
 
+    @Mock
+    private com.hyrrapp.modules.automation.service.TransactionalOutboxService transactionalOutboxService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -76,6 +81,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
+        ReflectionTestUtils.setField(authService, "transactionalOutboxService", transactionalOutboxService);
         sampleUser = User.builder()
                 .id(1L)
                 .firstName("Jane")
@@ -111,6 +117,14 @@ class AuthServiceTest {
         assertThat(response.getRole()).isEqualTo(Role.USER);
 
         verify(userRepository).save(any(User.class));
+        verify(transactionalOutboxService).recordEvent(
+                org.mockito.ArgumentMatchers.eq(com.hyrrapp.modules.automation.enums.EventType.PROFILE_INITIALIZATION_REQUESTED),
+                org.mockito.ArgumentMatchers.eq("USER"), org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(payload ->
+                        "jane.doe@example.com".equals(payload.get("email"))
+                                && "Jane".equals(payload.get("firstName"))
+                                && "Doe".equals(payload.get("lastName"))));
     }
 
     @Test

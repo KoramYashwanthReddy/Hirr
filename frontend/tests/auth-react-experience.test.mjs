@@ -127,7 +127,9 @@ test('HirrApp React Auth & Login Feature Test Suite', async (t) => {
 
     const strengthMeterPath = join(authDir, 'components', 'PasswordStrengthMeter.tsx');
     const strengthMeterContent = readFileSync(strengthMeterPath, 'utf-8');
-    assert.match(strengthMeterContent, /if\s*\(!visible\s*\|\|\s*isAllMatched\)\s*return null/, 'PasswordStrengthMeter must disappear when password strength is matched');
+    assert.match(strengthMeterContent, /if\s*\(!visible\)\s*return null/, 'PasswordStrengthMeter must honor its visibility state');
+    assert.match(strengthMeterContent, /15–256 characters/, 'Password feedback must match the server password length policy');
+    assert.match(strengthMeterContent, /password managers are supported/, 'Password feedback must support password managers and passphrases');
 
     const sixDigitOtpPath = join(authDir, 'components', 'SixDigitOtpInput.tsx');
     assert.equal(existsSync(sixDigitOtpPath), true, 'SixDigitOtpInput.tsx must exist');
@@ -205,5 +207,15 @@ test('HirrApp React Auth & Login Feature Test Suite', async (t) => {
     const apiContent = readFileSync(apiPath, 'utf-8');
     assert.match(apiContent, /\/api\/auth\/forgot-password/, 'API must target /api/auth/forgot-password');
     assert.match(apiContent, /\/api\/auth\/reset-password/, 'API must target /api/auth/reset-password');
+  });
+
+  await t.test('7. Apple form-post handoff consumes an opaque one-time exchange', () => {
+    const callback = readFileSync(join(authDir, 'pages', 'OAuthCallbackPage.tsx'), 'utf-8');
+    const oauthApi = readFileSync(join(authDir, 'api', 'oauth.api.ts'), 'utf-8');
+    assert.match(callback, /oauth_handoff/);
+    assert.match(callback, /history\.replaceState/);
+    assert.match(callback, /consumeOAuthHandoff\(provider\)/);
+    assert.match(oauthApi, /\/handoff/);
+    assert.doesNotMatch(oauthApi, /localStorage\.setItem\(['"](?:hyrr_refresh_token|refresh_token)/);
   });
 });

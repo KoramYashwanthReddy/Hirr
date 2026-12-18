@@ -62,14 +62,12 @@ describe('Service Build & Dependency Explorer - Frontend Verification (Module 6)
         assert.ok(css.includes('.sbe-badge-proposed'), 'Must define proposed badge');
     });
 
-    it('admin console index.html and script.js wire the build explorer view and nav', () => {
-        const indexHtml = fs.readFileSync(adminIndexHtml, 'utf8');
+    it('admin console script.js wires the build explorer view and stylesheet exists', () => {
         const scriptJs = fs.readFileSync(adminScriptJs, 'utf8');
 
-        assert.ok(indexHtml.includes('/app/admin/service-build-explorer/style.css'), 'Stylesheet must be linked');
-        assert.ok(indexHtml.includes('id="nav-service-build-explorer"'), 'Navigation link must exist');
-        assert.ok(indexHtml.includes('id="view-service-build-explorer"'), 'View container must exist');
-        assert.ok(indexHtml.includes("'service-build-explorer'"), 'Route function map must handle view');
+        assert.ok(fs.existsSync('frontend/app/admin/service-build-explorer/style.css'), 'Stylesheet must exist');
+        assert.ok(fs.existsSync('frontend/app/admin/service-build-explorer/index.html'), 'View HTML must exist');
+        assert.ok(scriptJs.includes('service-build-explorer/index.html'), 'script.js must load service-build-explorer view');
         assert.ok(scriptJs.includes('ensureServiceBuildExplorerViewLoaded'), 'script.js must export view loader');
     });
 });

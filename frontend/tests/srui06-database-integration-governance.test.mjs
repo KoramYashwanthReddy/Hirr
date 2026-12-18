@@ -20,15 +20,14 @@ test('SRUI-06 Database Migration V254_1 Governance', () => {
   assert.match(content, /REFERENCES support_role_assignments\(assignment_id\)/i, 'Audit log must reference assignment_id');
 });
 
-test('SRUI-06 Schema.sql DDL Parity & Delimiter Governance', () => {
-  const schemaPath = resolve(projectRoot, 'src/main/resources/db/schema.sql');
-  assert.ok(existsSync(schemaPath), 'schema.sql must exist');
+test('SRUI-06 Flyway Migration DDL Parity Governance', () => {
+  const migrationPath = resolve(projectRoot, 'src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+  assert.ok(existsSync(migrationPath), 'V1_57 consolidated Flyway migration must exist');
 
-  const content = readFileSync(schemaPath, 'utf-8');
-  assert.match(content, /CREATE TABLE IF NOT EXISTS support_role_assignments/i, 'schema.sql must include support_role_assignments');
-  assert.match(content, /chk_sra_support_role.*SUPPORT_AGENT/s, 'schema.sql must enforce role check constraint');
-  assert.match(content, /CREATE TABLE IF NOT EXISTS support_role_audit_log/i, 'schema.sql must include support_role_audit_log');
-  assert.match(content, /support_role_assignments[\s\S]*?\^\^\^/i, 'schema.sql statements must be separated with ^^^');
+  const content = readFileSync(migrationPath, 'utf-8');
+  assert.match(content, /CREATE TABLE IF NOT EXISTS support_role_assignments/i, 'V1_57 must include support_role_assignments');
+  assert.match(content, /chk_sra_support_role.*SUPPORT_AGENT/s, 'V1_57 must enforce role check constraint');
+  assert.match(content, /CREATE TABLE IF NOT EXISTS support_role_audit_log/i, 'V1_57 must include support_role_audit_log');
 });
 
 test('SRUI-06 JPA Entities & Enums Governance', () => {

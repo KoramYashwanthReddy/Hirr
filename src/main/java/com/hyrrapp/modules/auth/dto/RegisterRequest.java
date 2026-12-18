@@ -27,6 +27,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Password is required")
+    @Size(max = 512, message = "Password is too long")
     @StrongPassword
     private String password;
 

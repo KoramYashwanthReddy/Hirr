@@ -72,7 +72,7 @@ class Module32RedisCachingAndConsistencyIntegrationTest {
         Long userId = 77L;
 
         String publicJobKey = redisKeyService.getPublicJobKey(jobId);
-        assertThat(publicJobKey).isEqualTo("hirr:jobs:public:42");
+        assertThat(publicJobKey).isEqualTo("hirr:jobs:detail:42");
 
         String queryKey = redisKeyService.getJobSearchQueryKey("developer_remote_p1");
         assertThat(queryKey).isEqualTo("hirr:jobs:search:q:developer_remote_p1");

@@ -16,12 +16,15 @@ import { URL } from 'node:url';
 
 const args = process.argv.slice(2);
 let targetUrl = 'http://localhost:8080';
+let frontendTargetUrl = null;
 let timeoutMs = 10000;
 let maxRetries = 3;
 
 for (const arg of args) {
   if (arg.startsWith('--target=')) {
     targetUrl = arg.split('=')[1];
+  } else if (arg.startsWith('--frontend-target=')) {
+    frontendTargetUrl = arg.split('=')[1];
   } else if (arg.startsWith('--timeout=')) {
     timeoutMs = parseInt(arg.split('=')[1], 10);
   } else if (arg.startsWith('--retries=')) {
@@ -30,19 +33,31 @@ for (const arg of args) {
 }
 
 targetUrl = targetUrl.replace(/\/+$/, '');
+if (!frontendTargetUrl) {
+  try {
+    const parsed = new URL(targetUrl);
+    frontendTargetUrl = parsed.port === '8080'
+      ? `${parsed.protocol}//${parsed.hostname}:3000`
+      : targetUrl;
+  } catch {
+    frontendTargetUrl = targetUrl;
+  }
+}
+frontendTargetUrl = frontendTargetUrl.replace(/\/+$/, '');
 
 console.log('================================================================');
 console.log('HirrApp Automated Post-Deployment Smoke Test Runner (Module 50)');
-console.log(`Target:  ${targetUrl}`);
-console.log(`Timeout: ${timeoutMs}ms | Max Retries: ${maxRetries}`);
+console.log(`Target:   ${targetUrl}`);
+console.log(`Frontend: ${frontendTargetUrl}`);
+console.log(`Timeout:  ${timeoutMs}ms | Max Retries: ${maxRetries}`);
 console.log('================================================================\n');
 
 /**
  * Execute HTTP request and return status, duration, and body
  */
-function probe(endpoint, expectedStatuses = [200], validator = null) {
+function probe(endpoint, expectedStatuses = [200], validator = null, baseOverride = null) {
   return new Promise((resolve, reject) => {
-    const url = new URL(endpoint, targetUrl);
+    const url = new URL(endpoint, baseOverride || targetUrl);
     const client = url.protocol === 'https:' ? https : http;
     const start = Date.now();
 
@@ -137,6 +152,7 @@ async function runSmokeTests() {
     {
       name: '5. Public Static Landing Asset Delivery (/)',
       endpoint: '/',
+      baseUrl: frontendTargetUrl,
       expectedStatuses: [200],
       validator: (status, body, headers) => {
         const contentType = headers['content-type'] || '';
@@ -144,7 +160,16 @@ async function runSmokeTests() {
       }
     },
     {
-      name: '6. Not-Found Error Contract Structure (/api/v1/jobs/9999999)',
+      name: '6. Public Search API Routing (/api/v1/search/jobs)',
+      endpoint: '/api/v1/search/jobs?query=engineer',
+      expectedStatuses: [200],
+      validator: (status, body) => {
+        const json = JSON.parse(body);
+        return json.success === true && json.data !== undefined;
+      }
+    },
+    {
+      name: '7. Not-Found Error Contract Structure (/api/v1/jobs/9999999)',
       endpoint: '/api/v1/jobs/9999999',
       expectedStatuses: [404, 401], // Either 404 Not Found or 401 Auth required
       validator: (status, body) => {
@@ -166,7 +191,7 @@ async function runSmokeTests() {
   for (const t of tests) {
     let result = null;
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      result = await probe(t.endpoint, t.expectedStatuses, t.validator);
+      result = await probe(t.endpoint, t.expectedStatuses, t.validator, t.baseUrl || null);
       if (result.ok) break;
       if (attempt < maxRetries) {
         await new Promise(r => setTimeout(r, 1000));

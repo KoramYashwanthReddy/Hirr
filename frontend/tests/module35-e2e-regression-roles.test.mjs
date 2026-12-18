@@ -83,7 +83,7 @@ test('Module 35: Frontend End-to-End Regression & Role Verification Suite', asyn
             const res = await hirrApi.authService.login('candidate@hyrrapp.com', 'Pass123!');
             assert.equal(res.success, true);
             assert.equal(storage.getToken(), 'jwt-cand-token-101');
-            assert.equal(storage.getRefreshToken(), 'jwt-cand-refresh-101');
+            assert.equal(storage.getRefreshToken(), null);
             assert.equal(storage.getUser().role, 'USER');
         });
 

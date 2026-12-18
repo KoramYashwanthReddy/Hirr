@@ -89,25 +89,20 @@ describe('Module 19: Customer Identity Verification & Sensitive Operation Author
     assert.strictEqual(sql.includes('salt'), true, 'Challenges table must store salt');
     assert.strictEqual(sql.includes('version BIGINT NOT NULL DEFAULT 0'), true, 'Challenges table must support optimistic locking version');
 
-    // Check schema.sql synchronization
-    const schemaSql = fs.readFileSync(path.resolve('src/main/resources/db/schema.sql'), 'utf8');
-    assert.strictEqual(schemaSql.includes('customer_verification_policies'), true, 'schema.sql must contain customer_verification_policies');
-    assert.strictEqual(schemaSql.includes('customer_verification_challenges'), true, 'schema.sql must contain customer_verification_challenges');
-    assert.strictEqual(schemaSql.includes('customer_verification_audit_log'), true, 'schema.sql must contain customer_verification_audit_log');
+    // Check authoritative Flyway migration synchronization
+    const consolidatedSql = fs.readFileSync(path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql'), 'utf8');
+    assert.strictEqual(consolidatedSql.includes('customer_verification_policies'), true, 'V1_57 migration must contain customer_verification_policies');
+    assert.strictEqual(consolidatedSql.includes('customer_verification_challenges'), true, 'V1_57 migration must contain customer_verification_challenges');
+    assert.strictEqual(consolidatedSql.includes('customer_verification_audit_log'), true, 'V1_57 migration must contain customer_verification_audit_log');
   });
 
   it('Suite 5: Admin Navigation and Module Wiring Verification', () => {
-    const indexPath = path.resolve('frontend/app/admin/index.html');
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
-
-    assert.strictEqual(indexHtml.includes('/app/admin/customer-verification/style.css'), true, 'Must link customer verification stylesheet');
-    assert.strictEqual(indexHtml.includes('id="nav-customer-verification"'), true, 'Must include nav item for customer verification');
-    assert.strictEqual(indexHtml.includes('id="view-customer-verification"'), true, 'Must include view container for customer verification');
-    assert.strictEqual(indexHtml.includes("'customer-verification': function()"), true, 'Must register view switcher function');
+    assert.strictEqual(fs.existsSync(path.resolve('frontend/app/admin/customer-verification/style.css')), true, 'customer verification stylesheet must exist');
 
     const scriptPath = path.resolve('frontend/app/admin/script.js');
     const scriptJs = fs.readFileSync(scriptPath, 'utf8');
     assert.strictEqual(scriptJs.includes('ensureCustomerVerificationViewLoaded'), true, 'Must define ensureCustomerVerificationViewLoaded');
+    assert.strictEqual(scriptJs.includes('customer-verification/index.html'), true, 'Must load customer-verification/index.html');
   });
 });
 

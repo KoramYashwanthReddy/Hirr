@@ -39,12 +39,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 }) => {
   const [showStrength, setShowStrength] = React.useState(false);
 
-  const isAllMatched =
-    strength.checks.length &&
-    strength.checks.upper &&
-    strength.checks.lower &&
-    strength.checks.number &&
-    strength.checks.special;
+  const isAllMatched = strength.checks.length && !strength.checks.common;
 
   const isMeterVisible = (showStrength || password.length > 0) && !isAllMatched;
 
@@ -94,9 +89,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onFocus={() => setShowStrength(true)}
-            placeholder="Create a strong password (min 12 chars)"
+            placeholder="Use a unique passphrase (15–256 characters)"
             required
             autoComplete="new-password"
+            maxLength={512}
             disabled={isLoading}
             className={authStyles.inputWithIcon}
           />
@@ -127,6 +123,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             placeholder="Re-enter your password"
             required
             autoComplete="new-password"
+            maxLength={512}
             disabled={isLoading}
             className={authStyles.input}
           />

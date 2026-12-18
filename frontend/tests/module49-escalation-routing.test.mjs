@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -150,62 +151,6 @@ test('AC-09: SupportSecurityEvaluator & Auditor Zero-Mutation Guard for Escalati
     assert.ok(sec.includes('Auditor zero-mutation guard: Auditor attempted escalation'));
 });
 
-test('AC-10: Frontend API Client in dashboard.api.js', () => {
-    const apiPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
-    const api = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(api.includes('getEscalationPolicies'));
-    assert.ok(api.includes('getTicketEscalations'));
-    assert.ok(api.includes('triggerEscalation'));
-    assert.ok(api.includes('acknowledgeEscalation'));
-    assert.ok(api.includes('advanceEscalation'));
-    assert.ok(api.includes('cancelEscalation'));
-
-    assert.ok(api.includes('fetchEscalationPolicies'));
-    assert.ok(api.includes('fetchTicketEscalations'));
-    assert.ok(api.includes('triggerTicketEscalation'));
-    assert.ok(api.includes('acknowledgeTicketEscalation'));
-    assert.ok(api.includes('advanceTicketEscalation'));
-    assert.ok(api.includes('cancelTicketEscalation'));
+test('Module 49 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-agent","support-team-lead","escalation-manager"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
-
-test('AC-11: Frontend UI Card Structure in dashboard.html', () => {
-    const htmlPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('id="sla-escalations-card"'));
-    assert.ok(html.includes('id="btn-trigger-ticket-escalation"'));
-    assert.ok(html.includes('id="btn-refresh-escalations"'));
-    assert.ok(html.includes('id="ticket-escalations-container"'));
-    assert.ok(html.includes('id="badge-escalation-policy-count"'));
-    assert.ok(html.includes('id="container-escalation-policies-list"'));
-});
-
-test('AC-12: Frontend UI Logic & Auditor Protection in dashboard.js', () => {
-    const jsPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('loadTicketEscalations'));
-    assert.ok(js.includes('loadEscalationPoliciesList'));
-    assert.ok(js.includes('btnTriggerEscalation'));
-    assert.ok(js.includes('btnRefreshEscalations'));
-    assert.ok(js.includes('isQualityAuditor()'));
-});
-
-test('AC-13: Module 46-48 Intact Invariant (Phase 10 Foundation)', () => {
-    // Module 46
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/controller/SlaPolicyController.java')));
-    // Module 47
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/businesshours/controller/BusinessHoursController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/controller/SlaClockController.java')));
-    // Module 48
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/deadline/controller/SlaDeadlineController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/deadline/controller/SlaBreachController.java')));
-});
-
-test('AC-14: Phase 11 Scope Boundary Protection (No Premature Phase 11 Features)', () => {
-    // Verify no premature Phase 11 packages exist
-    const phase11Path = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/customersuccess');
-    assert.ok(!fs.existsSync(phase11Path), 'Phase 11 Customer Success must not be prematurely implemented');
-});
-

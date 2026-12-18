@@ -1,3 +1,7 @@
+spring:
+  flyway:
+    enabled: false
+
 hyrrapp:
   jwt:
     secret: hyrrapp-super-secret-jwt-signing-key-32-bytes-minimum!

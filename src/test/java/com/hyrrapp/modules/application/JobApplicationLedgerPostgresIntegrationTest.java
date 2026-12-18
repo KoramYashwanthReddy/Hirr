@@ -49,15 +49,17 @@ public class JobApplicationLedgerPostgresIntegrationTest {
             assertNotNull(version);
             assertTrue(version.toLowerCase().contains("postgresql"));
 
-            // Apply baseline schema and prerequisite migrations in deterministic order:
-            // 1. Base db/schema.sql (users, job_applications, etc.)
-            // 2. V68.1 for job_applications table enhancements
-            // 3. V74.1 for cumulative job application submission ledger
+            // Apply baseline schema and prerequisite migrations if not already applied by Flyway:
             PostgresTestEnvironment.ensureBaseSchema();
-            PostgresTestEnvironment.applyMigrationScripts(
-                    "db/manual/V68_1__job_application_lifecycle_enhancements.sql",
-                    "db/manual/V74_1__cumulative_job_application_submission_ledger.sql"
-            );
+            Integer ledgerExists = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'job_application_submission_ledger'",
+                    Integer.class);
+            if (ledgerExists == null || ledgerExists == 0) {
+                PostgresTestEnvironment.applyMigrationScripts(
+                        "db/manual/V68_1__job_application_lifecycle_enhancements.sql",
+                        "db/manual/V74_1__cumulative_job_application_submission_ledger.sql"
+                );
+            }
 
             // Seed test users
             testApplicantUserId1 = seedTestUser("applicant1_ledger_test@hyrrapp.com", "Applicant One");

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { storage } from '../js/core/storage.js';
 
 // ============================================================================
 // Minimal In-Memory DOM Environment for Platform-Wide Integration Testing
@@ -208,7 +209,9 @@ const { apiClient } = await import('../js/core/api-client.js');
 
 function setupTestEnvironment({ authenticated = true, currentUserId = 1, currentCompanyId = null } = {}) {
     localStorage.clear();
+    storage.setToken(null);
     if (authenticated) {
+        storage.setToken('test_platform_token_xyz');
         localStorage.setItem('hyrr_access_token', 'test_platform_token_xyz');
         localStorage.setItem('user', JSON.stringify({
             id: currentUserId,

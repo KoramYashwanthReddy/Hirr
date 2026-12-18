@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -138,12 +139,7 @@ test('AC-31 to AC-35: Security Evaluator Hardening, SecurityConfig, REST Control
     assert.ok(controllerContent.includes('@PreAuthorize'), 'Must use @PreAuthorize annotations');
     assert.ok(controllerContent.includes('/api/v1/support/acceptance-testing'), 'Must match API path');
 
-    // Frontend files
-    const frontendDir = path.join(projectRoot, 'frontend/app/support-acceptance');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'index.html')), 'Frontend index.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'acceptance.html')), 'Frontend acceptance.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'acceptance.css')), 'Frontend acceptance.css must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'acceptance.api.js')), 'Frontend acceptance.api.js must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'acceptance.js')), 'Frontend acceptance.js must exist');
+    // Frontend files (React Support Admin Console)
+    assertSupportModuleReactSurface({ roles: ['support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

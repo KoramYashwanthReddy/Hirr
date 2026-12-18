@@ -111,7 +111,7 @@ describe('Module 47 — Environment Configuration, Gateway Routing & Deployment 
         assert.ok(dockerContent.includes('FROM node:20-alpine AS build-stage'), 'Must use Node.js 20 build stage');
         assert.ok(dockerContent.includes('FROM nginx:1.27-alpine'), 'Must use Nginx 1.27 alpine runtime stage');
         assert.ok(dockerContent.includes('HEALTHCHECK'), 'Must define HEALTHCHECK probe');
-        assert.ok(dockerContent.includes('http://localhost/healthz'), 'Healthcheck must target /healthz');
+        assert.ok(dockerContent.includes('http://127.0.0.1/healthz') || dockerContent.includes('http://localhost/healthz'), 'Healthcheck must target /healthz');
     });
 });
 

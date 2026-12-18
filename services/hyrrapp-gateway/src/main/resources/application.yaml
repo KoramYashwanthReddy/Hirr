@@ -70,5 +70,6 @@ hyrrapp:
     public-api-prefix: /api
     strip-untrusted-headers: true
     block-direct-internal-access: true
+    identity-cutover-ready: ${HYRRAPP_GATEWAY_IDENTITY_CUTOVER_READY:false}
     default-connect-timeout-ms: 3000
     default-read-timeout-ms: 5000

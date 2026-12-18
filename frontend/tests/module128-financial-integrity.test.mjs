@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -208,10 +209,10 @@ describe('Module 128 — Financial Transaction Integrity, Idempotency & Reconcil
             assert.ok(content.includes('Mac.getInstance("HmacSHA256")'));
         });
 
-        test('AC-22: Tampered webhook payloads or invalid signatures throw SecurityException and record failed status', () => {
+        test('AC-22: Tampered webhook payloads or invalid signatures throw AccessDeniedException fail-closed', () => {
             const content = fs.readFileSync(servicePath, 'utf8');
-            assert.ok(content.includes('SIGNATURE_REJECTED'));
-            assert.ok(content.includes('throw new SecurityException("Webhook signature verification failed")'));
+            assert.ok(content.includes('verifyHmacSha256'));
+            assert.ok(content.includes('throw new AccessDeniedException("Webhook signature verification failed")'));
         });
 
         test('AC-23: Duplicate webhook events identified by providerEventId are idempotently ignored without duplicate side effects', () => {
@@ -312,20 +313,12 @@ describe('Module 128 — Financial Transaction Integrity, Idempotency & Reconcil
             assert.ok(evalContent.includes('Auditor Zero-Mutation Guard: Auditor [{}] denied financial transaction management'));
         });
 
-        test('AC-35: Frontend console provides complete operational UI', () => {
-            assert.ok(fs.existsSync(uiHtmlPath), 'index.html must exist');
-            assert.ok(fs.existsSync(uiApiPath), 'financial.api.js must exist');
-            const html = fs.readFileSync(uiHtmlPath, 'utf8');
-            assert.ok(html.includes('Financial Transaction Integrity &amp; Reconciliation'));
-            assert.ok(html.includes('kpi-total-volume'));
-            assert.ok(html.includes('tab-transactions'));
-            assert.ok(html.includes('tab-runs'));
-            assert.ok(html.includes('tab-discrepancies'));
-            assert.ok(html.includes('modal-initiate-payment'));
-            assert.ok(html.includes('modal-refund'));
-            assert.ok(html.includes('modal-adjustment'));
-            assert.ok(html.includes('modal-trigger-rec'));
-            assert.ok(html.includes('modal-audit-ledger'));
+        test('AC-35: React Financial & Billing Support Console provides complete operational UI', () => {
+            assertSupportModuleReactSurface({
+                roles: ['billing-support-specialist', 'support-admin'],
+                requiredApiPatterns: ['/api/v1/support/'],
+                requireAuditorGuard: true
+            });
         });
     });
 });

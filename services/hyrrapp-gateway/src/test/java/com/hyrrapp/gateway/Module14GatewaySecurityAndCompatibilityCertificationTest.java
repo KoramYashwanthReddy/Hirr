@@ -68,6 +68,8 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
         jwtValidator = new GatewayJwtValidator();
         ReflectionTestUtils.setField(jwtValidator, "jwtSecret", TEST_SECRET);
         ReflectionTestUtils.setField(jwtValidator, "clockSkewSeconds", 60L);
+        ReflectionTestUtils.setField(jwtValidator, "expectedIssuer", "hyrrapp-test");
+        ReflectionTestUtils.setField(jwtValidator, "expectedAudience", "hyrrapp-test-api");
         jwtValidator.init();
 
         policyResolver = new GatewayPolicyResolver(properties);
@@ -95,7 +97,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
         this.attackerSigningKey = Keys.hmacShaKeyFor(ATTACKER_SECRET.getBytes(StandardCharsets.UTF_8));
 
         // Default mock rate limiter allows traffic
-        when(rateLimiter.evaluate(any(), any(), any()))
+        when(rateLimiter.evaluate(any(), any(), any(), any()))
                 .thenReturn(RateLimitResult.allowed("standard", 100, 99, 60, false, "test-key"));
 
         // Default mock forward returns 200 OK
@@ -106,6 +108,11 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     private String createToken(String subject, Long userId, String role, String tenantId, Date issuedAt, Date notBefore, Date expiryDate, SecretKey key) {
         var builder = Jwts.builder()
                 .subject(subject)
+                .issuer("hyrrapp-test")
+                .audience().add("hyrrapp-test-api").and()
+                .id(UUID.randomUUID().toString())
+                .claim("typ", "USER")
+                .claim("credentialVersion", 0L)
                 .issuedAt(issuedAt != null ? issuedAt : new Date())
                 .expiration(expiryDate)
                 .signWith(key);
@@ -119,7 +126,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     }
 
     private String createValidToken(String subject, Long userId, String role) {
-        return createToken(subject, userId, role, "1001", new Date(), null, new Date(System.currentTimeMillis() + 3600000), validSigningKey);
+        return createToken(subject, userId, role, "1001", new Date(), null, new Date(System.currentTimeMillis() + 900000), validSigningKey);
     }
 
     // =========================================================================
@@ -349,8 +356,8 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     // =========================================================================
 
     @Test
-    @DisplayName("AC-05: Route pointing to unapproved downstream target is rejected with 502 GATEWAY_INVALID_TARGET")
-    void testUnapprovedDownstreamTargetRejected() throws Exception {
+    @DisplayName("AC-05: Auth route configuration cannot override the canonical downstream owner")
+    void testAuthRouteTargetCannotBeOverridden() throws Exception {
         GatewayRouteDefinition maliciousRoute = GatewayRouteDefinition.builder()
                 .id("malicious-test-route")
                 .pathPattern("/api/auth/external-proxy/**")
@@ -360,10 +367,11 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
                 .build();
         routeRegistry.registerRoute("malicious-test-route", maliciousRoute);
 
+        assertThat(routeRegistry.findRoute("malicious-test-route").orElseThrow().getTarget()).isEqualTo("core");
+
         mockMvc.perform(post("/api/auth/external-proxy/test")
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("GATEWAY_INVALID_TARGET"));
+                .andExpect(status().isOk());
     }
 
     // =========================================================================
@@ -373,7 +381,7 @@ class Module14GatewaySecurityAndCompatibilityCertificationTest {
     @Test
     @DisplayName("AC-13: Exceeded edge rate limit returns 429 with Retry-After and rate limit headers")
     void testRateLimitExceededReturns429() throws Exception {
-        when(rateLimiter.evaluate(any(), any(), any()))
+        when(rateLimiter.evaluate(any(), any(), any(), any()))
                 .thenReturn(RateLimitResult.rejected("auth", 10, 45, false, "hirr:rate:edge:auth:ip:127.0.0.1"));
 
         mockMvc.perform(post("/api/auth/login")

@@ -16,12 +16,14 @@ public class JobAuditTrail {
         var authentication=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if(actorEmail==null && authentication!=null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) actorEmail=authentication.getName();
         String actorId=authentication!=null && authentication.getPrincipal() instanceof com.hyrrapp.modules.auth.security.UserPrincipal principal ? String.valueOf(principal.getId()) : null;
+        boolean systemActor = actorEmail == null;
+        if(systemActor) actorEmail = "jobs-system@hyrrapp.internal";
         return audit.recordEvent(RecordAuditEventRequest.builder()
             .eventType(action).eventCategory(category).targetResourceType(targetType)
             .targetResourceId(String.valueOf(targetId)).companyId(companyId)
             .companyScope(companyId == null ? "GLOBAL" : String.valueOf(companyId))
             .chainPartitionKey(companyId == null ? "JOBS_GLOBAL" : "JOBS_COMPANY_" + companyId)
-            .actorId(actorId).actorType(actorEmail == null ? "SERVICE" : "USER").actorEmail(actorEmail)
+            .actorId(actorId).actorType(systemActor ? "SERVICE" : "USER").actorEmail(actorEmail)
             .action(action).outcome("SUCCESS").sourceComponent("JOBS_MONOLITH")
             .metadata(Map.of("snapshot", mapper.valueToTree(snapshot))).build(), actorEmail, "SYSTEM");
     }

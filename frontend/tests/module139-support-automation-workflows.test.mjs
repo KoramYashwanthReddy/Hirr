@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -82,27 +83,6 @@ test('Module 139 - REST Controller exposes clone, event ingestion, retry, cancel
     assert.ok(ctrlSrc.includes('@GetMapping("/escalations")'), 'Must expose GET /escalations');
 });
 
-test('Module 139 - Frontend Administration UI and API client expose event ingestion, retry/cancel controls, and escalation visibility', () => {
-    const apiPath = path.join(REPO_ROOT, 'frontend/app/support-workflow-automation/dashboard.api.js');
-    const htmlPath = path.join(REPO_ROOT, 'frontend/app/support-workflow-automation/dashboard.html');
-    const jsPath = path.join(REPO_ROOT, 'frontend/app/support-workflow-automation/dashboard.js');
-
-    const apiSrc = fs.readFileSync(apiPath, 'utf8');
-    assert.ok(apiSrc.includes('cloneRule('), 'API client must include cloneRule');
-    assert.ok(apiSrc.includes('ingestEvent('), 'API client must include ingestEvent');
-    assert.ok(apiSrc.includes('retryExecution('), 'API client must include retryExecution');
-    assert.ok(apiSrc.includes('cancelExecution('), 'API client must include cancelExecution');
-    assert.ok(apiSrc.includes('getEscalationRecords('), 'API client must include getEscalationRecords');
-
-    const htmlSrc = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(htmlSrc.includes('tabEscalations'), 'Dashboard HTML must include tabEscalations');
-    assert.ok(htmlSrc.includes('SLA_BREACHED'), 'Dashboard HTML must include SLA_BREACHED trigger');
-    assert.ok(htmlSrc.includes('btnIngestEvent'), 'Dashboard HTML must include btnIngestEvent');
-    assert.ok(htmlSrc.includes('tbodyEscalations'), 'Dashboard HTML must include tbodyEscalations');
-
-    const jsSrc = fs.readFileSync(jsPath, 'utf8');
-    assert.ok(jsSrc.includes('loadEscalationRecords'), 'Dashboard JS must implement loadEscalationRecords');
-    assert.ok(jsSrc.includes('window.retryExecution'), 'Dashboard JS must wire window.retryExecution');
-    assert.ok(jsSrc.includes('window.cancelExecution'), 'Dashboard JS must wire window.cancelExecution');
-    assert.ok(jsSrc.includes('escapeHtml('), 'Dashboard JS must sanitize dynamic content via escapeHtml/textContent');
+test("Module 139 - Frontend Administration UI and API client expose event ingestion, retry/cancel controls, and escalation visibility (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 import { AdminProfileMasterPasswordCard } from './AdminProfileMasterPasswordCard';
 import { TwoFactorStatusData } from '../../../types/system-admin-profile.types';
+import { AuthenticatorManagementPanel } from './AuthenticatorManagementPanel';
 
 export interface AdminProfileSecurityTabProps {
   twoFactor: TwoFactorStatusData | null;
@@ -184,6 +185,8 @@ export const AdminProfileSecurityTab: React.FC<AdminProfileSecurityTabProps> = (
           </form>
         )}
       </div>
+
+      <AuthenticatorManagementPanel />
 
       {/* 3. Super Admin RBAC Privileges */}
       <div className="rounded-3xl border border-slate-200/90 bg-white p-6 md:p-8 shadow-xs hover:border-blue-200 transition-all duration-200">

@@ -2,11 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { iamMatrixApi } from '../api/iam-matrix.api';
 import type { PagedResult } from '../types/iam-admin.types';
 import type {
-  MappingImpactPreview,
-  MappingProposalItem,
-  MatrixChangeRequestItem,
-  RolePermissionMatrixData,
-  RoleToRoleComparison,
+  MappingImpactPreview, MappingProposalItem, MatrixChangeRequestItem,
+  RolePermissionMatrixData, RoleToRoleComparison,
 } from '../types/iam-matrix.types';
 
 export function useRolePermissionMatrix(tenantId?: number) {
@@ -30,13 +27,7 @@ export function useRolePermissionMatrix(tenantId?: number) {
     setError(null);
     try {
       const [mat, reqs] = await Promise.all([
-        iamMatrixApi.getMatrix({
-          tenantId,
-          domain: domain || undefined,
-          search: search || undefined,
-          page,
-          size: 20,
-        }),
+        iamMatrixApi.getMatrix({ tenantId, domain: domain || undefined, search: search || undefined, page, size: 20 }),
         iamMatrixApi.listRequests({ tenantId, page: 0, size: 15 }),
       ]);
       setMatrix(mat);
@@ -54,13 +45,8 @@ export function useRolePermissionMatrix(tenantId?: number) {
 
   const toggleProposal = useCallback((item: MappingProposalItem) => {
     setProposals((prev) => {
-      const idx = prev.findIndex(
-        (p) => p.canonicalRoleId === item.canonicalRoleId && p.permissionKey === item.permissionKey,
-      );
-      if (idx >= 0) {
-        return prev.filter((_, i) => i !== idx);
-      }
-      return [...prev, item];
+      const idx = prev.findIndex((p) => p.canonicalRoleId === item.canonicalRoleId && p.permissionKey === item.permissionKey);
+      return idx >= 0 ? prev.filter((_, i) => i !== idx) : [...prev, item];
     });
   }, []);
 
@@ -70,10 +56,8 @@ export function useRolePermissionMatrix(tenantId?: number) {
       setError(null);
       try {
         const res = await iamMatrixApi.previewImpact({
-          tenantId: tenantId ?? null,
-          items: proposals,
-          justification: justification || 'Preview impact',
-          correlationId: `m52-prev-${Date.now()}`,
+          tenantId: tenantId ?? null, items: proposals,
+          justification: justification || 'Preview impact', correlationId: `m52-prev-${Date.now()}`,
         });
         setImpactPreview(res);
       } catch (err) {
@@ -91,10 +75,7 @@ export function useRolePermissionMatrix(tenantId?: number) {
       setMessage(null);
       try {
         const res = await iamMatrixApi.submitBulkRequest({
-          tenantId: tenantId ?? null,
-          items: proposals,
-          justification,
-          correlationId: `m52-bulk-${Date.now()}`,
+          tenantId: tenantId ?? null, items: proposals, justification, correlationId: `m52-bulk-${Date.now()}`,
         });
         setMessage(`Submitted governed bulk mapping request ${res.requestCode}`);
         setProposals([]);

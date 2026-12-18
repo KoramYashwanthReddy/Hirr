@@ -72,20 +72,19 @@ export const AUTH_FOOTER_LINKS = [
 ];
 
 export const evaluatePasswordStrength = (pass: string) => {
+  const normalized = pass.toLowerCase();
+  const commonPasswords = new Set([
+    'password', 'password123', '123456789012345', 'qwerty123456789',
+    'letmeinletmein', 'welcome12345678', 'iloveyou123456', 'changeme123456',
+    'hyrrapp12345678', 'hirrapp12345678',
+  ]);
+  const length = Array.from(pass).length;
   const checks = {
-    length: Array.from(pass).length >= 15,
-    upper: /[A-Z]/.test(pass),
-    lower: /[a-z]/.test(pass),
-    number: /[0-9]/.test(pass),
-    special: /[!@#$%^&*()\-_=+\[\]{};:'",.<>?/\\|`~]/.test(pass),
+    length: length >= 15 && length <= 256,
+    common: commonPasswords.has(normalized),
   };
 
-  let score = 0;
-  if (checks.length) score++;
-  if (checks.upper) score++;
-  if (checks.lower) score++;
-  if (checks.number) score++;
-  if (checks.special) score++;
+  let score = !checks.length || checks.common ? 0 : length >= 24 ? 4 : length >= 20 ? 3 : 2;
 
   if (score <= 1) {
     return { score, label: 'Very Weak', color: 'bg-red-500', segments: 1, checks };
@@ -97,7 +96,7 @@ export const evaluatePasswordStrength = (pass: string) => {
     return { score, label: 'Fair', color: 'bg-yellow-500', segments: 2, checks };
   }
   if (score === 4) {
-    return { score, label: 'Good', color: 'bg-blue-500', segments: 3, checks };
+    return { score, label: 'Strong', color: 'bg-emerald-500', segments: 4, checks };
   }
-  return { score, label: 'Strong', color: 'bg-emerald-500', segments: 4, checks };
+  return { score, label: 'Very Weak', color: 'bg-red-500', segments: 1, checks };
 };

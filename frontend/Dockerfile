@@ -14,6 +14,7 @@ RUN npm ci
 COPY src ./src
 COPY css ./css
 COPY assets ./assets
+COPY scripts ./scripts
 COPY index.html ./
 RUN npm run build
 
@@ -51,7 +52,7 @@ EXPOSE 80
 
 # Health check probe against dedicated /healthz endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/healthz || exit 1
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1/healthz || exit 1
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["/bin/sh", "-c", "GH=\"${GATEWAY_HOST:-hyrrapp-gateway}\"; GP=\"${GATEWAY_PORT:-8080}\"; sed -i -e \"s|\\${GATEWAY_HOST:-hyrrapp-gateway}|${GH}|g\" -e \"s|\\${GATEWAY_PORT:-8080}|${GP}|g\" /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
 

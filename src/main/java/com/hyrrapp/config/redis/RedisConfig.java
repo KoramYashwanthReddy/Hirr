@@ -19,14 +19,24 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import io.lettuce.core.ClientOptions;
 import io.lettuce.core.SocketOptions;
+import io.lettuce.core.SslOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.data.redis.connection.RedisPassword;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.util.StringUtils;
 
+import javax.net.ssl.TrustManagerFactory;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -58,7 +68,10 @@ public class RedisConfig implements CachingConfigurer {
             @Value("${spring.data.redis.password:}") String password,
             @Value("${spring.data.redis.database:0}") int database,
             @Value("${spring.data.redis.timeout:2000ms}") Duration timeout,
-            @Value("${spring.data.redis.ssl.enabled:false}") boolean sslEnabled) {
+            @Value("${spring.data.redis.ssl.enabled:false}") boolean sslEnabled,
+            @Value("${hyrrapp.redis.ssl.truststore-location:}") String sslTruststoreLocation,
+            @Value("${hyrrapp.redis.ssl.truststore-password:}") String sslTruststorePassword,
+            @Value("${hyrrapp.redis.ssl.ca-cert-path:}") String sslCaCertPath) {
 
         RedisStandaloneConfiguration serverConfig = new RedisStandaloneConfiguration(host, port);
         serverConfig.setDatabase(database);
@@ -76,15 +89,21 @@ public class RedisConfig implements CachingConfigurer {
                 .keepAlive(true)
                 .build();
 
-        ClientOptions clientOptions = ClientOptions.builder()
+        ClientOptions.Builder clientOptionsBuilder = ClientOptions.builder()
                 .socketOptions(socketOptions)
                 .autoReconnect(true)
-                .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
-                .build();
+                .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
+
+        if (sslEnabled) {
+            SslOptions sslOptions = buildRedisSslOptions(sslTruststoreLocation, sslTruststorePassword, sslCaCertPath);
+            if (sslOptions != null) {
+                clientOptionsBuilder.sslOptions(sslOptions);
+            }
+        }
 
         LettuceClientConfiguration.LettuceClientConfigurationBuilder clientConfigBuilder = LettuceClientConfiguration.builder()
                 .commandTimeout(safeTimeout)
-                .clientOptions(clientOptions);
+                .clientOptions(clientOptionsBuilder.build());
 
         if (sslEnabled) {
             clientConfigBuilder.useSsl();
@@ -97,6 +116,54 @@ public class RedisConfig implements CachingConfigurer {
         log.info("Initialized resilient LettuceConnectionFactory connecting to {}:{} (db: {}, timeout: {}ms, ssl: {})",
                 host, port, database, safeTimeout.toMillis(), sslEnabled);
         return factory;
+    }
+
+    static SslOptions buildRedisSslOptions(String truststoreLocation, String truststorePassword, String caCertPath) {
+        try {
+            if (StringUtils.hasText(truststoreLocation)) {
+                Path path = Path.of(truststoreLocation.trim());
+                if (!Files.isReadable(path)) {
+                    throw new IllegalStateException("Redis SSL truststore is not readable: " + path);
+                }
+                SslOptions.Builder builder = SslOptions.builder().jdkSslProvider();
+                if (StringUtils.hasText(truststorePassword)) {
+                    builder.truststore(path.toFile(), truststorePassword);
+                } else {
+                    builder.truststore(path.toFile());
+                }
+                return builder.build();
+            }
+            if (StringUtils.hasText(caCertPath)) {
+                Path caPath = Path.of(caCertPath.trim());
+                if (!Files.isReadable(caPath)) {
+                    throw new IllegalStateException("Redis SSL CA certificate is not readable: " + caPath);
+                }
+                CertificateFactory cf = CertificateFactory.getInstance("X.509");
+                KeyStore trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
+                trustStore.load(null, null);
+                try (InputStream is = Files.newInputStream(caPath)) {
+                    Collection<? extends Certificate> certs = cf.generateCertificates(is);
+                    if (certs.isEmpty()) {
+                        throw new IllegalStateException("No X.509 certificates found in Redis CA file: " + caPath);
+                    }
+                    int idx = 0;
+                    for (Certificate cert : certs) {
+                        trustStore.setCertificateEntry("redis-ca-" + (idx++), cert);
+                    }
+                }
+                TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+                tmf.init(trustStore);
+                return SslOptions.builder()
+                        .jdkSslProvider()
+                        .trustManager(tmf)
+                        .build();
+            }
+            return null;
+        } catch (IllegalStateException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalStateException("Failed to configure Redis SSL options: " + ex.getMessage(), ex);
+        }
     }
 
     @Bean

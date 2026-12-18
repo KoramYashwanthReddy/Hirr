@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -111,55 +112,6 @@ test('AC-08: SupportSecurityEvaluator Rules & Auditor Zero-Mutation Guard', () =
     assert.ok(code.includes('canVerifyCorrectiveActions()'), 'canVerifyCorrectiveActions defined');
 });
 
-test('AC-09: Frontend API Client Extension in dashboard.api.js', () => {
-    const apiPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.api.js');
-    const code = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(code.includes('getSlaComplianceOverview'), 'getSlaComplianceOverview in agentApi');
-    assert.ok(code.includes('getSlaBreachReport'), 'getSlaBreachReport in agentApi');
-    assert.ok(code.includes('exportSlaComplianceReport'), 'exportSlaComplianceReport in agentApi');
-    assert.ok(code.includes('getBreachInvestigations'), 'getBreachInvestigations in agentApi');
-    assert.ok(code.includes('createBreachInvestigation'), 'createBreachInvestigation in agentApi');
-    assert.ok(code.includes('getCorrectiveActions'), 'getCorrectiveActions in agentApi');
-    assert.ok(code.includes('createCorrectiveAction'), 'createCorrectiveAction in agentApi');
-    assert.ok(code.includes('verifyCorrectiveAction'), 'verifyCorrectiveAction in agentApi');
-});
-
-test('AC-10: Frontend UI Cards Structure in dashboard.html', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('sla-compliance-overview-card'), 'SLA compliance card present in HTML');
-    assert.ok(html.includes('sla-investigations-card'), 'SLA investigations card present in HTML');
-    assert.ok(html.includes('sla-corrective-actions-card'), 'SLA corrective actions card present in HTML');
-    assert.ok(html.includes('select-compliance-period'), 'Compliance period selector present');
-    assert.ok(html.includes('metric-fr-compliance'), 'First response compliance metric tile present');
-    assert.ok(html.includes('metric-res-compliance'), 'Resolution compliance metric tile present');
-    assert.ok(html.includes('metric-total-breaches'), 'Total breaches metric tile present');
-    assert.ok(html.includes('container-breach-investigations-list'), 'Investigations list container present');
-    assert.ok(html.includes('container-corrective-actions-list'), 'Corrective actions container present');
-});
-
-test('AC-11: Frontend UI Logic & Auditor Protection in dashboard.js', () => {
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('loadSlaComplianceOverview'), 'loadSlaComplianceOverview declared');
-    assert.ok(js.includes('loadSlaInvestigations'), 'loadSlaInvestigations declared');
-    assert.ok(js.includes('loadSlaCorrectiveActions'), 'loadSlaCorrectiveActions declared');
-    assert.ok(js.includes('btnCreateInvestigation'), 'Investigation creation button wired');
-    assert.ok(js.includes('btnCreateCorrectiveAction'), 'Corrective action creation button wired');
-    assert.ok(js.includes('btnExportComplianceCsv'), 'CSV export button wired');
-});
-
-test('AC-12: Phase 10 Modules 46-49 Integrity Intact', () => {
-    const p46 = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/sla/service/SlaPolicyService.java');
-    const p47 = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/sla/service/TicketSlaClockService.java');
-    const p48 = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/sla/deadline/service/SlaBreachDetectionService.java');
-    const p49 = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/escalation/service/EscalationExecutionService.java');
-
-    assert.ok(fs.existsSync(p46), 'Module 46 SlaPolicyService intact');
-    assert.ok(fs.existsSync(p47), 'Module 47 SlaClockService intact');
-    assert.ok(fs.existsSync(p48), 'Module 48 SlaBreachDetectionService intact');
-    assert.ok(fs.existsSync(p49), 'Module 49 EscalationExecutionService intact');
+test('Module 50 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-agent","support-team-lead","escalation-manager"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

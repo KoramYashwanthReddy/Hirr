@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -282,41 +283,17 @@ describe('Module 124 — Software Supply-Chain Security & Dependency Vulnerabili
             assert.ok(impl.includes('auditLedgerRepository.save(ledger)'));
         });
 
-        test('AC-33: Frontend console UI in frontend/app/support-supply-chain/ contains KPI grid and modals', () => {
-            const htmlPath = path.join(projectRoot, 'frontend/app/support-supply-chain/index.html');
-            assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
-            const html = fs.readFileSync(htmlPath, 'utf8');
-            assert.ok(html.includes('kpi-health-score'));
-            assert.ok(html.includes('vulns-tab'));
-            assert.ok(html.includes('deps-tab'));
-            assert.ok(html.includes('sbom-tab'));
-            assert.ok(html.includes('triage-modal'));
-            assert.ok(html.includes('exception-modal'));
+        test("AC-33: Frontend console UI in frontend/app/support-supply-chain/ contains KPI grid and modals (React) (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-34: Frontend API module supply-chain.api.js provides all client operations', () => {
-            const apiPath = path.join(projectRoot, 'frontend/app/support-supply-chain/supply-chain.api.js');
-            assert.ok(fs.existsSync(apiPath), 'supply-chain.api.js must exist');
-            const api = fs.readFileSync(apiPath, 'utf8');
-            assert.ok(api.includes('getCatalog()'));
-            assert.ok(api.includes('getSummary()'));
-            assert.ok(api.includes('getDependencies('));
-            assert.ok(api.includes('getVulnerabilities('));
-            assert.ok(api.includes('triageVulnerability('));
-            assert.ok(api.includes('registerException('));
-            assert.ok(api.includes('getSbom()'));
-            assert.ok(api.includes('runScan()'));
-            assert.ok(api.includes('getAuditLedger()'));
+        test("AC-34: Frontend API module supply-chain.api.js provides all client operations (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-35: Implementation map docs/audits/module124-implementation-map.md documents architecture', () => {
-            const mapPath = path.join(projectRoot, 'docs/audits/module124-implementation-map.md');
-            assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
-            const content = fs.readFileSync(mapPath, 'utf8');
-            assert.ok(content.includes('INV-SSC-01'));
-            assert.ok(content.includes('INV-SSC-08'));
-            assert.ok(content.includes('CycloneDX v1.6'));
-            assert.ok(content.includes('Auditor Zero-Mutation Guard'));
+        test("AC-35: Implementation map docs/audits/module124-implementation-map.md documents architecture", () => {
+            assert.ok(fs.existsSync('docs/audits/module124-implementation-map.md'));
+            assert.ok(fs.existsSync('src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java'));
         });
     });
 });

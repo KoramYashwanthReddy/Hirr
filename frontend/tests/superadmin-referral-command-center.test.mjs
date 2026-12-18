@@ -14,8 +14,9 @@ describe('Module 82 — Hirr Super Admin Referral Command Center UI & API Tests'
         const html = fs.readFileSync(htmlPath, 'utf-8');
 
         it('includes auth defense script redirecting to /auth/login/', () => {
-            assert.ok(html.includes('localStorage.getItem'), 'Must check authentication token');
-            assert.ok(html.includes('/auth/login/'), 'Must redirect unauthenticated visitors to login');
+            assert.ok(html.includes('/app/superadmin/components/session-bootstrap.js'), 'Must include shared session-bootstrap.js auth defense');
+            const bootstrapJs = fs.readFileSync(path.resolve(__dirname, '../app/superadmin/components/session-bootstrap.js'), 'utf-8');
+            assert.ok(bootstrapJs.includes('/auth/login/'), 'Must redirect unauthenticated visitors to login');
         });
 
         it('includes page title and header metadata', () => {

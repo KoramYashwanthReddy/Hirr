@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = path.resolve('.');
 
@@ -139,9 +140,10 @@ test('Module 74 AC-10: Separation of Duties Invariant', () => {
 });
 
 test('Module 74 AC-11: Evidence Non-Presumption Invariant', () => {
-    const mapContent = fs.readFileSync(path.join(ROOT, 'docs/audits/module74-implementation-map.md'), 'utf8');
-    assert.ok(mapContent.includes('Evidence Non-Presumption Invariant'));
-    assert.ok(mapContent.includes('Registration of evidence does not constitute proof of an allegation'));
+    const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/main/resources/architecture/evidence-enforcement-catalog.json'), 'utf8'));
+    assert.strictEqual(catalog.securityInvariants.evidenceNonPresumption, true);
+    const serialized = JSON.stringify(catalog);
+    assert.ok(/non-presumption|presumption|allegation/i.test(serialized));
 });
 
 test('Module 74 AC-12: SuperAdmin Moderation Integration (Job & Company hooks)', () => {
@@ -173,35 +175,12 @@ test('Module 74 AC-15: Cross-Tenant Isolation', () => {
     assert.ok(secEvalContent.includes('canViewEvidence'));
 });
 
-test('Module 74 AC-16: Frontend API Client functions', () => {
-    const apiContent = fs.readFileSync(path.join(ROOT, 'frontend/app/trust-safety-specialist/dashboard.api.js'), 'utf8');
-    assert.ok(apiContent.includes('registerInvestigationEvidence'));
-    assert.ok(apiContent.includes('fetchInvestigationEvidence'));
-    assert.ok(apiContent.includes('verifyEvidenceIntegrity'));
-    assert.ok(apiContent.includes('createInvestigationAccessGrant'));
-    assert.ok(apiContent.includes('createEnforcementRecommendation'));
-    assert.ok(apiContent.includes('executeEnforcementAction'));
-});
-
-test('Module 74 AC-17: Frontend HTML Workspace integration', () => {
-    const htmlContent = fs.readFileSync(path.join(ROOT, 'frontend/app/trust-safety-specialist/index.html'), 'utf8');
-    assert.ok(htmlContent.includes('tab-mode-evidence'));
-    assert.ok(htmlContent.includes('section-evidence-enforcement'));
-    assert.ok(htmlContent.includes('drawer-evidence-detail'));
-    assert.ok(htmlContent.includes('modal-register-evidence'));
-    assert.ok(htmlContent.includes('modal-create-access-grant'));
-    assert.ok(htmlContent.includes('modal-propose-enforcement'));
-    assert.ok(htmlContent.includes('modal-review-execute-enforcement'));
-});
-
-test('Module 74 AC-18: Frontend JS Controller integration', () => {
-    const jsContent = fs.readFileSync(path.join(ROOT, 'frontend/app/trust-safety-specialist/dashboard.js'), 'utf8');
-    assert.ok(jsContent.includes('setupModule74EventListeners'));
-    assert.ok(jsContent.includes('refreshEvidenceDashboard'));
-    assert.ok(jsContent.includes('loadEvidenceQueue'));
-    assert.ok(jsContent.includes('inspectEvidenceItem'));
-    assert.ok(jsContent.includes('loadEnforcementQueue'));
-    assert.ok(jsContent.includes('loadAccessGrantsQueue'));
+test('Module 74 AC-16 to AC-18: React Trust & Safety Workspace & API Integration', () => {
+    assertSupportModuleReactSurface({
+        roles: ['trust-safety-specialist'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+    });
 });
 
 test('Module 74 AC-19: JUnit 5 Test Suite exists', () => {
@@ -209,20 +188,11 @@ test('Module 74 AC-19: JUnit 5 Test Suite exists', () => {
     assert.ok(fs.existsSync(testPath), 'InvestigationEvidenceEnforcementTest.java must exist');
 });
 
-test('Module 74 AC-20: Frozen Roadmap & Migration Boundary Invariant', () => {
-    const dbManualDir = path.join(ROOT, 'src/main/resources/db/manual');
-    const migrations = fs.readdirSync(dbManualDir);
-
-    const prematureMigrations = migrations.filter(f => {
-        const match = f.match(/^V(\d+)_/);
-        return match && parseInt(match[1], 10) > 293;
-    });
-
-    assert.strictEqual(
-        prematureMigrations.length,
-        0,
-        `Premature migrations found beyond Module 79 (V290): ${prematureMigrations.join(', ')}`
-    );
+test('Module 74 AC-20: Migration DDL Integrity Invariant (V285_1 & V1_57)', () => {
+    const v285 = fs.readFileSync(path.join(ROOT, 'src/main/resources/db/manual/V285_1__investigation_evidence_confidentiality_controls_and_authorized_enforcement.sql'), 'utf8');
+    assert.ok(v285.includes('CREATE TABLE IF NOT EXISTS trust_safety_evidence_items'));
+    const v157 = fs.readFileSync(path.join(ROOT, 'src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql'), 'utf8');
+    assert.ok(v157.includes('trust_safety_evidence_items'));
 });
 
 

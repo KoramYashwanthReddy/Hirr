@@ -28,6 +28,24 @@ table privileges it needs. Test tenant and platform administrator referral
 operations after deployment. Rollback requires a reviewed replacement policy;
 restoring the historical absent-tenant allowance would expose cross-tenant rows.
 
+## Jobs contract migration
+
+`V1_56__drop_consolidated_jobs_tables.sql` retires the twelve consolidated Jobs
+source tables after the V1_54 backfill and Java cutover. It explicitly removes
+the two known legacy FKs from application form versions and screening items,
+preserving the identifier columns, snapshots, and every other retained column.
+The drops do not use `CASCADE`; unexpected dependencies fail the transaction.
+Drain old writers and preserve/export historical audit data before deployment.
+Rollback requires a backup restore or a forward repair; restarting the old
+application after this migration is not a supported rollback.
+
+The reusable `scripts/audit/verify_jobs_drop_migration.py --postgres-bin <bin>`
+check starts and stops an isolated PostgreSQL cluster on a random loopback port.
+It verifies removal, retained columns/rows, repeat safety, and rollback for an
+unexpected FK. It never connects to the developer's host database and is not a
+full historical Flyway replay. See `verification_checklist.md` for test results
+and the explicit retained-table inventory.
+
 ## Service applications
 
 Each service artifact owns its own `db/schema.sql`; identical resource paths are safe because the services are separate Maven artifacts. The service's application configuration selects that artifact's baseline explicitly. The notification service also keeps its numbered scripts in `db/migration/` using `V<version>__<lower_snake_case_description>.sql`.

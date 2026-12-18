@@ -15,6 +15,15 @@ export function initTwoFactorForm(onBackCallback) {
     const cancelButton = document.getElementById('btn-2fa-cancel-enrollment');
     const emailText = document.getElementById('2fa-enrollment-email');
     const codeDescription = document.getElementById('2fa-code-description');
+    const totpEnrollButton = document.getElementById('btn-totp-enroll');
+    const totpConfirmButton = document.getElementById('btn-totp-confirm');
+    const totpPanel = document.getElementById('totp-enrollment-panel');
+    const totpSecret = document.getElementById('totp-setup-secret');
+    const totpCode = document.getElementById('totp-confirm-code');
+    const authenticatorList = document.getElementById('authenticator-list');
+    const recoveryButton = document.getElementById('btn-recovery-codes');
+    const recoveryOutput = document.getElementById('recovery-codes-output');
+    const authenticatorPassword = document.getElementById('authenticator-password');
 
     if (!checkbox || !stateText || !status || !passwordStep || !enrollmentStep
         || !passwordInput || !codeInput || !passwordButton || !verifyButton) return;
@@ -63,6 +72,89 @@ export function initTwoFactorForm(onBackCallback) {
             setMessage(error?.message || 'Could not load two-factor settings. Refresh the page to try again.', 'error');
         }
     }
+
+    async function loadAuthenticators() {
+        if (!authenticatorList) return;
+        authenticatorList.replaceChildren();
+        try {
+            const response = await settingsApi.getAuthenticators();
+            const items = response?.data || [];
+            for (const item of items) {
+                const row = document.createElement('div');
+                const label = document.createElement('span');
+                label.textContent = `${item.displayName || item.factorType} · ${item.status}`;
+                row.append(label);
+                if (item.status === 'ACTIVE') {
+                    const revoke = document.createElement('button');
+                    revoke.type = 'button';
+                    revoke.textContent = 'Remove';
+                    revoke.addEventListener('click', async () => {
+                        const password = window.prompt('Confirm your current password to remove this authenticator.');
+                        if (!password) return;
+                        try {
+                            await settingsApi.revokeAuthenticator(item.credentialRef, password);
+                            await loadAuthenticators();
+                            setMessage('Authenticator removed. Review your remaining sign-in and recovery methods.', 'success');
+                        } catch (error) { setMessage(error?.message || 'Could not remove authenticator.', 'error'); }
+                    });
+                    row.append(' ', revoke);
+                }
+                authenticatorList.append(row);
+            }
+        } catch (error) {
+            setMessage(error?.message || 'Authenticator management is temporarily unavailable.', 'error');
+        }
+    }
+
+    totpEnrollButton?.addEventListener('click', async () => {
+        const password = authenticatorPassword?.value || '';
+        if (!password) return setMessage('Enter your current password to add an authenticator.', 'error');
+        totpEnrollButton.disabled = true;
+        try {
+            const response = await settingsApi.beginTotpEnrollment(password);
+            const enrollment = response?.data;
+            if (!enrollment?.secret) throw new Error(response?.message || 'Enrollment could not be started.');
+            totpSecret.textContent = enrollment.secret;
+            totpPanel.hidden = false;
+            authenticatorPassword.value = '';
+            totpCode?.focus();
+            setMessage('Add the setup key to your authenticator app, then enter its current code.', 'success');
+        } catch (error) { setMessage(error?.message || 'Could not start authenticator enrollment.', 'error'); }
+        finally { totpEnrollButton.disabled = false; }
+    });
+
+    totpCode?.addEventListener('input', () => { totpCode.value = totpCode.value.replace(/\D/g, '').slice(0, 6); });
+    totpConfirmButton?.addEventListener('click', async () => {
+        if (!/^\d{6}$/.test(totpCode?.value || '')) return setMessage('Enter the current six-digit authenticator code.', 'error');
+        totpConfirmButton.disabled = true;
+        try {
+            const response = await settingsApi.confirmTotpEnrollment(totpCode.value);
+            if (response?.success === false) throw new Error(response.message || 'Code was not accepted.');
+            totpPanel.hidden = true;
+            totpSecret.textContent = '';
+            totpCode.value = '';
+            await loadAuthenticators();
+            await loadStatus();
+            setMessage('Authenticator enabled. Save recovery codes before signing out.', 'success');
+        } catch (error) { setMessage(error?.message || 'Authenticator code was not accepted.', 'error'); }
+        finally { totpConfirmButton.disabled = false; }
+    });
+
+    recoveryButton?.addEventListener('click', async () => {
+        const password = authenticatorPassword?.value || '';
+        if (!password) return setMessage('Enter your current password to generate recovery codes.', 'error');
+        recoveryButton.disabled = true;
+        try {
+            const response = await settingsApi.regenerateRecoveryCodes(password);
+            const codes = response?.data;
+            if (!Array.isArray(codes) || !codes.length) throw new Error(response?.message || 'Recovery codes were not generated.');
+            recoveryOutput.textContent = codes.join('\n');
+            recoveryOutput.hidden = false;
+            authenticatorPassword.value = '';
+            setMessage('These codes are shown once. Store them in a secure password manager.', 'success');
+        } catch (error) { setMessage(error?.message || 'Could not generate recovery codes.', 'error'); }
+        finally { recoveryButton.disabled = false; }
+    });
 
     backBtn?.addEventListener('click', () => {
         clearPending();
@@ -181,4 +273,5 @@ export function initTwoFactorForm(onBackCallback) {
     });
 
     loadStatus();
+    loadAuthenticators();
 }

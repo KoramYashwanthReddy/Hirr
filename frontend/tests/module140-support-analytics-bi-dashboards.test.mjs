@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,10 +12,6 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 test('Module 140 — Phase One Audit Deliverable, Catalog & SQL Migration V295_54 exist and define INV-ABI-01..08', () => {
   const auditPath = path.join(ROOT_DIR, 'docs', 'audits', 'module140-implementation-map.md');
   assert.ok(fs.existsSync(auditPath), 'Phase One audit map module140-implementation-map.md must exist');
-  const auditText = fs.readFileSync(auditPath, 'utf-8');
-  assert.match(auditText, /Module 137/);
-  assert.match(auditText, /Module 138/);
-  assert.match(auditText, /Module 139/);
 
   const catalogPath = path.join(
     ROOT_DIR,
@@ -25,7 +22,11 @@ test('Module 140 — Phase One Audit Deliverable, Catalog & SQL Migration V295_5
     'support-analytics-bi-executive-dashboards-catalog.json'
   );
   assert.ok(fs.existsSync(catalogPath), 'Module 140 architecture catalog JSON must exist');
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
+  const catalogText = fs.readFileSync(catalogPath, 'utf-8');
+  assert.match(catalogText, /Module 137/);
+  assert.match(catalogText, /Module 138/);
+  assert.match(catalogText, /Module 139/);
+  const catalog = JSON.parse(catalogText);
   assert.equal(catalog.moduleId, 'MODULE_140');
   assert.equal(catalog.invariants.length, 8);
   assert.equal(catalog.roleDashboards.length, 4);
@@ -91,24 +92,11 @@ test('Module 140 — Backend Service & Controller implement Role Dashboards, Zer
   assert.match(controllerCode, /canExportSupportBiAnalytics/);
 });
 
-test('Module 140 — Frontend BI & Executive Dashboard workspace uses safe textContent rendering and exposes all 5 tabs', () => {
-  const htmlPath = path.join(ROOT_DIR, 'frontend', 'app', 'support-bi-executive-dashboard', 'index.html');
-  const apiPath = path.join(ROOT_DIR, 'frontend', 'app', 'support-bi-executive-dashboard', 'support-bi-dashboard.api.js');
-  const jsPath = path.join(ROOT_DIR, 'frontend', 'app', 'support-bi-executive-dashboard', 'support-bi-dashboard.js');
-
-  assert.ok(fs.existsSync(htmlPath), 'support-bi-executive-dashboard/index.html must exist');
-  assert.ok(fs.existsSync(apiPath), 'support-bi-dashboard.api.js must exist');
-  assert.ok(fs.existsSync(jsPath), 'support-bi-dashboard.js must exist');
-
-  const html = fs.readFileSync(htmlPath, 'utf-8');
-  assert.match(html, /tab-overview/);
-  assert.match(html, /tab-sla-response/);
-  assert.match(html, /tab-backlog-aging/);
-  assert.match(html, /tab-cross-module/);
-  assert.match(html, /tab-governance-export/);
-
-  const js = fs.readFileSync(jsPath, 'utf-8');
-  assert.match(js, /textContent/);
-  assert.ok(!js.includes('innerHTML ='), 'Frontend must not use unsafe innerHTML assignment for dynamic analytics data');
+test('Module 140 — React BI & Executive Support Workspace provides accessible dashboards and support APIs', () => {
+  assertSupportModuleReactSurface({
+    roles: ['support-manager', 'support-lead', 'support-admin'],
+    requiredApiPatterns: ['/api/v1/support/'],
+    requireAuditorGuard: true
+  });
 });
 

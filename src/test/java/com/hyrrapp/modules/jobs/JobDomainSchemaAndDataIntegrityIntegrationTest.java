@@ -22,6 +22,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@org.springframework.test.context.ActiveProfiles("test")
 @DisplayName("Module 03: Job Domain Database Schema, Relationships & Data Integrity Tests")
 public class JobDomainSchemaAndDataIntegrityIntegrationTest {
 
@@ -36,6 +37,39 @@ public class JobDomainSchemaAndDataIntegrityIntegrationTest {
 
     @Autowired
     private DatabaseOwnershipRegistry databaseOwnershipRegistry;
+
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Test
+    @Transactional
+    void listCardsExcludeConsolidatedDocumentsAndManagedEntities() {
+        JobPosting job = JobPosting.builder().title("Projection verification")
+                .description("Scalar listing").location("Remote").employmentType("CONTRACT")
+                .companyId(901L).userId(902L).status("ACTIVE").approvalStatus("APPROVED")
+                .isPublic(true).expiresAt(LocalDateTime.now().plusDays(30)).build();
+        var document = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode()
+                .put("privateSnapshot", "must not hydrate on cards");
+        job.setMetadata(document);
+        job.setDistributionConfig(document);
+        job.setFormSchema(document);
+        job.setScreeningConfig(document);
+        jobPostingRepository.saveAndFlush(job);
+        entityManager.clear();
+
+        var page = org.springframework.data.domain.PageRequest.of(0, 20);
+        var cards = jobPostingRepository.searchCompanyJobs(901L, "Projection verification", null, null, null, page);
+        assertEquals(1, cards.getTotalElements());
+        JobPosting card = cards.getContent().getFirst();
+        assertEquals(job.getId(), card.getId());
+        assertFalse(entityManager.contains(card));
+        assertTrue(card.getMetadata().isEmpty());
+        assertTrue(card.getDistributionConfig().isEmpty());
+        assertTrue(card.getFormSchema().isEmpty());
+        assertTrue(card.getScreeningConfig().isEmpty());
+        assertEquals(1, jobPostingRepository.findPublicCompanyJobs(901L, "Projection verification", null, null, null, page).getTotalElements());
+        assertEquals(1, jobPostingRepository.searchRecruiterVisibleCompanyJobs(901L, 903L, "Projection verification", null, null, null, page).getTotalElements());
+    }
 
     @Test
     @Transactional

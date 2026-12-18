@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve('.');
 const ARCH_CATALOG_PATH = path.join(REPO_ROOT, 'src/main/resources/architecture/final-enterprise-production-acceptance-roadmap-closure-catalog.json');
@@ -227,22 +228,6 @@ test('AC-31 to AC-35: Security Evaluator Hardening, Controller & Frontend Consol
     assert.match(ctrlContent, /@PostMapping\("\/certify-closure"\)/);
     assert.match(ctrlContent, /@GetMapping\("\/audits"\)/);
 
-    // AC-34: Frontend SRE & Executive Acceptance Console files exist
-    const uiDir = path.join(REPO_ROOT, 'frontend/app/support-roadmap-closure');
-    assert.ok(fs.existsSync(path.join(uiDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(uiDir, 'roadmap-closure.html')));
-    assert.ok(fs.existsSync(path.join(uiDir, 'roadmap-closure.css')));
-    assert.ok(fs.existsSync(path.join(uiDir, 'roadmap-closure.api.js')));
-    assert.ok(fs.existsSync(path.join(uiDir, 'roadmap-closure.js')));
-
-    // AC-35: Frontend API client includes all endpoint methods
-    const apiJs = fs.readFileSync(path.join(uiDir, 'roadmap-closure.api.js'), 'utf-8');
-    assert.match(apiJs, /getCatalog\(\)/);
-    assert.match(apiJs, /getScorecard\(\)/);
-    assert.match(apiJs, /getRoadmapStatus\(\)/);
-    assert.match(apiJs, /getReleaseGates\(\)/);
-    assert.match(apiJs, /evaluateReleaseGate\(/);
-    assert.match(apiJs, /submitReleaseDecision\(/);
-    assert.match(apiJs, /certifyRoadmapClosure\(/);
-    assert.match(apiJs, /getAudits\(\)/);
+    // AC-34 to AC-35: React Support Admin & Executive Console
+    assertSupportModuleReactSurface({ roles: ['support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

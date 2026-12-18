@@ -38,6 +38,10 @@ public class ConfigurationBaselineAndValidationTest {
         environment.setProperty("hyrrapp.payment.razorpay.key-secret", "razorpay-config-validation-secret-2026");
         environment.setProperty("hyrrapp.payment.razorpay.webhook-secret", "razorpay-webhook-validation-secret-2026");
         environment.setProperty("hyrrapp.auth.password-reset-url", "https://hirrapp.com/auth/reset-password");
+        environment.setProperty("spring.datasource.username", "hyrrapp_app");
+        environment.setProperty("spring.flyway.user", "hyrrapp_migrator");
+        environment.setProperty("spring.flyway.password", "vault_flyway_migrator_pass_98765");
+        environment.setProperty("spring.data.redis.ssl.enabled", "true");
     }
 
     @Autowired
@@ -142,7 +146,7 @@ public class ConfigurationBaselineAndValidationTest {
             mockEnv.setActiveProfiles("prod");
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "your_jwt_secret_min_64_hex_chars_here");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "strong_production_pass_98765");
 
             ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(mockEnv);
@@ -159,7 +163,7 @@ public class ConfigurationBaselineAndValidationTest {
             mockEnv.setActiveProfiles("prod");
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "short-secret-12345");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "strong_production_pass_98765");
 
             ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(mockEnv);
@@ -175,7 +179,7 @@ public class ConfigurationBaselineAndValidationTest {
             MockEnvironment mockEnv = new MockEnvironment();
             mockEnv.setActiveProfiles("prod");
             configureProductionDependencies(mockEnv);
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "strong_production_pass_98765");
 
             ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(mockEnv);
@@ -211,7 +215,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://postgres:5432/hyrrapp?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "your_database_password_here");
 
             ConfigurationSafetyValidator validator = new ConfigurationSafetyValidator(mockEnv);
@@ -229,7 +233,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "super_secure_vault_managed_pass_4981!");
             mockEnv.setProperty("app.redis.enabled", "true");
             mockEnv.setProperty("app.redis.host", "redis.internal");
@@ -249,7 +253,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "super_secure_vault_managed_pass_4981!");
             mockEnv.setProperty("app.redis.enabled", "true");
             mockEnv.setProperty("app.redis.host", "redis.internal");
@@ -271,7 +275,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "super_secure_vault_managed_pass_4981!");
             mockEnv.setProperty("app.redis.enabled", "true");
             mockEnv.setProperty("spring.data.redis.host", "redis.internal");
@@ -292,7 +296,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "super_secure_vault_managed_pass_4981!");
             mockEnv.setProperty("app.redis.enabled", "true");
             mockEnv.setProperty("app.redis.host", "redis.internal");
@@ -314,7 +318,7 @@ public class ConfigurationBaselineAndValidationTest {
             configureProductionDependencies(mockEnv);
             mockEnv.setProperty("hyrrapp.jwt.secret", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351");
             mockEnv.setProperty("hyrrapp.jwt.service-secret", "distinct-production-service-jwt-key-minimum-32-bytes");
-            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+            mockEnv.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
             mockEnv.setProperty("spring.datasource.password", "super_secure_vault_managed_pass_4981!");
             mockEnv.setProperty("app.redis.enabled", "true");
             mockEnv.setProperty("app.redis.host", "redis.internal");

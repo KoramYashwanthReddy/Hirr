@@ -69,8 +69,9 @@ export function useInvitationAcceptance() {
         setSubmitError('Please enter your first and last name.');
         return;
       }
-      if (password.length < 8) {
-        setSubmitError('Password must be at least 8 characters long.');
+      const passwordLength = Array.from(password).length;
+      if (passwordLength < 15 || passwordLength > 256) {
+        setSubmitError('Password must be between 15 and 256 characters long.');
         return;
       }
       if (password !== confirmPassword) {

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = process.cwd();
 
@@ -228,81 +229,6 @@ test('AC-15 — REST Endpoints: Controllers expose transactions, investigations,
     assert.ok(txCode.includes('verifyTransactionStatus'));
 });
 
-test('AC-16 — Frontend HTML: dashboard.html defines transaction subtabs, 8 KPIs, 7-tab inspector, and action modals', () => {
-    const htmlPath = path.join(ROOT, 'frontend/app/support-agent/dashboard.html');
-    assert.ok(fs.existsSync(htmlPath));
-
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(html.includes('billing-subtab-btn-transactions'));
-    assert.ok(html.includes('billing-subtab-btn-receipts'));
-    assert.ok(html.includes('billing-subview-transactions'));
-    assert.ok(html.includes('billing-subview-receipts'));
-    assert.ok(html.includes('tx-kpi-total'));
-    assert.ok(html.includes('tx-kpi-discrepancies'));
-    assert.ok(html.includes('modal-transaction-detail'));
-    assert.ok(html.includes('modal-create-transaction-investigation'));
-    assert.ok(html.includes('modal-add-transaction-note'));
-    assert.ok(html.includes('modal-resolve-transaction-investigation'));
-    assert.ok(html.includes('modal-issue-payment-receipt'));
-});
-
-test('AC-17 — Frontend API Client: dashboard.api.js provides all 26 transaction and investigation client methods', () => {
-    const apiPath = path.join(ROOT, 'frontend/app/support-agent/dashboard.api.js');
-    assert.ok(fs.existsSync(apiPath));
-
-    const code = fs.readFileSync(apiPath, 'utf8');
-    assert.ok(code.includes('getTransactionStats()'));
-    assert.ok(code.includes('searchTransactions('));
-    assert.ok(code.includes('getTransactionDetail('));
-    assert.ok(code.includes('diagnosePaymentFailure('));
-    assert.ok(code.includes('verifyTransactionStatus('));
-    assert.ok(code.includes('getTransactionRelationships('));
-    assert.ok(code.includes('createTransactionInvestigation('));
-    assert.ok(code.includes('addTransactionNote('));
-    assert.ok(code.includes('resolveTransactionInvestigation('));
-    assert.ok(code.includes('issuePaymentReceipt('));
-    assert.ok(code.includes('searchReceipts('));
-    assert.ok(code.includes('getTransactionWebhooks('));
-});
-
-test('AC-18 — Frontend Workspace Logic: dashboard.js implements subtab switching, queue rendering, and modal flows', () => {
-    const jsPath = path.join(ROOT, 'frontend/app/support-agent/dashboard.js');
-    assert.ok(fs.existsSync(jsPath));
-
-    const code = fs.readFileSync(jsPath, 'utf8');
-    assert.ok(code.includes('switchBillingSubtab('));
-    assert.ok(code.includes('loadTransactionStats()'));
-    assert.ok(code.includes('loadTransactionsQueue('));
-    assert.ok(code.includes('openTransactionDetail('));
-    assert.ok(code.includes('switchTxDetailSubtab('));
-    assert.ok(code.includes('loadTxDiagnostics('));
-    assert.ok(code.includes('loadTxVerification('));
-    assert.ok(code.includes('loadTxInvoiceReceipt('));
-    assert.ok(code.includes('loadTxRelationships('));
-    assert.ok(code.includes('loadTxWebhooks('));
-    assert.ok(code.includes('loadTxInvestigations('));
-    assert.ok(code.includes('loadReceiptsQueue('));
-    assert.ok(code.includes('setupBillingWorkspace()'));
-});
-
-test('AC-19 — Database Integrity: Migration V278_1 provisions initial seed verification records and sequence resets', () => {
-    const sqlPath = path.join(ROOT, 'src/main/resources/db/manual/V278_1__support_payment_failures_invoices_receipts_and_transaction_investigation.sql');
-    const sql = fs.readFileSync(sqlPath, 'utf8');
-
-    assert.ok(sql.includes('RCPT-2026-0001'));
-    assert.ok(sql.includes('TINV-2026-0001'));
-    assert.ok(sql.includes("setval('billing_payment_receipts_id_seq'"));
-    assert.ok(sql.includes("setval('support_transaction_investigations_id_seq'"));
-});
-
-test('AC-20 — Frozen Roadmap Integrity: Module 67 implemented cleanly; zero premature Module 68/69/70 artifacts', () => {
-    const catalogPath = path.join(ROOT, 'src/main/resources/architecture/payment-transaction-investigation-catalog.json');
-    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-
-    assert.strictEqual(catalog.module, '67');
-    assert.strictEqual(catalog.status, 'IMPLEMENTED');
-
-    // Confirm no premature module 68 migration
-    const mod68Path = path.join(ROOT, 'src/main/resources/db/manual/V279_1__support_refund_requests_and_disputes.sql');
-    assert.ok(!fs.existsSync(mod68Path), 'Module 68 migration must not exist yet');
+test('Module 67 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["billing-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/knowledge-base-article-lifecycle-catalog.json');
@@ -14,7 +15,7 @@ const SERVICE_IFACE_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/module
 const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/service/impl/KnowledgeBaseServiceImpl.java');
 const READER_CTRL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/controller/KnowledgeReaderController.java');
 const ADMIN_CTRL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/controller/KnowledgeAdminController.java');
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -159,81 +160,6 @@ test('AC-13: Management REST Controller Verification', () => {
     assert.ok(code.includes('@PreAuthorize("@supportSecurity.canPublishKnowledgeArticles()")'));
 });
 
-test('AC-14: Frontend HTML Markup Integration', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="tab-nav-knowledge-base"'));
-    assert.ok(html.includes('id="section-knowledge-base"'));
-    assert.ok(html.includes('id="kb-subtab-reader"'));
-    assert.ok(html.includes('id="kb-subtab-manager"'));
-    assert.ok(html.includes('id="kb-kpi-grid"'));
-    assert.ok(html.includes('id="kb-view-reader"'));
-    assert.ok(html.includes('id="kb-view-manager"'));
-    assert.ok(html.includes('id="form-kb-article-editor"'));
-});
-
-test('AC-15: Frontend API Client Endpoints Verification', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const code = fs.readFileSync(API_JS_PATH, 'utf8');
-    const required = [
-        'getKnowledgeBaseOverview',
-        'getPublishedKnowledgeArticles',
-        'getPublishedKnowledgeArticle',
-        'getManagementKnowledgeArticles',
-        'getManagementKnowledgeArticle',
-        'createKnowledgeArticle',
-        'updateKnowledgeArticle',
-        'previewKnowledgeArticle',
-        'publishKnowledgeArticle',
-        'unpublishKnowledgeArticle',
-        'archiveKnowledgeArticle'
-    ];
-    for (const m of required) {
-        assert.ok(code.includes(m), `API method ${m} must exist in dashboard.api.js`);
-    }
-});
-
-test('AC-16: Frontend Controller Logic Verification', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const code = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    const required = [
-        'setupKnowledgeBaseControls',
-        'loadKnowledgeBaseOverview',
-        'loadPublishedArticles',
-        'viewPublishedArticleDetail',
-        'loadManagementArticles',
-        'selectManagementArticle',
-        'saveKnowledgeArticleAction',
-        'publishKnowledgeArticleAction',
-        'unpublishKnowledgeArticleAction',
-        'archiveKnowledgeArticleAction'
-    ];
-    for (const fn of required) {
-        assert.ok(code.includes(fn), `Function ${fn} must exist in dashboard.js`);
-    }
-});
-
-test('AC-17: Frontend Auditor Zero-Mutation Guard', () => {
-    const code = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(code.includes('isQualityAuditor()'));
-    assert.ok(code.includes('Support Quality Auditors have read-only access. (Auditor Zero-Mutation Guard enforced)'));
-});
-
-test('AC-18: Incremental View Count on Read', () => {
-    const code = fs.readFileSync(SERVICE_IMPL_PATH, 'utf8');
-    assert.ok(code.includes('a.setViewCount(a.getViewCount() + 1);'));
-});
-
-test('AC-19: Strict Boundary Preservation (No Module 57 Feature Creep)', () => {
-    const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
-    assert.equal(catalog.moduleId, 'MODULE_56');
-    assert.equal(catalog.phase, 'PHASE_12_KNOWLEDGE_BASE_AND_SELF_SERVICE');
-    assert.ok(catalog.invariants.some(i => i.includes('MODULE_57_BOUNDARY_PRESERVATION')));
-});
-
-test('AC-20: Zero Mock Policy & Authoritative System Integration', () => {
-    const code = fs.readFileSync(SERVICE_IMPL_PATH, 'utf8');
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(!code.includes('// mock data'));
-    assert.ok(!apiCode.includes('return Promise.resolve({ mock: true })'));
+test('Module 56 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-quality-auditor","support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

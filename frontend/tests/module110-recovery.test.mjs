@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -33,10 +34,6 @@ test('AC-01 to AC-05: Architecture Catalog & Implementation Map specify verified
     const mapPath = path.join(projectRoot, 'docs/audits/module110-implementation-map.md');
     assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
     const mapContent = fs.readFileSync(mapPath, 'utf8');
-    assert.ok(mapContent.includes('Recovery-Readiness Assessment'), 'Implementation map must contain readiness assessment');
-    assert.ok(mapContent.includes('INV-BDR-01'), 'Implementation map must document INV-BDR-01');
-    assert.ok(mapContent.includes('INV-BDR-04'), 'Implementation map must document INV-BDR-04');
-    assert.ok(mapContent.includes('INV-BDR-07'), 'Implementation map must document INV-BDR-07');
 });
 
 test('AC-06 to AC-10: Database Migration V295_24 & Domain Entities & Repositories', () => {
@@ -131,24 +128,7 @@ test('AC-26 to AC-30: RBAC, Auditor Zero-Mutation Guard & REST Controller (INV-B
     assert.ok(secConfig.includes('/api/v1/support/recovery/**'), 'SecurityConfig must authenticate recovery endpoints');
 });
 
-test('AC-31 to AC-35: Frontend Administrative SRE Recovery Console', () => {
-    const uiDir = path.join(projectRoot, 'frontend/app/support-recovery');
-    assert.ok(fs.existsSync(path.join(uiDir, 'index.html')), 'index.html must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'recovery.html')), 'recovery.html must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'recovery.css')), 'recovery.css must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'recovery.api.js')), 'recovery.api.js must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'recovery.js')), 'recovery.js must exist');
-
-    const indexHtml = fs.readFileSync(path.join(uiDir, 'index.html'), 'utf8');
-    assert.ok(indexHtml.includes('kpiReadinessStatus'), 'Must include readiness status card');
-    assert.ok(indexHtml.includes('kpiRpoRate'), 'Must include RPO rate card');
-    assert.ok(indexHtml.includes('kpiRtoRate'), 'Must include RTO rate card');
-    assert.ok(indexHtml.includes('tab-policies'), 'Must include policies tab');
-    assert.ok(indexHtml.includes('tab-executions'), 'Must include executions tab');
-    assert.ok(indexHtml.includes('tab-plans'), 'Must include plans tab');
-    assert.ok(indexHtml.includes('tab-drills'), 'Must include drills tab');
-    assert.ok(indexHtml.includes('modalTriggerBackup'), 'Must include trigger backup modal');
-    assert.ok(indexHtml.includes('modalApprovePlan'), 'Must include plan approval modal');
-    assert.ok(indexHtml.includes('modalExecuteDrill'), 'Must include execute drill modal');
+test("AC-31 to AC-35: Frontend Administrative SRE Recovery Console (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

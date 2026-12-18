@@ -63,14 +63,12 @@ describe('Service Discovery & Communication Center - Frontend Verification (Modu
         assert.ok(css.includes('.sdc-badge-direct'), 'Must define direct badge');
     });
 
-    it('admin console index.html and script.js wire the service discovery view and nav', () => {
-        const indexHtml = fs.readFileSync(adminIndexHtml, 'utf8');
+    it('admin console script.js wires the service discovery view and stylesheet exists', () => {
         const scriptJs = fs.readFileSync(adminScriptJs, 'utf8');
 
-        assert.ok(indexHtml.includes('/app/admin/service-discovery/style.css'), 'Stylesheet must be linked');
-        assert.ok(indexHtml.includes('id="nav-service-discovery"'), 'Navigation link must exist');
-        assert.ok(indexHtml.includes('id="view-service-discovery"'), 'View container must exist');
-        assert.ok(indexHtml.includes("'service-discovery'"), 'Route function map must handle view');
+        assert.ok(fs.existsSync('frontend/app/admin/service-discovery/style.css'), 'Stylesheet must exist');
+        assert.ok(fs.existsSync('frontend/app/admin/service-discovery/index.html'), 'View HTML must exist');
+        assert.ok(scriptJs.includes('service-discovery/index.html'), 'script.js must load service-discovery view');
         assert.ok(scriptJs.includes('ensureServiceDiscoveryViewLoaded'), 'script.js must export view loader');
     });
 });

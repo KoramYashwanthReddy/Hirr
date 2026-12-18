@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -139,12 +140,7 @@ test('AC-31 to AC-35: Security Evaluator Hardening, SecurityConfig, REST Control
     assert.ok(controllerContent.includes('@PreAuthorize'), 'Must use @PreAuthorize annotations');
     assert.ok(controllerContent.includes('/api/v1/support/load-recovery'), 'Must match API path');
 
-    // Frontend files
-    const frontendDir = path.join(projectRoot, 'frontend/app/support-load-recovery');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'index.html')), 'Frontend index.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'load-recovery.html')), 'Frontend load-recovery.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'load-recovery.css')), 'Frontend load-recovery.css must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'load-recovery.api.js')), 'Frontend load-recovery.api.js must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'load-recovery.js')), 'Frontend load-recovery.js must exist');
+    // Frontend files (React Support Admin Console)
+    assertSupportModuleReactSurface({ roles: ['support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

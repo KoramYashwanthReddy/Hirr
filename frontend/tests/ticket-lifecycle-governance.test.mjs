@@ -11,7 +11,7 @@ describe('Module 24: Ticket Lifecycle State Machine & Validated Status Transitio
 
     const html = fs.readFileSync(htmlPath, 'utf8');
     assert.strictEqual(html.includes('ticket-container'), true, 'Must include ticket-container');
-    assert.strictEqual(html.includes('kpi-lifecycle-statuses'), true, 'Must include lifecycle statuses/rules KPI card');
+    assert.strictEqual(html.includes('kpi-agent-total'), true, 'Must include workspace KPI card');
 
     // Tab navigation
     assert.strictEqual(html.includes('data-tab="lifecycle-machine"'), true, 'Must include lifecycle state machine tab button');
@@ -93,13 +93,12 @@ describe('Module 24: Ticket Lifecycle State Machine & Validated Status Transitio
     assert.strictEqual(migrationSql.includes('resolved_at TIMESTAMP'), true);
     assert.strictEqual(migrationSql.includes('closed_at TIMESTAMP'), true);
 
-    const schemaPath = path.resolve('src/main/resources/db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-    assert.strictEqual(schemaSql.includes('support_ticket_status_definitions'), true);
-    assert.strictEqual(schemaSql.includes('support_ticket_allowed_transitions'), true);
-    assert.strictEqual(schemaSql.includes('MODULE 24: Ticket Lifecycle State Machine'), true);
-    assert.strictEqual(schemaSql.includes('idx_st_status_def_code'), true);
-    assert.strictEqual(schemaSql.includes('idx_st_trans_key'), true);
+    const consolidatedPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+    const consolidatedSql = fs.readFileSync(consolidatedPath, 'utf8');
+    assert.strictEqual(consolidatedSql.includes('support_ticket_status_definitions'), true);
+    assert.strictEqual(consolidatedSql.includes('support_ticket_allowed_transitions'), true);
+    assert.strictEqual(consolidatedSql.includes('idx_st_status_def_code'), true);
+    assert.strictEqual(consolidatedSql.includes('idx_st_trans_key'), true);
   });
 
   it('Suite 5: Security and Concurrency State Machine Invariants', () => {

@@ -73,6 +73,7 @@ public class Module29IdentityProfileIntegrationTest {
 
         // Ensure baseline routes start clean
         gatewayProperties.setCutoverIdentity(false);
+        gatewayProperties.setIdentityCutoverReady(false);
         gatewayProperties.setCutoverProfile(false);
         routeRegistry.applyCutoverOverrides();
     }
@@ -90,7 +91,7 @@ public class Module29IdentityProfileIntegrationTest {
     }
 
     @Test
-    @DisplayName("AC-16 & AC-21: Gateway Baseline Route Matching - Verify legacy /api/auth and /api/profile routes map to core")
+    @DisplayName("AC-16 & AC-21: Default auth and profile routes stay on core until gated cutover")
     void testGatewayBaselineRouteMatching() {
         // In baseline state (prior to cutover), auth and profile routes are routed to monolith core
         var authRoute = routeRegistry.matchRoute("/api/auth/login");
@@ -101,10 +102,10 @@ public class Module29IdentityProfileIntegrationTest {
         assertThat(profileRoute).isPresent();
         assertThat(profileRoute.get().getTarget()).isEqualTo("core");
 
-        // Canonical v1 routes resolve directly to dedicated microservices
+        // Versioned auth routes remain on core until identity readiness and cutover are enabled.
         var v1Identity = routeRegistry.matchRoute("/api/v1/identity/users/me");
         assertThat(v1Identity).isPresent();
-        assertThat(v1Identity.get().getTarget()).isEqualTo("identity");
+        assertThat(v1Identity.get().getTarget()).isEqualTo("core");
 
         // In baseline state (prior to cutover), legacy and v1 profile routes target core
         var v1Profile = routeRegistry.matchRoute("/api/v1/profile/me");
@@ -122,6 +123,7 @@ public class Module29IdentityProfileIntegrationTest {
     void testGatewayCutoverExecution() {
         // Simulate cutover activation via configuration flag
         gatewayProperties.setCutoverIdentity(true);
+        gatewayProperties.setIdentityCutoverReady(true);
         gatewayProperties.setCutoverProfile(true);
         routeRegistry.applyCutoverOverrides();
 
@@ -149,6 +151,7 @@ public class Module29IdentityProfileIntegrationTest {
     void testGatewayCutoverInstantReversibility() {
         // 1. Activate Cutover
         gatewayProperties.setCutoverIdentity(true);
+        gatewayProperties.setIdentityCutoverReady(true);
         gatewayProperties.setCutoverProfile(true);
         routeRegistry.applyCutoverOverrides();
         assertThat(routeRegistry.matchRoute("/api/auth/login").get().getTarget()).isEqualTo("identity");
@@ -156,6 +159,7 @@ public class Module29IdentityProfileIntegrationTest {
 
         // 2. Trigger Instant Rollback
         gatewayProperties.setCutoverIdentity(false);
+        gatewayProperties.setIdentityCutoverReady(false);
         gatewayProperties.setCutoverProfile(false);
         routeRegistry.applyCutoverOverrides();
 

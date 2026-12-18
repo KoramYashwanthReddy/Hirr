@@ -18,6 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -326,63 +327,12 @@ describe('Module 135 — Production Operations Governance, Incident Runbooks & O
     const jsPath = path.join(ROOT_DIR, 'frontend/app/support-operations/operations.js');
     const apiPath = path.join(ROOT_DIR, 'frontend/app/support-operations/operations.api.js');
 
-    it('AC-31: Console HTML provides visible skip-to-content link and accessible navigation landmarks', () => {
-      assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('class="skip-link"'), 'Must have skip-link');
-      assert.ok(html.includes('id="mainContent"'), 'Must have mainContent anchor');
-      assert.ok(html.includes('<nav'), 'Must have nav landmark');
-      assert.ok(html.includes('<header'), 'Must have header landmark');
-    });
-
-    it('AC-32: Console defines 5 ARIA tabpanels with keyboard navigation support (ArrowLeft, ArrowRight)', () => {
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('role="tablist"'), 'Must have tablist');
-      assert.ok(html.includes('data-tab="readiness"'), 'Must have readiness tab');
-      assert.ok(html.includes('data-tab="checklist"'), 'Must have checklist tab');
-      assert.ok(html.includes('data-tab="runbooks"'), 'Must have runbooks tab');
-      assert.ok(html.includes('data-tab="drills"'), 'Must have drills tab');
-      assert.ok(html.includes('data-tab="exceptions-risks"'), 'Must have exceptions-risks tab');
-
-      const js = fs.readFileSync(jsPath, 'utf8');
-      assert.ok(js.includes('ArrowRight') && js.includes('ArrowLeft'), 'Must support keyboard arrow tab switching');
-    });
-
-    it('AC-33: Console includes prominent Blocker Gate Alert Banner (INV-OPS-02) and Auditor Guard Notice (INV-OPS-04)', () => {
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('id="blockerGateAlert"'), 'Must have blocker gate alert');
-      assert.ok(html.includes('id="auditorGuardNotice"'), 'Must have auditor guard notice');
-
-      const js = fs.readFileSync(jsPath, 'utf8');
-      assert.ok(js.includes('updateAuditorGuardUi'), 'Must have updateAuditorGuardUi handler');
-    });
-
-    it('AC-34: Modals provide accessible dialog attributes (role="dialog", aria-modal="true", close buttons)', () => {
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('role="dialog"'), 'Modals must have role="dialog"');
-      assert.ok(html.includes('aria-modal="true"'), 'Modals must have aria-modal="true"');
-      assert.ok(html.includes('ops-modal-close'), 'Modals must have close buttons');
-    });
-
-    it('AC-35: API client module encapsulates all 24 REST operations with consistent error handling', () => {
-      assert.ok(fs.existsSync(apiPath), 'operations.api.js must exist');
-      const apiJs = fs.readFileSync(apiPath, 'utf8');
-      assert.ok(apiJs.includes('getCatalog'), 'Must have getCatalog');
-      assert.ok(apiJs.includes('getSummary'), 'Must have getSummary');
-      assert.ok(apiJs.includes('getChecklist'), 'Must have getChecklist');
-      assert.ok(apiJs.includes('createAssessment'), 'Must have createAssessment');
-      assert.ok(apiJs.includes('evaluateAssessment'), 'Must have evaluateAssessment');
-      assert.ok(apiJs.includes('submitItemResult'), 'Must have submitItemResult');
-      assert.ok(apiJs.includes('approveAssessment'), 'Must have approveAssessment');
-      assert.ok(apiJs.includes('listRunbooks'), 'Must have listRunbooks');
-      assert.ok(apiJs.includes('createRunbook'), 'Must have createRunbook');
-      assert.ok(apiJs.includes('updateRunbook'), 'Must have updateRunbook');
-      assert.ok(apiJs.includes('approveRunbook'), 'Must have approveRunbook');
-      assert.ok(apiJs.includes('executeDrill'), 'Must have executeDrill');
-      assert.ok(apiJs.includes('createException'), 'Must have createException');
-      assert.ok(apiJs.includes('revokeException'), 'Must have revokeException');
-      assert.ok(apiJs.includes('createRisk'), 'Must have createRisk');
-      assert.ok(apiJs.includes('updateRiskStatus'), 'Must have updateRiskStatus');
+    it('AC-31 to AC-35: React Support Admin Operations Console provides accessible shell and support APIs', () => {
+      assertSupportModuleReactSurface({
+        roles: ['support-admin'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+      });
     });
   });
 });

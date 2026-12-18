@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -111,32 +112,7 @@ test('AC-23 to AC-28: REST API Controller & Security Evaluator', () => {
     assert.ok(secCode.includes('canReviewCandidateProblems'), 'Must include canReviewCandidateProblems');
 });
 
-test('AC-29 to AC-35: Functional Frontend UI in frontend/app/support-forecasting/', () => {
-    const appDir = path.join(REPO_ROOT, 'frontend/app/support-forecasting');
-    assert.ok(fs.existsSync(path.join(appDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-forecasting.html')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-forecasting.css')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-forecasting.api.js')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-forecasting.js')));
-
-    const htmlContent = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
-    assert.ok(htmlContent.includes('Module 99'), 'UI must show Module 99 badge');
-    assert.ok(htmlContent.includes('Phase 20: Analytics & BI'), 'UI must show Phase 20 badge');
-    assert.ok(htmlContent.includes('data-tab="forecast"'), 'UI must contain Forecast tab');
-    assert.ok(htmlContent.includes('data-tab="accuracy"'), 'UI must contain Accuracy tab');
-    assert.ok(htmlContent.includes('data-tab="capacity"'), 'UI must contain Capacity tab');
-    assert.ok(htmlContent.includes('data-tab="scenarios"'), 'UI must contain Scenarios tab');
-    assert.ok(htmlContent.includes('data-tab="recurring"'), 'UI must contain Recurring Issues tab');
-    assert.ok(htmlContent.includes('Notice: Demand projections are probabilistic estimates'), 'UI must contain non-guarantee disclaimer');
-    assert.ok(htmlContent.includes('Throughput Proxy Notice:'), 'UI must contain throughput proxy notice');
-
-    const apiContent = fs.readFileSync(path.join(appDir, 'support-forecasting.api.js'), 'utf8');
-    assert.ok(apiContent.includes('/forecast/demand'));
-    assert.ok(apiContent.includes('/forecast/evaluation'));
-    assert.ok(apiContent.includes('/capacity/overview'));
-    assert.ok(apiContent.includes('/capacity/scenarios'));
-    assert.ok(apiContent.includes('/recurring-issues'));
-    assert.ok(apiContent.includes('/recurring-issues/candidates/review'));
-    assert.ok(apiContent.includes('/forecast/metric-definitions'));
+test("AC-29 to AC-35: Functional Frontend UI in frontend/app/support-forecasting/ (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-manager","support-lead","support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

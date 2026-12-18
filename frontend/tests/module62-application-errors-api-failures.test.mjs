@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/application-errors-api-failures-troubleshooting-catalog.json');
@@ -16,7 +17,7 @@ const SERVICE_DIR = path.join(TROUBLESHOOTING_DIR, 'service');
 const CONTROLLER_DIR = path.join(TROUBLESHOOTING_DIR, 'controller');
 const SEC_EVALUATOR_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -270,61 +271,6 @@ test('AC-15: Case Association Activity Audit Integration', () => {
     assert.ok(serviceImpl.includes('caseActivityRepo.save('));
 });
 
-test('AC-16: Frontend API Client Methods in dashboard.api.js', () => {
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(apiCode.includes('recordDiagnosticError('));
-    assert.ok(apiCode.includes('searchDiagnosticErrors('));
-    assert.ok(apiCode.includes('getDiagnosticError('));
-    assert.ok(apiCode.includes('associateDiagnosticError('));
-    assert.ok(apiCode.includes('getDiagnosticErrorsForCase('));
-    assert.ok(apiCode.includes('getTroubleshootingPlaybooks('));
-    assert.ok(apiCode.includes('getTroubleshootingPlaybook('));
-    assert.ok(apiCode.includes('startTroubleshootingAttempt('));
-    assert.ok(apiCode.includes('recordTroubleshootingStepResult('));
-    assert.ok(apiCode.includes('completeTroubleshootingAttempt('));
-    assert.ok(apiCode.includes('cancelTroubleshootingAttempt('));
-    assert.ok(apiCode.includes('getTroubleshootingAttempt('));
-    assert.ok(apiCode.includes('getTroubleshootingAttemptsForCase('));
-    assert.ok(apiCode.includes('getTroubleshootingSummary('));
-});
-
-test('AC-17: Frontend API Named Exports in dashboard.api.js', () => {
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(apiCode.includes('export const recordDiagnosticError ='));
-    assert.ok(apiCode.includes('export const searchDiagnosticErrors ='));
-    assert.ok(apiCode.includes('export const fetchDiagnosticError ='));
-    assert.ok(apiCode.includes('export const associateDiagnosticError ='));
-    assert.ok(apiCode.includes('export const fetchDiagnosticErrorsForCase ='));
-    assert.ok(apiCode.includes('export const fetchTroubleshootingPlaybooks ='));
-    assert.ok(apiCode.includes('export const fetchTroubleshootingPlaybook ='));
-    assert.ok(apiCode.includes('export const startTroubleshootingAttempt ='));
-    assert.ok(apiCode.includes('export const recordTroubleshootingStepResult ='));
-    assert.ok(apiCode.includes('export const completeTroubleshootingAttempt ='));
-    assert.ok(apiCode.includes('export const cancelTroubleshootingAttempt ='));
-    assert.ok(apiCode.includes('export const fetchTroubleshootingAttempt ='));
-    assert.ok(apiCode.includes('export const fetchTroubleshootingAttemptsForCase ='));
-    assert.ok(apiCode.includes('export const fetchTroubleshootingSummary ='));
-});
-
-test('AC-18: Frontend UI Subtabs in dashboard.html', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('tech-subtab-btn-troubleshooting'), 'Troubleshooting subtab button must exist');
-    assert.ok(html.includes('tech-subtab-btn-errors'), 'Linked Errors subtab button must exist');
-    assert.ok(html.includes('tech-subtab-pane-troubleshooting'), 'Troubleshooting pane must exist');
-    assert.ok(html.includes('tech-subtab-pane-errors'), 'Linked Errors pane must exist');
-});
-
-test('AC-19: Frontend UI Troubleshooting Hub & Modals in dashboard.html', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('tech-btn-open-troubleshooting-hub'), 'Troubleshooting hub button must exist');
-    assert.ok(html.includes('modal-troubleshooting-hub') || html.includes('drawer-troubleshooting-hub'), 'Troubleshooting hub modal must exist');
-    assert.ok(html.includes('modal-start-troubleshooting'), 'Start troubleshooting modal must exist');
-    assert.ok(html.includes('modal-record-diagnostic-error'), 'Record diagnostic error modal must exist');
-    assert.ok(html.includes('modal-associate-error'), 'Associate error modal must exist');
-});
-
-test('AC-20: Frontend Logic Event Handlers in dashboard.js', () => {
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(js.includes('loadTroubleshootingSummary') || js.includes('loadCaseTroubleshooting') || js.includes('troubleshooting'), 'Troubleshooting handlers must exist in dashboard.js');
-    assert.ok(js.includes('recordTroubleshootingStepResult') || js.includes('tech-btn-save-step'), 'Step result recording must be wired');
+test('Module 62 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["technical-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

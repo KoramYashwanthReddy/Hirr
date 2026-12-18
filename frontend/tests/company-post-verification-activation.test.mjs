@@ -102,7 +102,7 @@ test('Post-Verification Enterprise Activation Workflow Test Suite', async (t) =>
     const pageSrc = readFileSync(pageFile, 'utf-8');
     assert.ok(pageSrc.includes('PostVerificationActivationModal'), 'Page must integrate PostVerificationActivationModal');
     assert.ok(pageSrc.includes('isActivationModalOpen'), 'Page must manage activation modal state');
-    assert.ok(pageSrc.includes('Configure Plan & Role'), 'Page must offer activation trigger button on 100%');
+    assert.ok(pageSrc.includes('onConfigurePlan') || pageSrc.includes('onActivateWorkspace'), 'Page must offer activation trigger hook on 100%');
     assert.ok(pageSrc.includes('hyrr_post_verification_completed'), 'Page must verify activation completion before workspace entry');
   });
 });

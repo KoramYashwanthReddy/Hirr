@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -192,34 +193,6 @@ test('AC-26 to AC-30: REST Controller & Endpoint Specifications', () => {
     assert.ok(cContent.includes('@GetMapping("/catalog")'));
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real API Client', () => {
-    const feDir = path.join(REPO_ROOT, 'frontend/app/support-privacy');
-    assert.ok(fs.existsSync(path.join(feDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-privacy.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-privacy.css')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-privacy.api.js')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-privacy.js')));
-
-    const apiContent = fs.readFileSync(path.join(feDir, 'support-privacy.api.js'), 'utf8');
-    assert.ok(apiContent.includes('/api/v1/support/privacy'));
-    assert.ok(apiContent.includes('createPrivacyRequest'));
-    assert.ok(apiContent.includes('verifyIdentity'));
-    assert.ok(apiContent.includes('reviewPrivacyRequest'));
-    assert.ok(apiContent.includes('processPrivacyRequest'));
-    assert.ok(apiContent.includes('evaluateRetentionPolicy'));
-    assert.ok(apiContent.includes('executeRetentionPolicy'));
-    assert.ok(apiContent.includes('createLegalHold'));
-    assert.ok(apiContent.includes('releaseLegalHold'));
-
-    const htmlContent = fs.readFileSync(path.join(feDir, 'support-privacy.html'), 'utf8');
-    assert.ok(htmlContent.includes('Module 102'));
-    assert.ok(htmlContent.includes('tab-requests'));
-    assert.ok(htmlContent.includes('tab-retention'));
-    assert.ok(htmlContent.includes('tab-holds'));
-    assert.ok(htmlContent.includes('tab-discovery'));
-    assert.ok(htmlContent.includes('tab-audit'));
-    assert.ok(htmlContent.includes('modalNewRequest'));
-    assert.ok(htmlContent.includes('modalReviewRequest'));
-    assert.ok(htmlContent.includes('modalNewHold'));
-    assert.ok(htmlContent.includes('modalReleaseHold'));
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real API Client (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

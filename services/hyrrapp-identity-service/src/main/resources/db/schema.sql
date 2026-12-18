@@ -9,13 +9,17 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     credential_version BIGINT NOT NULL DEFAULT 0,
+    failed_auth_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMP WITHOUT TIME ZONE,
+    last_authenticated_at TIMESTAMP WITHOUT TIME ZONE,
     role VARCHAR(20) NOT NULL DEFAULT 'USER',
     active BOOLEAN NOT NULL DEFAULT TRUE,
     status VARCHAR(30) DEFAULT 'ACTIVE',
     two_factor_enabled BOOLEAN DEFAULT FALSE,
     account_expiry_date DATE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    CONSTRAINT chk_users_failed_auth_count_nonnegative CHECK (failed_auth_count >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS auth_refresh_tokens (

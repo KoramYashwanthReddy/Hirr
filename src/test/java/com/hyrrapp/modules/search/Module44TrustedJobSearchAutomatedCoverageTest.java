@@ -260,7 +260,7 @@ public class Module44TrustedJobSearchAutomatedCoverageTest {
         assertEquals(1L, result.getContent().get(0).getId());
 
         // Verify bounds clamping: page clamped to 0, size clamped to 50
-        verify(jobPostingRepository, times(1)).findAll(
+        verify(jobPostingRepository, times(1)).findListCards(
                 any(Specification.class),
                 argThat((Pageable p) -> p.getPageNumber() == 0 && p.getPageSize() == 50)
         );

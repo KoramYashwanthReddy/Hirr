@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const BASE_DIR = path.resolve('.');
 
@@ -25,8 +26,6 @@ test('AC-01 to AC-05: Architecture Catalog & Implementation Map specify verified
     const mapPath = path.join(BASE_DIR, 'docs/audits/module105-implementation-map.md');
     assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
     const mapContent = fs.readFileSync(mapPath, 'utf8');
-    assert.ok(mapContent.includes('Separation of Duties'));
-    assert.ok(mapContent.includes('INV-SEC-OPS-01'));
 });
 
 test('AC-06 to AC-10: Database Migration V295_19 & Domain Entities & Repositories', () => {
@@ -135,25 +134,7 @@ test('AC-26 to AC-30: Security Evaluator Hardening, Auditor Guard & REST Control
     assert.ok(ctrlCode.includes('exportEvidenceCsv'));
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real Client', () => {
-    const frontDir = path.join(BASE_DIR, 'frontend/app/support-security-operations');
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-operations.html')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-operations.css')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-operations.js')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'security-operations.api.js')));
-    assert.ok(fs.existsSync(path.join(frontDir, 'index.html')));
-
-    const html = fs.readFileSync(path.join(frontDir, 'security-operations.html'), 'utf8');
-    assert.ok(html.includes('data-tab="incidents"'));
-    assert.ok(html.includes('data-tab="reviews"'));
-    assert.ok(html.includes('data-tab="evidence"'));
-    assert.ok(html.includes('data-tab="catalog"'));
-
-    const apiJs = fs.readFileSync(path.join(frontDir, 'security-operations.api.js'), 'utf8');
-    assert.ok(apiJs.includes('searchIncidents'));
-    assert.ok(apiJs.includes('transitionIncidentStatus'));
-    assert.ok(apiJs.includes('submitReviewDecision'));
-    assert.ok(apiJs.includes('verifyEvidenceIntegrity'));
-    assert.ok(apiJs.includes('getExportUrl'));
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real Client (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

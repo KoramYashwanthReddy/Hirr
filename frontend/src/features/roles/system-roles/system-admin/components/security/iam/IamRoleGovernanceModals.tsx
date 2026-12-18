@@ -4,55 +4,19 @@ import type { SystemRoleSummary } from '../../../types/iam-admin.types';
 
 export type ModalMode = 'create' | 'clone' | 'metadata' | 'lifecycle' | null;
 
+type CreateRolePayload = { namespace: string; roleCode: string; classification: string; owner: string; provenance: string; description: string; protectedRole: boolean; justification: string; correlationId: string };
+type MetadataPayload = { expectedRoleVersion: number; description: string; provenance: string; justification: string; correlationId: string };
+type LifecyclePayload = { expectedRoleVersion: number; targetLifecycle: string; justification: string; correlationId: string };
+
 interface Props {
   mode: ModalMode;
   targetRole: SystemRoleSummary | null;
   submitting: boolean;
   onClose: () => void;
-  onSubmitCreate: (payload: {
-    namespace: string;
-    roleCode: string;
-    classification: string;
-    owner: string;
-    provenance: string;
-    description: string;
-    protectedRole: boolean;
-    justification: string;
-    correlationId: string;
-  }) => void;
-  onSubmitClone: (
-    roleId: number,
-    payload: {
-      namespace: string;
-      roleCode: string;
-      classification: string;
-      owner: string;
-      provenance: string;
-      description: string;
-      protectedRole: boolean;
-      justification: string;
-      correlationId: string;
-    },
-  ) => void;
-  onSubmitMetadata: (
-    roleId: number,
-    payload: {
-      expectedRoleVersion: number;
-      description: string;
-      provenance: string;
-      justification: string;
-      correlationId: string;
-    },
-  ) => void;
-  onSubmitLifecycle: (
-    roleId: number,
-    payload: {
-      expectedRoleVersion: number;
-      targetLifecycle: string;
-      justification: string;
-      correlationId: string;
-    },
-  ) => void;
+  onSubmitCreate: (payload: CreateRolePayload) => void;
+  onSubmitClone: (roleId: number, payload: CreateRolePayload) => void;
+  onSubmitMetadata: (roleId: number, payload: MetadataPayload) => void;
+  onSubmitLifecycle: (roleId: number, payload: LifecyclePayload) => void;
 }
 
 export const IamRoleGovernanceModals: React.FC<Props> = ({

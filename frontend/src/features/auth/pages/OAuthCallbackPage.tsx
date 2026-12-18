@@ -16,6 +16,7 @@ export const OAuthCallbackPage: React.FC = () => {
       const code = params.get('code');
       const state = params.get('state');
       const provider = (params.get('provider') || 'google').toLowerCase();
+      const handoff = params.get('oauth_handoff') === '1';
       // OAuth codes are short-lived credentials. Remove them from the address
       // bar before making requests or rendering UI so they are not retained in history.
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -28,16 +29,49 @@ export const OAuthCallbackPage: React.FC = () => {
       };
       setProviderName(names[provider] || 'Enterprise SSO');
 
-      if (!code) {
+      if (!code && !handoff) {
         setErrorMsg('Authorization code not provided. Please attempt sign in again.');
         return;
       }
 
       try {
+        if (handoff) {
+          const exchanged = await authApi.consumeOAuthHandoff(provider);
+          if (!exchanged.success || !exchanged.data) {
+            setErrorMsg(exchanged.message || 'OAuth handoff expired. Please try again.');
+            return;
+          }
+          if (exchanged.data.intent === 'LINK') {
+            sessionStorage.removeItem('hyrr_oauth_link_mode');
+            const currentUser = authApi.getStoredUser();
+            window.location.replace(ROLE_REDIRECT_MAP[currentUser?.role || 'USER'] || '/app/user/');
+            return;
+          }
+          sessionStorage.removeItem('hyrr_oauth_link_mode');
+          const res = { success: true, data: exchanged.data.authentication };
+          if (!res.data) {
+            setErrorMsg('Authentication response was incomplete. Please sign in again.');
+            return;
+          }
+          if (res.data.requiresTwoFactor && res.data.tempToken) {
+            sessionStorage.setItem('hyrr_2fa_temp_token', res.data.tempToken);
+            if (res.data.twoFactorEmail) sessionStorage.setItem('hyrr_2fa_email', res.data.twoFactorEmail);
+            if (res.data.twoFactorMethod) sessionStorage.setItem('hyrr_2fa_method', res.data.twoFactorMethod);
+            window.location.replace('/2fa');
+            return;
+          }
+          const user = res.data.user;
+          const userIdKey = user?.id ? `hyrr_welcome_completed_${user.id}` : null;
+          const emailKey = user?.email ? `hyrr_welcome_completed_email_${user.email}` : null;
+          const welcomeDone = (userIdKey && localStorage.getItem(userIdKey) === 'true') ||
+            (emailKey && localStorage.getItem(emailKey) === 'true');
+          window.location.replace(welcomeDone ? (ROLE_REDIRECT_MAP[user?.role || 'USER'] || '/app/user/') : '/welcome');
+          return;
+        }
+
         const isLinkMode = sessionStorage.getItem('hyrr_oauth_link_mode') === 'true';
         sessionStorage.removeItem('hyrr_oauth_link_mode');
-
-        if (isLinkMode) {
+        if (isLinkMode && code) {
           const linkRes = await authApi.linkOAuthProvider(provider, code, state);
           if (!linkRes.success) {
             setErrorMsg(linkRes.message || 'Failed to link OAuth provider. Please try again.');
@@ -48,7 +82,7 @@ export const OAuthCallbackPage: React.FC = () => {
           return;
         }
 
-        const res = await authApi.handleOAuthCallback(provider, code, state);
+        const res = await authApi.handleOAuthCallback(provider, code!, state);
         if (!res.success) {
           setErrorMsg(res.message || 'OAuth authentication failed. Please sign in again.');
           return;
@@ -59,6 +93,7 @@ export const OAuthCallbackPage: React.FC = () => {
           if (res.data.twoFactorEmail) {
             sessionStorage.setItem('hyrr_2fa_email', res.data.twoFactorEmail);
           }
+          if (res.data.twoFactorMethod) sessionStorage.setItem('hyrr_2fa_method', res.data.twoFactorMethod);
           window.location.replace('/2fa');
           return;
         }

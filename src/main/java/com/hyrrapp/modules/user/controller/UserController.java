@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UserController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final UserService userService;
 
     @GetMapping("/me")
@@ -42,7 +45,22 @@ public class UserController {
     public ResponseEntity<ApiResponse<Void>> changePassword(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @Valid @RequestBody ChangePasswordRequest request) {
+        screenNewPassword(request.getNewPassword());
         userService.changePassword(userPrincipal.getUsername(), request);
         return ResponseEntity.ok(ApiResponse.success("Password changed successfully", null));
+    }
+
+    private void screenNewPassword(String password) {
+        if (compromisedPasswordChecker == null) return;
+        try {
+            if (compromisedPasswordChecker.isCompromised(password)) {
+                throw new com.hyrrapp.common.exception.BadRequestException(
+                        "Choose a password that has not appeared in known breach data.");
+            }
+        } catch (IllegalStateException unavailable) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Password screening is temporarily unavailable.");
+        }
     }
 }

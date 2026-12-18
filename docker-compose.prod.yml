@@ -1,0 +1,314 @@
+# ==============================================================================
+# HirrApp Production Infrastructure Compose Stack (Separate from Local Dev)
+# Enforces certificate-verified TLS for PostgreSQL, Redis, Kafka, and OpenSearch,
+# SASL_SSL authenticated Kafka transport, OpenSearch Security Plugin, and
+# dedicated least-privilege PostgreSQL runtime + Flyway migration roles.
+# ==============================================================================
+
+networks:
+  hyrrapp-prod-net:
+    driver: bridge
+
+volumes:
+  hyrrapp_prod_pgdata:
+    name: hyrrapp_prod_pgdata
+  hyrrapp_prod_redisdata:
+    name: hyrrapp_prod_redisdata
+  hyrrapp_prod_osdata:
+    name: hyrrapp_prod_osdata
+  hyrrapp_prod_kafkadata:
+    name: hyrrapp_prod_kafkadata
+
+services:
+  postgres-prod:
+    image: postgres:16-alpine
+    container_name: hyrrapp-prod-postgres
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-hyrrapp}
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:?POSTGRES_BOOTSTRAP_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:?POSTGRES_BOOTSTRAP_PASSWORD must be set}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      FLYWAY_DB_PASSWORD: ${FLYWAY_DB_PASSWORD:?FLYWAY_DB_PASSWORD must be set}
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:-${DB_PASSWORD:?DB_PASSWORD must be set}}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /var/lib/postgresql/certs
+        cp /etc/hyrrapp/certs/postgres.crt /etc/hyrrapp/certs/postgres.key /etc/hyrrapp/certs/ca.crt /var/lib/postgresql/certs/
+        chown -R postgres:postgres /var/lib/postgresql/certs
+        chmod 600 /var/lib/postgresql/certs/postgres.key
+        chmod 644 /var/lib/postgresql/certs/postgres.crt /var/lib/postgresql/certs/ca.crt
+        exec docker-entrypoint.sh postgres \
+          -c ssl=on \
+          -c ssl_cert_file=/var/lib/postgresql/certs/postgres.crt \
+          -c ssl_key_file=/var/lib/postgresql/certs/postgres.key \
+          -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt \
+          -c ssl_min_protocol_version=TLSv1.2
+    volumes:
+      - hyrrapp_prod_pgdata:/var/lib/postgresql/data
+      - ./deploy/prod/certs:/etc/hyrrapp/certs:ro
+      - ./deploy/prod/postgres/01-least-privilege-roles.sql:/docker-entrypoint-initdb.d/01-least-privilege-roles.sql:ro
+      - ./deploy/prod/postgres/02-init-prod-dbs.sh:/docker-entrypoint-initdb.d/02-init-prod-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGSSLMODE=verify-full PGSSLROOTCERT=/var/lib/postgresql/certs/ca.crt pg_isready -h localhost -U ${POSTGRES_BOOTSTRAP_USER} -d ${DB_NAME:-hyrrapp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  redis-prod:
+    image: redis:7-alpine
+    container_name: hyrrapp-prod-redis
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:16379:6379"
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command:
+      - redis-server
+      - --port
+      - "0"
+      - --tls-port
+      - "6379"
+      - --tls-cert-file
+      - /etc/hyrrapp/certs/redis.crt
+      - --tls-key-file
+      - /etc/hyrrapp/certs/redis.key
+      - --tls-ca-cert-file
+      - /etc/hyrrapp/certs/ca.crt
+      - --tls-auth-clients
+      - "no"
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - hyrrapp_prod_redisdata:/data
+      - ./deploy/prod/certs:/etc/hyrrapp/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /etc/hyrrapp/certs/ca.crt -h localhost -p 6379 ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  kafka-prod:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: hyrrapp-prod-kafka
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:19093:9093"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-prod:29093"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:SSL,SASL_SSL:SASL_SSL"
+      KAFKA_LISTENERS: "SASL_SSL://0.0.0.0:9093,CONTROLLER://0.0.0.0:29093"
+      KAFKA_ADVERTISED_LISTENERS: "SASL_SSL://kafka-prod:9093"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "SASL_SSL"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_SASL_ENABLED_MECHANISMS: "SCRAM-SHA-512"
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: "SCRAM-SHA-512"
+      KAFKA_LISTENER_NAME_SASL_SSL_SCRAM_SHA_512_SASL_JAAS_CONFIG: ${KAFKA_BROKER_SASL_JAAS_CONFIG:?KAFKA_BROKER_SASL_JAAS_CONFIG must be set}
+      KAFKA_SSL_KEYSTORE_FILENAME: kafka-keystore.p12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: kafka_creds
+      KAFKA_SSL_KEY_CREDENTIALS: kafka_creds
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-keystore.p12
+      KAFKA_SSL_KEYSTORE_PASSWORD: ${KAFKA_KEYSTORE_PASSWORD:?KAFKA_KEYSTORE_PASSWORD must be set}
+      KAFKA_SSL_KEY_PASSWORD: ${KAFKA_KEYSTORE_PASSWORD:?KAFKA_KEYSTORE_PASSWORD must be set}
+      KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+      KAFKA_SSL_TRUSTSTORE_FILENAME: kafka-truststore.p12
+      KAFKA_SSL_TRUSTSTORE_CREDENTIALS: kafka_truststore_creds
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka-truststore.p12
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:?KAFKA_SSL_TRUSTSTORE_PASSWORD must be set}
+      KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
+      KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: https
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/kafka_server_jaas.conf"
+      KAFKA_SCRAM_USER: ${KAFKA_SCRAM_USER:-hyrrapp_kafka}
+      KAFKA_SCRAM_PASSWORD: ${KAFKA_SCRAM_PASSWORD:?KAFKA_SCRAM_PASSWORD must be set}
+    command:
+      - /bin/bash
+      - -c
+      - |
+        if [ ! -f /var/lib/kafka/data/meta.properties ]; then
+          printf "process.roles=broker,controller\nnode.id=1\ncontroller.quorum.voters=1@kafka-prod:29093\ncontroller.listener.names=CONTROLLER\ninter.broker.listener.name=SASL_SSL\nlisteners=SASL_SSL://0.0.0.0:9093,CONTROLLER://0.0.0.0:29093\nadvertised.listeners=SASL_SSL://kafka-prod:9093\nlistener.security.protocol.map=CONTROLLER:SSL,SASL_SSL:SASL_SSL\nlog.dirs=/var/lib/kafka/data\n" > /tmp/kraft-format.properties
+          kafka-storage format --ignore-formatted -t "$$CLUSTER_ID" -c /tmp/kraft-format.properties \
+            --add-scram "SCRAM-SHA-512=[name=$${KAFKA_SCRAM_USER},password=$${KAFKA_SCRAM_PASSWORD}]"
+        fi
+        exec /etc/confluent/docker/run
+    volumes:
+      - hyrrapp_prod_kafkadata:/var/lib/kafka/data
+      - ./deploy/prod/certs:/etc/hyrrapp/certs:ro
+      - ./deploy/prod/certs:/etc/kafka/secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9093 --command-config /etc/hyrrapp/certs/kafka-client.properties --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+
+  opensearch-prod:
+    image: opensearchproject/opensearch:2.13.0
+    container_name: hyrrapp-prod-opensearch
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:19200:9200"
+    environment:
+      DISABLE_SECURITY_PLUGIN: "false"
+      DISABLE_INSTALL_DEMO_CONFIG: "false"
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?OPENSEARCH_INITIAL_ADMIN_PASSWORD must be set}
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      bootstrap.memory_lock: "true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - hyrrapp_prod_osdata:/usr/share/opensearch/data
+      - ./deploy/prod/opensearch/opensearch.yml:/usr/share/opensearch/config/opensearch.yml:ro
+      - ./deploy/prod/certs:/usr/share/opensearch/config/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s --cacert /usr/share/opensearch/config/certs/ca.crt -u admin:${OPENSEARCH_INITIAL_ADMIN_PASSWORD} https://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 40s
+    restart: unless-stopped
+
+  hyrrapp-core-backend-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hyrrapp-prod-core-backend
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:18081:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-prod:5432/${DB_NAME:-hyrrapp}?sslmode=verify-full&sslrootcert=/etc/hyrrapp/certs/ca.crt
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-hyrrapp_app}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      SPRING_FLYWAY_USER: ${FLYWAY_DB_USERNAME:-hyrrapp_migrator}
+      SPRING_FLYWAY_PASSWORD: ${FLYWAY_DB_PASSWORD:?FLYWAY_DB_PASSWORD must be set}
+      REDIS_ENABLED: "true"
+      SPRING_DATA_REDIS_HOST: redis-prod
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_SSL: "true"
+      SPRING_DATA_REDIS_SSL_ENABLED: "true"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      REDIS_SSL_CA_CERT_PATH: /etc/hyrrapp/certs/ca.crt
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-prod:9093
+      KAFKA_SECURITY_PROTOCOL: SASL_SSL
+      KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+      KAFKA_SASL_JAAS_CONFIG: ${KAFKA_SASL_JAAS_CONFIG:-}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/hyrrapp/certs/kafka-truststore.p12
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_SERVICE_SECRET: ${JWT_SERVICE_SECRET:?JWT_SERVICE_SECRET must be set}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
+      HYRRAPP_BILLING_ENCRYPTION_MASTER_KEY: ${HYRRAPP_BILLING_ENCRYPTION_MASTER_KEY:?HYRRAPP_BILLING_ENCRYPTION_MASTER_KEY must be set}
+      SUPPORT_OMNICHANNEL_WEBHOOK_SIGNING_KEY: ${SUPPORT_OMNICHANNEL_WEBHOOK_SIGNING_KEY:?SUPPORT_OMNICHANNEL_WEBHOOK_SIGNING_KEY must be set}
+      SUPPORT_TNS_KEY_ALIAS: ${SUPPORT_TNS_KEY_ALIAS:-hyrrapp-support-tns-v1}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?RAZORPAY_KEY_ID must be set}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET must be set}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?RAZORPAY_WEBHOOK_SECRET must be set}
+      HYRRAPP_AUTH_PASSWORD_RESET_URL: ${HYRRAPP_AUTH_PASSWORD_RESET_URL:-https://app.hyrrapp.com/auth/reset-password/}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://hyrrapp.com,https://app.hyrrapp.com}
+    volumes:
+      - ./deploy/prod/certs:/etc/hyrrapp/certs:ro
+    depends_on:
+      postgres-prod:
+        condition: service_healthy
+      redis-prod:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  hyrrapp-search-service-prod:
+    build:
+      context: ./services/hyrrapp-search-service
+      dockerfile: Dockerfile
+    container_name: hyrrapp-prod-search-service
+    networks:
+      - hyrrapp-prod-net
+    ports:
+      - "127.0.0.1:18088:8088"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SEARCH_SERVICE_PORT: 8088
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-prod:5432/${SEARCH_DB_NAME:-hyrrapp_search}?sslmode=verify-full&sslrootcert=/etc/hyrrapp/certs/ca.crt
+      SPRING_DATASOURCE_USERNAME: ${SEARCH_DB_USERNAME:-hyrrapp_search_user}
+      SPRING_DATASOURCE_PASSWORD: ${SEARCH_DB_PASSWORD:?SEARCH_DB_PASSWORD must be set}
+      SPRING_FLYWAY_USER: ${FLYWAY_DB_USERNAME:-hyrrapp_migrator}
+      SPRING_FLYWAY_PASSWORD: ${FLYWAY_DB_PASSWORD:?FLYWAY_DB_PASSWORD must be set}
+      SPRING_DATA_REDIS_HOST: redis-prod
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_SSL: "true"
+      SPRING_DATA_REDIS_SSL_ENABLED: "true"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      REDIS_SSL_CA_CERT_PATH: /etc/hyrrapp/certs/ca.crt
+      OPENSEARCH_ENABLED: "true"
+      OPENSEARCH_HOSTS: https://opensearch-prod:9200
+      OPENSEARCH_TLS_ENABLED: "true"
+      OPENSEARCH_HOSTNAME_VERIFICATION: "true"
+      OPENSEARCH_USERNAME: ${OPENSEARCH_USERNAME:?OPENSEARCH_USERNAME must be set}
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD:?OPENSEARCH_PASSWORD must be set}
+      OPENSEARCH_SSL_CA_CERT_PATH: /etc/hyrrapp/certs/ca.crt
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-prod:9093
+      KAFKA_SECURITY_PROTOCOL: SASL_SSL
+      KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+      KAFKA_SASL_JAAS_CONFIG: ${KAFKA_SASL_JAAS_CONFIG:?KAFKA_SASL_JAAS_CONFIG must be set}
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/hyrrapp/certs/kafka-truststore.p12
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:?KAFKA_SSL_TRUSTSTORE_PASSWORD must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:?HYRRAPP_INTERNAL_SERVICE_KEY must be set}
+    volumes:
+      - ./deploy/prod/certs:/etc/hyrrapp/certs:ro
+    depends_on:
+      postgres-prod:
+        condition: service_healthy
+      redis-prod:
+        condition: service_healthy
+      opensearch-prod:
+        condition: service_healthy
+      kafka-prod:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8088/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped

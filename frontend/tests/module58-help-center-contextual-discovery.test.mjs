@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/help-center-contextual-discovery-catalog.json');
@@ -23,7 +24,7 @@ const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules
 const DISCOVERY_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/controller/HelpCenterDiscoveryController.java');
 const ADMIN_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/controller/ContextMappingAdminController.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -218,53 +219,6 @@ test('AC-17: Help Center & Discovery REST Controllers', () => {
     assert.ok(adminCode.includes('@DeleteMapping("/{mappingId}")'));
 });
 
-test('AC-18: Frontend UI Controls & Contextual Help Drawer', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="kb-subtab-context-mappings"'));
-    assert.ok(html.includes('id="btn-open-context-help"'));
-    assert.ok(html.includes('id="kb-view-context-mappings"'));
-    assert.ok(html.includes('id="kb-context-mappings-container"'));
-    assert.ok(html.includes('id="form-kb-context-mapping"'));
-    assert.ok(html.includes('id="btn-kb-save-mapping"'));
-    assert.ok(html.includes('id="btn-kb-delete-mapping"'));
-    assert.ok(html.includes('id="drawer-contextual-help"'));
-    assert.ok(html.includes('id="select-context-help-target"'));
-    assert.ok(html.includes('id="input-context-help-topic"'));
-    assert.ok(html.includes('id="btn-trigger-context-discovery"'));
-    assert.ok(html.includes('id="context-help-results-container"'));
-});
-
-test('AC-19: Frontend API Client Layer Verification', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const js = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(js.includes('getHelpCenterLanding'));
-    assert.ok(js.includes('getContextualArticles'));
-    assert.ok(js.includes('getRoleRelevantArticles'));
-    assert.ok(js.includes('searchHelpArticles'));
-    assert.ok(js.includes('getSupportedHelpContexts'));
-    assert.ok(js.includes('getContextMappings'));
-    assert.ok(js.includes('getContextMappingDetail'));
-    assert.ok(js.includes('createContextMapping'));
-    assert.ok(js.includes('updateContextMapping'));
-    assert.ok(js.includes('updateContextMappingStatus'));
-    assert.ok(js.includes('deleteContextMapping'));
-});
-
-test('AC-20: Frontend Event Controller & Auditor Mutation Guard', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(js.includes('kb-subtab-context-mappings'));
-    assert.ok(js.includes('loadKbContextMappings'));
-    assert.ok(js.includes('selectContextMappingForEdit'));
-    assert.ok(js.includes('resetKbContextMappingForm'));
-    assert.ok(js.includes('saveKbContextMappingAction'));
-    assert.ok(js.includes('deleteKbContextMappingAction'));
-    assert.ok(js.includes('toggleKbContextMappingStatusAction'));
-    assert.ok(js.includes('openContextualHelpDrawer'));
-    assert.ok(js.includes('closeContextualHelpDrawer'));
-    assert.ok(js.includes('loadContextualHelpArticles'));
-    assert.ok(js.includes('openArticleReaderFromContextHelp'));
-    assert.ok(js.includes('isQualityAuditor()'));
-    assert.ok(js.includes('Auditor Zero-Mutation Guard enforced'));
+test('Module 58 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-quality-auditor","support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

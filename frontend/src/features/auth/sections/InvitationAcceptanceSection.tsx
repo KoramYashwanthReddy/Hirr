@@ -152,11 +152,12 @@ export const InvitationAcceptanceSection: React.FC = () => {
                   id="inv-password"
                   type={s.showPassword ? 'text' : 'password'}
                   required
-                  minLength={8}
+                  minLength={15}
+                  maxLength={512}
                   value={s.password}
                   onChange={(e) => s.setPassword(e.target.value)}
                   className={`${authStyles.input} pr-10`}
-                  placeholder="Minimum 8 characters"
+                  placeholder="15 to 256 characters"
                 />
                 <button
                   type="button"

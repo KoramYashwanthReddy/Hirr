@@ -81,22 +81,21 @@ test('HirrApp React Landing Experience Test Suite', async (t) => {
     assert.match(navbarContent, /aria-expanded/, 'Mobile toggle must declare aria-expanded state');
   });
 
-  await t.test('4. Modal & Dialog Accessibility', () => {
+  await t.test('4. Dedicated Full-Screen Auth Routing (No Auth Modal)', () => {
     const modalFilePath = join(frontendDir, 'src', 'features', 'landing', 'components', 'AuthModal.tsx');
-    const modalContent = readFileSync(modalFilePath, 'utf-8');
+    assert.equal(existsSync(modalFilePath), false, 'AuthModal.tsx must be completely removed');
 
-    assert.match(modalContent, /role="dialog"/, 'Auth modal must declare role="dialog"');
-    assert.match(modalContent, /aria-modal="true"/, 'Auth modal must declare aria-modal="true"');
-    assert.match(modalContent, /Escape/, 'Auth modal must handle Escape key dismiss');
+    const pricingGridPath = join(frontendDir, 'src', 'features', 'landing', 'components', 'pricing', 'PricingCardsGrid.tsx');
+    const pricingGridContent = readFileSync(pricingGridPath, 'utf-8');
+    assert.match(pricingGridContent, /to="\/auth\/register"/, 'Pricing CTAs must navigate directly to /auth/register');
   });
 
-  await t.test('5. Non-Regression of Legacy Unmigrated Workspaces', () => {
-    // Verify that legacy workspaces still exist and are untouched
+  await t.test('5. Non-Regression of Unmigrated & Migrated Workspaces', () => {
     const userWorkspace = join(frontendDir, 'app', 'user', 'index.html');
-    const recruiterWorkspace = join(frontendDir, 'app', 'recruiter', 'index.html');
+    const recruiterReactFeature = join(frontendDir, 'src', 'features', 'roles', 'company-roles', 'recruiter', 'index.ts');
 
     assert.equal(existsSync(userWorkspace), true, 'app/user/index.html must remain intact');
-    assert.equal(existsSync(recruiterWorkspace), true, 'app/recruiter/index.html must remain intact');
+    assert.equal(existsSync(recruiterReactFeature), true, 'React recruiter feature must exist');
   });
 
   await t.test('6. Complete Elimination of Legacy Landing and Auth HTML/CSS/JS Files', () => {

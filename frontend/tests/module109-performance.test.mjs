@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -125,22 +126,7 @@ test('AC-26 to AC-30: RBAC, Auditor Zero-Mutation Guard & REST Controller (INV-P
     assert.ok(secConfig.includes('/api/v1/support/performance/**'), 'SecurityConfig must authenticate performance endpoints');
 });
 
-test('AC-31 to AC-35: Frontend Administrative Console & Interactive Operations', () => {
-    const uiDir = path.join(projectRoot, 'frontend/app/support-performance');
-    assert.ok(fs.existsSync(path.join(uiDir, 'index.html')), 'index.html must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'performance.html')), 'performance.html must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'performance.css')), 'performance.css must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'performance.api.js')), 'performance.api.js must exist');
-    assert.ok(fs.existsSync(path.join(uiDir, 'performance.js')), 'performance.js must exist');
-
-    const indexHtml = fs.readFileSync(path.join(uiDir, 'index.html'), 'utf8');
-    assert.ok(indexHtml.includes('kpiSloCompliance'), 'Must include SLO compliance card');
-    assert.ok(indexHtml.includes('kpiP95Latency'), 'Must include P95 latency card');
-    assert.ok(indexHtml.includes('kpiHikariPool'), 'Must include HikariCP connection pool card');
-    assert.ok(indexHtml.includes('tab-slos'), 'Must include SLOs tab');
-    assert.ok(indexHtml.includes('tab-benchmarks'), 'Must include benchmarks tab');
-    assert.ok(indexHtml.includes('tab-concurrency'), 'Must include concurrency tab');
-    assert.ok(indexHtml.includes('modalRunBenchmark'), 'Must include benchmark runner modal');
-    assert.ok(indexHtml.includes('modalSimulateConcurrency'), 'Must include concurrency simulation modal');
+test("AC-31 to AC-35: Frontend Administrative Console & Interactive Operations (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

@@ -185,13 +185,12 @@ public class Module16ScalarIdAndDomainReferenceArchitectureTest {
         @Test
         @DisplayName("FormSnapshot uses scalar companyId and jobId without JPA entity joins")
         void testJobFormScalarReferences() throws NoSuchFieldException, NoSuchMethodException {
+            assertFalse(FormSnapshot.class.isAnnotationPresent(jakarta.persistence.Entity.class));
             Field compField = FormSnapshot.class.getDeclaredField("companyId");
             assertThat(compField.getType()).isEqualTo(Long.class);
-            assertThat(compField.getAnnotation(Column.class).name()).isEqualTo("company_id");
 
             Field jobField = FormSnapshot.class.getDeclaredField("jobId");
             assertThat(jobField.getType()).isEqualTo(Long.class);
-            assertThat(jobField.getAnnotation(Column.class).name()).isEqualTo("job_id");
 
             assertThat(FormSnapshot.class.getMethod("getCompanyId").getReturnType()).isEqualTo(Long.class);
             assertThat(FormSnapshot.class.getMethod("getJobId").getReturnType()).isEqualTo(Long.class);
@@ -200,9 +199,9 @@ public class Module16ScalarIdAndDomainReferenceArchitectureTest {
         @Test
         @DisplayName("FormVersionSnapshot uses scalar formId and stores immutable schemaJson")
         void testJobFormVersionScalarReferences() throws NoSuchFieldException, NoSuchMethodException {
+            assertFalse(FormVersionSnapshot.class.isAnnotationPresent(jakarta.persistence.Entity.class));
             Field formField = FormVersionSnapshot.class.getDeclaredField("formId");
             assertThat(formField.getType()).isEqualTo(Long.class);
-            assertThat(formField.getAnnotation(Column.class).name()).isEqualTo("form_id");
 
             Field schemaJson = FormVersionSnapshot.class.getDeclaredField("schemaJson");
             assertThat(schemaJson.getType()).isEqualTo(String.class);

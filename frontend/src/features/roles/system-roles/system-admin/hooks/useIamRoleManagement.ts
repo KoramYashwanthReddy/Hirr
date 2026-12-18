@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { iamAdminApi } from '../api/iam-admin.api';
 import type {
-  AssignedIdentitySummary,
-  PagedResult,
-  RoleCapabilitySummary,
-  RoleChangeRequestItem,
-  RoleVersionComparison,
-  SystemRoleDetailData,
-  SystemRoleSummary,
+  AssignedIdentitySummary, PagedResult, RoleCapabilitySummary, RoleChangeRequestItem,
+  RoleVersionComparison, SystemRoleDetailData, SystemRoleSummary,
 } from '../types/iam-admin.types';
 
 export function useIamRoleManagement(tenantId?: number) {
@@ -39,16 +34,9 @@ export function useIamRoleManagement(tenantId?: number) {
     try {
       const [rolesRes, reqRes, capsRes] = await Promise.all([
         iamAdminApi.listRoles({
-          tenantId,
-          search: search || undefined,
-          scopeType: scopeType || undefined,
-          classification: classification || undefined,
-          lifecycle: lifecycle || undefined,
-          protectedOnly: protectedOnly || undefined,
-          sortBy,
-          sortDir,
-          page,
-          size: 15,
+          tenantId, search: search || undefined, scopeType: scopeType || undefined,
+          classification: classification || undefined, lifecycle: lifecycle || undefined,
+          protectedOnly: protectedOnly || undefined, sortBy, sortDir, page, size: 15,
         }),
         iamAdminApi.listChangeRequests({ tenantId, page: 0, size: 15 }),
         iamAdminApi.getCapabilities(),

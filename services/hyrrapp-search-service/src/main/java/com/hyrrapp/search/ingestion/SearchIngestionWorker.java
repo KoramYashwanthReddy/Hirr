@@ -253,9 +253,13 @@ public class SearchIngestionWorker {
             if (action == SearchOutboxAction.DELETED) {
                 if (deletionService != null) {
                     deletionService.deleteEntity(entityType, aggregateId, tenantId, aggregateVersion, "KAFKA_CDC_DELETE");
+                    triggerCacheInvalidation(entityType, tenantId);
                 } else {
                     executeOpenSearchDelete(targetWriteAlias, docId);
                     triggerCacheInvalidation(entityType, tenantId);
+                }
+                if (entityType == SearchEntityType.JOB) {
+                    deleteJobProjection(aggregateId);
                 }
                 recordInboxEvent(eventId, aggregateType, aggregateIdStr, record.value(), "PROCESSED");
                 metrics.recordDeleted(topic);
@@ -276,13 +280,20 @@ public class SearchIngestionWorker {
                     executeOpenSearchDelete(targetWriteAlias, docId);
                     triggerCacheInvalidation(entityType, tenantId);
                 }
+                if (entityType == SearchEntityType.JOB) {
+                    deleteJobProjection(aggregateId);
+                }
                 recordInboxEvent(eventId, aggregateType, aggregateIdStr, record.value(), "PROCESSED");
                 metrics.recordSkipped(topic, "ineligible_" + status);
                 metrics.recordDuration(topic, System.nanoTime() - startTime);
                 return SearchIngestionResult.SUCCESS_SKIPPED_INELIGIBLE;
             }
 
-            SearchDocumentEnvelope envelope = buildDocumentEnvelope(entityType, aggregateId, tenantId, payloadNode, aggregateVersion, schemaVersion);
+            JobSearchProjection syncedJobProjection = (entityType == SearchEntityType.JOB)
+                    ? upsertJobProjection(aggregateId, tenantId, payloadNode)
+                    : null;
+            SearchDocumentEnvelope envelope = buildDocumentEnvelope(
+                    entityType, aggregateId, tenantId, payloadNode, aggregateVersion, schemaVersion, syncedJobProjection);
             envelope.validate();
 
             executeOpenSearchIndex(targetWriteAlias, envelope);
@@ -305,10 +316,14 @@ public class SearchIngestionWorker {
             Long tenantId,
             JsonNode payload,
             long aggregateVersion,
-            int schemaVersion) {
+            int schemaVersion,
+            JobSearchProjection syncedJobProjection) {
 
         // Check authoritative local projection repository first if available
         if (entityType == SearchEntityType.JOB) {
+            if (syncedJobProjection != null) {
+                return jobSearchDocumentMapper.toDocument(syncedJobProjection);
+            }
             Optional<JobSearchProjection> projOpt = jobSearchProjectionRepository.findById(aggregateId);
             if (projOpt.isPresent()) {
                 return jobSearchDocumentMapper.toDocument(projOpt.get());
@@ -342,6 +357,44 @@ public class SearchIngestionWorker {
         envelope.addAttribute("schemaVersion", schemaVersion);
 
         return envelope;
+    }
+
+    private JobSearchProjection upsertJobProjection(Long aggregateId, Long tenantId, JsonNode payload) {
+        if (payload == null || !payload.hasNonNull("title")) {
+            return null;
+        }
+        Optional<JobSearchProjection> existingOpt = jobSearchProjectionRepository.findById(aggregateId);
+        JobSearchProjection projection = existingOpt.orElseGet(() -> JobSearchProjection.builder()
+                .id(aggregateId)
+                .postedAt(LocalDateTime.now())
+                .build());
+
+        projection.setTitle(payload.get("title").asText());
+        projection.setCompanyId(payload.hasNonNull("companyId") ? payload.get("companyId").asLong() : tenantId);
+        projection.setCompanyName(payload.hasNonNull("companyName")
+                ? payload.get("companyName").asText()
+                : (projection.getCompanyName() != null ? projection.getCompanyName() : "Tenant-" + tenantId));
+        if (payload.hasNonNull("location")) projection.setLocation(payload.get("location").asText());
+        if (payload.hasNonNull("workMode")) projection.setWorkMode(payload.get("workMode").asText());
+        if (payload.hasNonNull("employmentType")) projection.setEmploymentType(payload.get("employmentType").asText());
+        if (payload.hasNonNull("experienceLevel")) projection.setExperienceLevel(payload.get("experienceLevel").asText());
+        if (payload.hasNonNull("department")) projection.setDepartment(payload.get("department").asText());
+        if (payload.hasNonNull("skills")) projection.setSkills(payload.get("skills").asText());
+        if (payload.hasNonNull("salaryMin")) projection.setSalaryMin(payload.get("salaryMin").asInt());
+        if (payload.hasNonNull("salaryMax")) projection.setSalaryMax(payload.get("salaryMax").asInt());
+        if (payload.hasNonNull("currency")) projection.setCurrency(payload.get("currency").asText());
+        if (payload.hasNonNull("description")) projection.setDescription(payload.get("description").asText());
+        if (payload.hasNonNull("easyApply")) projection.setEasyApply(payload.get("easyApply").asBoolean());
+        projection.setStatus(payload.hasNonNull("status") ? payload.get("status").asText().toUpperCase() : "ACTIVE");
+        projection.setUpdatedAt(LocalDateTime.now());
+        JobSearchProjection saved = jobSearchProjectionRepository.save(projection);
+        return saved != null ? saved : projection;
+    }
+
+    private void deleteJobProjection(Long aggregateId) {
+        if (jobSearchProjectionRepository.existsById(aggregateId)) {
+            jobSearchProjectionRepository.deleteById(aggregateId);
+        }
     }
 
     private void executeOpenSearchIndex(String targetIndex, SearchDocumentEnvelope doc) {
@@ -470,6 +523,9 @@ public class SearchIngestionWorker {
             if (cacheService != null) {
                 if (entityType != null) {
                     cacheService.evictByDomain(entityType.getCode(), tenantId);
+                    if (tenantId != null) {
+                        cacheService.evictByDomain(entityType.getCode(), null);
+                    }
                 }
                 if (tenantId != null) {
                     cacheService.evictByTenant(tenantId);

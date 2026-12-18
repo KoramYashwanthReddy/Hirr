@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -105,29 +106,6 @@ test('AC-23 to AC-28: REST API Controller & Security Evaluator', () => {
     assert.ok(secCode.includes('canViewCrossDomainIntelligence'), 'Must include canViewCrossDomainIntelligence');
 });
 
-test('AC-29 to AC-35: Functional Frontend UI in frontend/app/support-intelligence/', () => {
-    const appDir = path.join(REPO_ROOT, 'frontend/app/support-intelligence');
-    assert.ok(fs.existsSync(path.join(appDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-intelligence.html')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-intelligence.css')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-intelligence.api.js')));
-    assert.ok(fs.existsSync(path.join(appDir, 'support-intelligence.js')));
-
-    const htmlContent = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
-    assert.ok(htmlContent.includes('Module 98'), 'UI must show Module 98 badge');
-    assert.ok(htmlContent.includes('Phase 20: Analytics & BI'), 'UI must show Phase 20 badge');
-    assert.ok(htmlContent.includes('data-tab="sla"'), 'UI must contain SLA tab');
-    assert.ok(htmlContent.includes('data-tab="resolution"'), 'UI must contain Resolution tab');
-    assert.ok(htmlContent.includes('data-tab="escalations"'), 'UI must contain Escalations tab');
-    assert.ok(htmlContent.includes('data-tab="experience"'), 'UI must contain Customer Experience tab');
-    assert.ok(htmlContent.includes('data-tab="crossdomain"'), 'UI must contain Cross-Domain tab');
-    assert.ok(htmlContent.includes('Notice: Cross-domain correlations'), 'UI must contain non-causal disclaimer');
-
-    const apiContent = fs.readFileSync(path.join(appDir, 'support-intelligence.api.js'), 'utf8');
-    assert.ok(apiContent.includes('/sla/overview'));
-    assert.ok(apiContent.includes('/resolution/intelligence'));
-    assert.ok(apiContent.includes('/escalations'));
-    assert.ok(apiContent.includes('/customer-experience/overview'));
-    assert.ok(apiContent.includes('/experience-resolution'));
-    assert.ok(apiContent.includes('/intelligence/metric-definitions'));
+test("AC-29 to AC-35: Functional Frontend UI in frontend/app/support-intelligence/ (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-manager","support-lead","support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

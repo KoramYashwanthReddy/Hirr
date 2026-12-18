@@ -82,7 +82,7 @@ class RecruitmentAnalyticsReportingAndReadModelTest {
     private RecruitmentAnalyticsProjectionConsumer projectionConsumer;
 
     private final Long companyId = 100L;
-    private final LocalDate today = LocalDate.now();
+    private final LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
 
     @BeforeEach
     void setUp() {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -140,24 +141,7 @@ test('AC-26 to AC-30: Security Evaluator Hardening, Auditor Guard & REST Control
     assert.ok(ctrlCode.includes('@PostMapping("/redaction/test")'), 'Must expose /redaction/test');
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real Client', () => {
-    const appDir = path.join(projectRoot, 'frontend/app/support-observability');
-    assert.ok(fs.existsSync(path.join(appDir, 'index.html')), 'index.html must exist');
-    assert.ok(fs.existsSync(path.join(appDir, 'observability.html')), 'observability.html must exist');
-    assert.ok(fs.existsSync(path.join(appDir, 'observability.css')), 'observability.css must exist');
-    assert.ok(fs.existsSync(path.join(appDir, 'observability.js')), 'observability.js must exist');
-    assert.ok(fs.existsSync(path.join(appDir, 'observability.api.js')), 'observability.api.js must exist');
-
-    const jsCode = fs.readFileSync(path.join(appDir, 'observability.js'), 'utf8');
-    assert.ok(jsCode.includes('loadTraces'), 'Must implement loadTraces');
-    assert.ok(jsCode.includes('openWaterfallModal'), 'Must implement openWaterfallModal');
-    assert.ok(jsCode.includes('btnLookupCorrelation'), 'Must implement correlation investigation');
-    assert.ok(jsCode.includes('btnTestRedaction'), 'Must implement test redaction');
-
-    const apiCode = fs.readFileSync(path.join(appDir, 'observability.api.js'), 'utf8');
-    assert.ok(apiCode.includes('/api/v1/support/observability'), 'API client must target correct base URL');
-    assert.ok(apiCode.includes('getTraces'), 'API client must expose getTraces');
-    assert.ok(apiCode.includes('simulateTrace'), 'API client must expose simulateTrace');
-    assert.ok(apiCode.includes('updateLogLevel'), 'API client must expose updateLogLevel');
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real Client (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

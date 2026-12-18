@@ -14,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -152,6 +153,15 @@ class GatewayRouteInventoryAndCompatibilityTest {
         assertThat(authRoute).isPresent();
         assertThat(authRoute.get().getTarget()).isEqualTo("core");
 
+        // A cutover flag without an explicit readiness acknowledgement fails closed.
+        properties.setCutoverIdentity(true);
+        properties.setIdentityCutoverReady(false);
+        routeRegistry.applyCutoverOverrides();
+        assertThat(routeRegistry.matchRoute("/api/auth/login").orElseThrow().getTarget())
+                .isEqualTo("core");
+        properties.setCutoverIdentity(false);
+        routeRegistry.applyCutoverOverrides();
+
         // Users & Profiles
         Optional<GatewayRouteDefinition> userRoute = routeRegistry.matchRoute("/api/users/me");
         assertThat(userRoute).isPresent();
@@ -208,6 +218,25 @@ class GatewayRouteInventoryAndCompatibilityTest {
         Optional<GatewayRouteDefinition> accountOptions = routeRegistry.matchRoute("/api/v1/billing/account/options");
         assertThat(accountOptions).isPresent();
         assertThat(accountOptions.get().getTarget()).isEqualTo("core");
+    }
+
+    @Test
+    @DisplayName("Configured route cannot bypass the identity cutover readiness gate")
+    void testConfiguredIdentityRouteCannotBypassReadinessGate() {
+        GatewayProperties guardedProperties = new GatewayProperties();
+        guardedProperties.setCutoverIdentity(true);
+        guardedProperties.setIdentityCutoverReady(false);
+        guardedProperties.setRoutes(Map.of("custom-auth", GatewayRouteDefinition.builder()
+                .pathPattern("/api/auth/**")
+                .target("identity")
+                .enabled(true)
+                .build()));
+
+        GatewayRouteRegistry guardedRegistry = new GatewayRouteRegistry(guardedProperties);
+        guardedRegistry.init();
+
+        assertThat(guardedRegistry.matchRoute("/api/auth/login").orElseThrow().getTarget())
+                .isEqualTo("core");
     }
 
     // =========================================================================

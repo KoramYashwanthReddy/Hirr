@@ -18,6 +18,7 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
   onCancel,
 }) => {
   const [code, setCode] = useState('');
+  const [usingRecoveryCode, setUsingRecoveryCode] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -27,10 +28,13 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
 
   const tempToken = challenge?.tempToken || (typeof window !== 'undefined' ? sessionStorage.getItem('hyrr_2fa_temp_token') || '' : '');
   const displayEmail = challenge?.twoFactorEmail || (typeof window !== 'undefined' ? sessionStorage.getItem('hyrr_2fa_email') || 'your email' : 'your email');
+  const method = challenge?.twoFactorMethod || (typeof window !== 'undefined' ? sessionStorage.getItem('hyrr_2fa_method') : null) || 'EMAIL_OTP';
+  const emailOtp = method === 'EMAIL_OTP';
 
   const clearPendingChallenge = () => {
     sessionStorage.removeItem('hyrr_2fa_temp_token');
     sessionStorage.removeItem('hyrr_2fa_email');
+    sessionStorage.removeItem('hyrr_2fa_method');
   };
 
   useEffect(() => {
@@ -52,12 +56,16 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
     if (isVerifying) return;
     setErrorMsg(null);
     const cleanCode = codeToVerify.trim();
-    if (cleanCode.length < 6) return setErrorMsg('Please enter all 6 digits of the verification code.');
+    if (usingRecoveryCode ? cleanCode.length < 20 : !/^\d{6}$/.test(cleanCode)) {
+      return setErrorMsg(usingRecoveryCode ? 'Enter a valid unused recovery code.' : 'Please enter all 6 digits of the verification code.');
+    }
     if (!tempToken) return setErrorMsg('No active verification session found. Please sign in again.');
 
     setIsVerifying(true);
     try {
-      const res = await authApi.verifyTwoFactor({ tempToken, code: cleanCode, rememberDevice });
+      const res = usingRecoveryCode
+        ? await authApi.verifyRecoveryCode(tempToken, cleanCode)
+        : await authApi.verifyTwoFactor({ tempToken, code: cleanCode, rememberDevice });
       if (!res.success) return setErrorMsg(res.message || 'Invalid or expired verification code.');
       handlePostVerification(res.data?.user);
     } catch {
@@ -101,14 +109,14 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
           Two-Step Verification
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed text-center">
-          Enter the 6-digit verification code sent to
+          {usingRecoveryCode ? 'Enter one unused recovery code.' : emailOtp ? 'Enter the 6-digit code sent to' : 'Enter the current 6-digit code from your authenticator app.'}
         </p>
-        <div className="mt-2 flex items-center justify-center">
+        {emailOtp && !usingRecoveryCode && <div className="mt-2 flex items-center justify-center">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-xs font-semibold text-slate-900 shadow-2xs">
             <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <span className="font-mono tracking-tight">{displayEmail}</span>
           </span>
-        </div>
+        </div>}
       </div>
 
       {resendNotice && (
@@ -127,10 +135,12 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
 
       <form onSubmit={handleSubmit} className="space-y-5 pt-1" noValidate>
         <div>
-          <label className="block text-center text-xs font-semibold text-slate-700 mb-2 tracking-wide">
-            6-digit verification code
+          <label htmlFor="auth-factor-code" className="block text-center text-xs font-semibold text-slate-700 mb-2 tracking-wide">
+            {usingRecoveryCode ? 'Recovery code' : '6-digit verification code'}
           </label>
-          <div className="flex justify-center w-full">
+          {usingRecoveryCode ? <input id="auth-factor-code" autoComplete="one-time-code" value={code}
+            onChange={(event) => setCode(event.target.value.slice(0, 64))} disabled={isVerifying}
+            className="w-full rounded-xl border border-slate-300 px-3 py-3 text-center font-mono text-sm tracking-wide" /> : <div className="flex justify-center w-full">
             <SixDigitOtpInput
               value={code}
               onChange={(val) => {
@@ -141,10 +151,10 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
               disabled={isVerifying}
               hasError={Boolean(errorMsg)}
             />
-          </div>
+          </div>}
         </div>
 
-        <div className="flex items-center justify-center gap-2 pt-1 text-center">
+        {!usingRecoveryCode && <div className="flex items-center justify-center gap-2 pt-1 text-center">
           <input
             id="remember-device"
             type="checkbox"
@@ -156,11 +166,11 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
           <label htmlFor="remember-device" className="text-xs text-slate-600 select-none cursor-pointer hover:text-slate-900 transition-colors">
             Trust this device for 30 days
           </label>
-        </div>
+        </div>}
 
         <button
           type="submit"
-          disabled={isVerifying || code.trim().length < 6}
+          disabled={isVerifying || code.trim().length < (usingRecoveryCode ? 20 : 6)}
           className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-xs hover:shadow-sm active:scale-[0.99] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[46px]"
         >
           {isVerifying ? (
@@ -172,7 +182,7 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
           )}
         </button>
 
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1 px-1">
+        {emailOtp && !usingRecoveryCode && <div className="flex items-center justify-between text-xs text-slate-500 pt-1 px-1">
           <span>Didn&apos;t receive the code?</span>
           <button
             type="button"
@@ -182,7 +192,12 @@ export const TwoFactorChallenge: React.FC<TwoFactorChallengeProps> = ({
           >
             {resendCountdown > 0 ? `Resend code (${resendCountdown}s)` : 'Resend code'}
           </button>
-        </div>
+        </div>}
+
+        <button type="button" disabled={isVerifying} onClick={() => { setUsingRecoveryCode((value) => !value); setCode(''); setErrorMsg(null); }}
+          className="w-full py-1 text-xs font-semibold text-blue-600 hover:underline disabled:opacity-50">
+          {usingRecoveryCode ? 'Use an authenticator code' : 'Use a recovery code'}
+        </button>
 
         <div className="pt-2 border-t border-slate-100">
           <button

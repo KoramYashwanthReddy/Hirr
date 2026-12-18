@@ -66,6 +66,7 @@ public class OutboxTopicResolver {
         map.put("user.registered", "hyrrapp.identity.lifecycle.v1");
         map.put("user.email.verified", "hyrrapp.identity.lifecycle.v1");
         map.put("user_registered", "hyrrapp.identity.lifecycle.v1");
+        map.put("profile_initialization_requested", "hyrrapp.identity.lifecycle.v1");
 
         // 6. Billing & Entitlements (hyrrapp-billing-service)
         map.put("subscription.created", "hyrrapp.billing.lifecycle.v1");

@@ -56,6 +56,22 @@ export const settingsApi = {
         });
     },
 
+    async beginTotpEnrollment(password, displayName = 'Authenticator app') {
+        return apiClient.request('/api/auth/2fa/authenticators/totp/enroll', { method: 'POST', body: { password, displayName } });
+    },
+    async confirmTotpEnrollment(code) {
+        return apiClient.request('/api/auth/2fa/authenticators/totp/verify', { method: 'POST', body: { code } });
+    },
+    async getAuthenticators() {
+        return apiClient.request('/api/auth/2fa/authenticators', { method: 'GET' });
+    },
+    async revokeAuthenticator(credentialRef, password) {
+        return apiClient.request(`/api/auth/2fa/authenticators/${encodeURIComponent(credentialRef)}`, { method: 'DELETE', body: { password } });
+    },
+    async regenerateRecoveryCodes(password) {
+        return apiClient.request('/api/auth/2fa/recovery-codes', { method: 'POST', body: { password } });
+    },
+
     async hibernateAccount(hibernateData) {
         return await apiClient.request('/api/preferences', {
             method: 'PATCH',

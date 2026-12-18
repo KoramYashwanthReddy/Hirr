@@ -34,7 +34,7 @@ test('SRUI-07 UserPrincipal & CustomUserDetailsService Authority Bridge Governan
   const detailsContent = readFileSync(detailsFile, 'utf-8');
   assert.match(detailsContent, /supportRoleAssignmentRepository/);
   assert.match(detailsContent, /findActiveAssignmentsForUser/);
-  assert.match(detailsContent, /UserPrincipal\.create\(user, memberships, supportRoles\)/);
+  assert.match(detailsContent, /UserPrincipal\.create\(user, memberships, supportRoles, securityProfileNonLocked\)/);
 });
 
 test('SRUI-07 Role Lifecycle & Permanently Revoked Guard Governance', () => {

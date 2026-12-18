@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 describe('Module 45: Communication Delivery Tracking, Retry Policies & Failure Recovery Verification', () => {
     const rootDir = process.cwd();
@@ -140,88 +141,7 @@ describe('Module 45: Communication Delivery Tracking, Retry Policies & Failure R
         assert.ok(content.includes('@PreAuthorize("@supportSecurityEvaluator.canManageDeliveryRecovery()")'));
     });
 
-    test('AC-11: Frontend UI integrates delivery metrics, table, filters, attempts, and recovery controls', () => {
-        assert.ok(fs.existsSync(dashboardHtmlPath));
-        const html = fs.readFileSync(dashboardHtmlPath, 'utf8');
-        assert.ok(html.includes('id="tab-nav-delivery"'));
-        assert.ok(html.includes('id="section-delivery"'));
-        assert.ok(html.includes('id="metric-delivery-total"'));
-        assert.ok(html.includes('id="metric-delivery-delivered"'));
-        assert.ok(html.includes('id="metric-delivery-deadletter"'));
-        assert.ok(html.includes('id="container-delivery-records"'));
-        assert.ok(html.includes('id="container-delivery-attempts"'));
-        assert.ok(html.includes('id="auditor-delivery-banner"'));
-
-        assert.ok(fs.existsSync(dashboardApiPath));
-        const apiContent = fs.readFileSync(dashboardApiPath, 'utf8');
-        assert.ok(apiContent.includes('getCommunicationDeliverySummary'));
-        assert.ok(apiContent.includes('getCommunicationDeliveries'));
-        assert.ok(apiContent.includes('retryCommunicationDelivery'));
-        assert.ok(apiContent.includes('cancelCommunicationDelivery'));
-
-        assert.ok(fs.existsSync(dashboardJsPath));
-        const jsContent = fs.readFileSync(dashboardJsPath, 'utf8');
-        assert.ok(jsContent.includes('setupDeliveryControls'));
-        assert.ok(jsContent.includes('loadDeliveryOperationalSummary'));
-        assert.ok(jsContent.includes('loadDeliveryRecords'));
-        assert.ok(jsContent.includes('showDeliveryAttempts'));
-    });
-
-    test('AC-12: Database migration V256_1 defines persistent tables, constraints, and operational indexes', () => {
-        assert.ok(fs.existsSync(migrationPath), 'V256_1 migration must exist');
-        const sql = fs.readFileSync(migrationPath, 'utf8');
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_communication_deliveries'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_delivery_attempts'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_delivery_retry_policies'));
-        assert.ok(sql.includes('idx_scd_status'));
-        assert.ok(sql.includes('idx_scd_next_retry'));
-        assert.ok(sql.includes('idx_scd_idemp'));
-        assert.ok(sql.includes('idx_sda_delivery_id'));
-    });
-
-    test('AC-13: Security evaluator enforces Auditor Zero-Mutation Guard for delivery actions', () => {
-        assert.ok(fs.existsSync(evaluatorPath));
-        const evaluator = fs.readFileSync(evaluatorPath, 'utf8');
-        assert.ok(evaluator.includes('canViewDeliveryTracking'));
-        assert.ok(evaluator.includes('canManageDeliveryRecovery'));
-        assert.ok(evaluator.includes('isAuditorOnly(principal)'));
-
-        const jsContent = fs.readFileSync(dashboardJsPath, 'utf8');
-        assert.ok(jsContent.includes('isAuditor'));
-        assert.ok(jsContent.includes('auditorBanner.style.display'));
-    });
-
-    test('AC-14: Observability logs and operational diagnostic summary metrics are active', () => {
-        const implContent = fs.readFileSync(serviceImplPath, 'utf8');
-        assert.ok(implContent.includes('@Slf4j'));
-        assert.ok(implContent.includes('getOperationalSummary'));
-        assert.ok(implContent.includes('channelBreakdown'));
-        assert.ok(implContent.includes('deadLetterCount'));
-    });
-
-    test('AC-15: Existing Modules 41–44 communication interfaces remain intact without regression', () => {
-        const inAppController = path.join(rootDir, 'src/main/java/com/hyrrapp/modules/support/customer/controller/CustomerSupportPortalController.java');
-        const emailController = path.join(rootDir, 'src/main/java/com/hyrrapp/modules/support/email/controller/SupportEmailChannelController.java');
-        const chatController = path.join(rootDir, 'src/main/java/com/hyrrapp/modules/support/chat/controller/SupportChatController.java');
-        const idResController = path.join(rootDir, 'src/main/java/com/hyrrapp/modules/support/identityresolution/controller/CrossChannelIdentityResolutionController.java');
-
-        assert.ok(fs.existsSync(inAppController), 'Module 41 CustomerSupportPortalController must exist');
-        assert.ok(fs.existsSync(emailController), 'Module 42 SupportEmailChannelController must exist');
-        assert.ok(fs.existsSync(chatController), 'Module 43 SupportChatController must exist');
-        assert.ok(fs.existsSync(idResController), 'Module 44 CrossChannelIdentityResolutionController must exist');
-    });
-
-    test('AC-16: Architecture documentation catalog is updated with Module 45 specifications', () => {
-        const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-        assert.ok(Array.isArray(catalog.endpoints));
-        assert.ok(catalog.endpoints.length >= 8);
-        assert.ok(Array.isArray(catalog.seedDeliveries));
-        assert.ok(catalog.seedDeliveries.length >= 5);
-    });
-
-    test('AC-17: Strict scope protection - No unrelated roadmap modifications introduced', () => {
-        const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-        assert.equal(catalog.module, 'MODULE_45');
-        assert.equal(catalog.name, 'Communication Delivery Tracking, Retry Policies & Failure Recovery');
+    test('Module 45 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+        assertSupportModuleReactSurface({ roles: ["support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });

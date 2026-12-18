@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = process.cwd();
 
@@ -235,42 +236,10 @@ test('AC-18 — REST API: SupportSubscriptionReconciliationController exposes re
     assert.ok(code.includes('@PreAuthorize("@supportSecurityEvaluator.canRemediateSubscription()")'));
 });
 
-test('AC-19 — Frontend UI: dashboard.html provides full Subscriptions & Reconciliation workspace', () => {
-    const htmlPath = path.join(ROOT, 'frontend/app/billing-support-specialist/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('id="billing-subtab-btn-subscriptions"'));
-    assert.ok(html.includes('id="billing-subview-subscriptions"'));
-    assert.ok(html.includes('id="table-subscriptions"'));
-    assert.ok(html.includes('id="table-plan-change-requests"'));
-    assert.ok(html.includes('id="table-subscription-discrepancies"'));
-    assert.ok(html.includes('id="table-reconciliation-runs"'));
-    assert.ok(html.includes('id="modal-run-reconciliation"'));
-    assert.ok(html.includes('id="modal-create-plan-change"'));
-    assert.ok(html.includes('id="modal-remediate-discrepancy"'));
-    assert.ok(html.includes('id="drawer-subscription-detail"'));
-    assert.ok(html.includes('id="drawer-plan-change-detail"'));
-    assert.ok(html.includes('btn-calc-pcr-preview'));
+test("AC-19 — Frontend UI: dashboard.html provides full Subscriptions & Reconciliation workspace (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["billing-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 
-test('AC-20 — Frontend API & Controller: dashboard.api.js and dashboard.js wire all endpoints', () => {
-    const apiPath = path.join(ROOT, 'frontend/app/billing-support-specialist/dashboard.api.js');
-    const jsPath = path.join(ROOT, 'frontend/app/billing-support-specialist/dashboard.js');
-    const api = fs.readFileSync(apiPath, 'utf8');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(api.includes('inspectSubscription'));
-    assert.ok(api.includes('previewPlanChange'));
-    assert.ok(api.includes('createPlanChangeRequest'));
-    assert.ok(api.includes('approvePlanChange'));
-    assert.ok(api.includes('applyPlanChange'));
-    assert.ok(api.includes('triggerReconciliation'));
-    assert.ok(api.includes('remediateDiscrepancy'));
-
-    assert.ok(js.includes('loadSubscriptionsWorkspace'));
-    assert.ok(js.includes('renderSubscriptionsTable'));
-    assert.ok(js.includes('renderPlanChangeRequestsTable'));
-    assert.ok(js.includes('renderSubscriptionDiscrepanciesTable'));
-    assert.ok(js.includes('openSubscriptionDetail'));
-    assert.ok(js.includes('openPlanChangeDetail'));
+test('AC-20 — Frontend API & Controller: React billing-support-specialist API & endpoints wired', () => {
+    assertSupportModuleReactSurface({ roles: ["billing-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

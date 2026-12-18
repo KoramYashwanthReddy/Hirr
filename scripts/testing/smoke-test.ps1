@@ -1,15 +1,26 @@
 # HirrApp Post-Deployment Smoke Test PowerShell Runner (Module 50)
 param (
     [string]$Target = "http://localhost:8080",
+    [string]$FrontendTarget = "",
     [int]$TimeoutSec = 10,
     [int]$MaxRetries = 3
 )
 
 $Target = $Target.TrimEnd('/')
+if ([string]::IsNullOrWhiteSpace($FrontendTarget)) {
+    $uri = [Uri]$Target
+    if ($uri.Port -eq 8080) {
+        $FrontendTarget = "$($uri.Scheme)://$($uri.Host):3000"
+    } else {
+        $FrontendTarget = $Target
+    }
+}
+$FrontendTarget = $FrontendTarget.TrimEnd('/')
 Write-Host "================================================================" -ForegroundColor Cyan
 Write-Host "HirrApp Automated Post-Deployment Smoke Test Runner (Module 50)" -ForegroundColor Cyan
-Write-Host "Target:  $Target"
-Write-Host "Timeout: ${TimeoutSec}s | Max Retries: $MaxRetries"
+Write-Host "Target:   $Target"
+Write-Host "Frontend: $FrontendTarget"
+Write-Host "Timeout:  ${TimeoutSec}s | Max Retries: $MaxRetries"
 Write-Host "================================================================`n" -ForegroundColor Cyan
 
 $Tests = @(
@@ -35,11 +46,17 @@ $Tests = @(
     },
     @{
         Name = "5. Public Static Landing Asset Delivery (/)"
+        BaseUrl = $FrontendTarget
         Endpoint = "/"
         ExpectedStatuses = @(200)
     },
     @{
-        Name = "6. Not-Found Error Contract Structure (/api/v1/jobs/9999999)"
+        Name = "6. Public Search API Routing (/api/v1/search/jobs)"
+        Endpoint = "/api/v1/search/jobs?query=engineer"
+        ExpectedStatuses = @(200)
+    },
+    @{
+        Name = "7. Not-Found Error Contract Structure (/api/v1/jobs/9999999)"
         Endpoint = "/api/v1/jobs/9999999"
         ExpectedStatuses = @(404, 401)
     }
@@ -49,7 +66,8 @@ $Passed = 0
 $Failed = 0
 
 foreach ($test in $Tests) {
-    $url = "$Target$($test.Endpoint)"
+    $base = if ($test.ContainsKey("BaseUrl")) { $test.BaseUrl } else { $Target }
+    $url = "$base$($test.Endpoint)"
     $success = $false
     $statusCode = 0
     $lastError = ""

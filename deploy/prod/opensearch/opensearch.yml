@@ -1,0 +1,28 @@
+# ==============================================================================
+# HirrApp Production OpenSearch Configuration
+# Enforces Security Plugin + TLS on HTTP & Transport layers (no plaintext).
+# ==============================================================================
+
+cluster.name: hyrrapp-search-prod
+network.host: 0.0.0.0
+discovery.type: single-node
+
+# OpenSearch Security Plugin MUST remain enabled in production
+plugins.security.disabled: false
+plugins.security.ssl.http.enabled: true
+plugins.security.ssl.http.pemcert_filepath: /usr/share/opensearch/config/certs/opensearch.crt
+plugins.security.ssl.http.pemkey_filepath: /usr/share/opensearch/config/certs/opensearch.key
+plugins.security.ssl.http.pemtrustedcas_filepath: /usr/share/opensearch/config/certs/ca.crt
+
+plugins.security.ssl.transport.pemcert_filepath: /usr/share/opensearch/config/certs/opensearch.crt
+plugins.security.ssl.transport.pemkey_filepath: /usr/share/opensearch/config/certs/opensearch.key
+plugins.security.ssl.transport.pemtrustedcas_filepath: /usr/share/opensearch/config/certs/ca.crt
+plugins.security.ssl.transport.enforce_hostname_verification: true
+
+plugins.security.nodes_dn:
+  - "O=HirrApp,CN=opensearch-prod"
+plugins.security.authcz.admin_dn:
+  - "O=HirrApp,CN=admin"
+
+plugins.security.allow_default_init_securityindex: true
+plugins.security.restapi.roles_enabled: ["all_access", "security_rest_api_access"]

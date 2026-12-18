@@ -24,6 +24,7 @@ public class ResetPasswordRequest {
     private String token;
 
     @NotBlank(message = "New password is required")
+    @Size(max = 512, message = "Password is too long")
     @StrongPassword
     private String newPassword;
 }

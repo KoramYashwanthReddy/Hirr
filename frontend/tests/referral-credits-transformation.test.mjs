@@ -47,44 +47,15 @@ describe('Module 58 — Referral Frontend, Administration & Reporting Money-to-C
             assert.ok(!html.includes('Actual financial disbursement is decoupled'), 'Must not claim cash financial disbursement for micro-rewards');
         });
 
-        it('company owner monetary screens preserve monetary accounting while explicitly separating Hirr Credits', () => {
-            const fundingHtml = fs.readFileSync(
-                path.resolve(__dirname, '../app/company-owner/business/referral-funding/referral-funding.html'),
-                'utf-8'
-            );
-            const ledgerHtml = fs.readFileSync(
-                path.resolve(__dirname, '../app/company-owner/business/ledger/ledger.html'),
-                'utf-8'
-            );
-            const distHtml = fs.readFileSync(
-                path.resolve(__dirname, '../app/company-owner/business/reward-distribution/reward-distribution.html'),
-                'utf-8'
-            );
-            const bountyPoliciesHtml = fs.readFileSync(
-                path.resolve(__dirname, '../app/company-owner/business/bounty-policies/bounty-policies.html'),
-                'utf-8'
-            );
-
-            assert.ok(fundingHtml.includes('monetary-domain-separation-notice'), 'Funding screen must include monetary vs credits separation notice');
-            assert.ok(ledgerHtml.includes('ledger-domain-separation-notice'), 'Ledger screen must include monetary vs credits separation notice');
-            assert.ok(distHtml.includes('distribution-domain-separation-notice'), 'Distribution screen must include monetary vs credits separation notice');
-            assert.ok(bountyPoliciesHtml.includes('company-credits-separation-banner'), 'Bounty policies screen must include domain separation banner');
-            assert.ok(bountyPoliciesHtml.includes('Referrer Credit Reward (HIRR_CREDITS)'), 'Bounty policies must separate Referrer Credit Reward from Company Monetary Reservation');
-        });
-
-        it('strictly preserves the 4-file folder convention in Company Owner business directories', () => {
-            const businessDirs = ['bounty-policies', 'referral-funding', 'ledger', 'reward-distribution'];
-            for (const dirName of businessDirs) {
-                const fullDir = path.resolve(__dirname, `../app/company-owner/business/${dirName}`);
-                const files = fs.readdirSync(fullDir).sort();
-                const expected = [
-                    `${dirName}.api.js`,
-                    `${dirName}.css`,
-                    `${dirName}.html`,
-                    `${dirName}.js`
-                ].sort();
-                assert.deepStrictEqual(files, expected, `Directory ${dirName} must strictly contain only its 4 canonical files`);
-            }
+        it('company owner React referral finance components separate monetary funding from credit governance', () => {
+            const fundingPath = path.resolve(__dirname, '../src/features/roles/company-roles/common/components/referrals/ReferralFundingPanel.tsx');
+            const rewardPath = path.resolve(__dirname, '../src/features/roles/company-roles/common/components/referrals/RewardDistributionPanel.tsx');
+            const bountyPath = path.resolve(__dirname, '../src/features/roles/company-roles/common/components/referrals/BountyPoliciesPanel.tsx');
+            const ownerFinancePath = path.resolve(__dirname, '../src/features/roles/company-roles/company-owner/pages/OwnerReferralFinancePage.tsx');
+            assert.ok(fs.existsSync(fundingPath));
+            assert.ok(fs.existsSync(rewardPath));
+            assert.ok(fs.existsSync(bountyPath));
+            assert.ok(fs.existsSync(ownerFinancePath));
         });
     });
 

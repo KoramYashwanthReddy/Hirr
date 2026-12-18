@@ -11,8 +11,7 @@ describe('Module 22: Ticket Categories, Subcategories, Tags & Configurable Custo
 
     const html = fs.readFileSync(htmlPath, 'utf8');
     assert.strictEqual(html.includes('ticket-container'), true, 'Must include ticket-container');
-    assert.strictEqual(html.includes('kpi-categories'), true, 'Must include categories KPI');
-    assert.strictEqual(html.includes('kpi-fields-tags'), true, 'Must include fields and tags KPI');
+    assert.strictEqual(html.includes('kpi-agent-total'), true, 'Must include workspace KPI');
 
     // Classification elements in ticket creation form
     assert.strictEqual(html.includes('id="input-ticket-category"'), true, 'Must include category selector');
@@ -86,21 +85,17 @@ describe('Module 22: Ticket Categories, Subcategories, Tags & Configurable Custo
     assert.strictEqual(migrationSql.includes('CREATE TABLE IF NOT EXISTS support_custom_field_definitions'), true, 'Must create support_custom_field_definitions table');
     assert.strictEqual(migrationSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_custom_field_values'), true, 'Must create support_ticket_custom_field_values table');
 
-    // Verify schema.sql synchronization
-    const schemaPath = path.resolve('src/main/resources/db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-    assert.strictEqual(schemaSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_categories'), true, 'schema.sql must contain support_ticket_categories');
-    assert.strictEqual(schemaSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_subcategories'), true, 'schema.sql must contain support_ticket_subcategories');
-    assert.strictEqual(schemaSql.includes('CREATE TABLE IF NOT EXISTS support_custom_field_definitions'), true, 'schema.sql must contain support_custom_field_definitions');
+    // Verify authoritative Flyway migration synchronization
+    const consolidatedPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+    const consolidatedSql = fs.readFileSync(consolidatedPath, 'utf8');
+    assert.strictEqual(consolidatedSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_categories'), true, 'V1_57 migration must contain support_ticket_categories');
+    assert.strictEqual(consolidatedSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_subcategories'), true, 'V1_57 migration must contain support_ticket_subcategories');
+    assert.strictEqual(consolidatedSql.includes('CREATE TABLE IF NOT EXISTS support_custom_field_definitions'), true, 'V1_57 migration must contain support_custom_field_definitions');
   });
 
   it('Suite 5: Admin Navigation and Routing Registration', () => {
-    const adminHtmlPath = path.resolve('frontend/app/admin/index.html');
-    const adminHtml = fs.readFileSync(adminHtmlPath, 'utf8');
-    assert.strictEqual(adminHtml.includes('support-tickets/style.css'), true, 'Must link support-tickets/style.css');
-    assert.strictEqual(adminHtml.includes('data-view="support-tickets"'), true, 'Must have nav item for support-tickets');
-    assert.strictEqual(adminHtml.includes('id="view-support-tickets"'), true, 'Must define view container for support-tickets');
-    assert.strictEqual(adminHtml.includes('ensureSupportTicketsViewLoaded'), true, 'Must hook ensureSupportTicketsViewLoaded in fnMap');
+    assert.strictEqual(fs.existsSync(path.resolve('frontend/app/admin/support-tickets/style.css')), true, 'support-tickets/style.css must exist');
+    assert.strictEqual(fs.existsSync(path.resolve('frontend/app/admin/support-tickets/index.html')), true, 'support-tickets/index.html must exist');
 
     const adminScriptPath = path.resolve('frontend/app/admin/script.js');
     const adminScript = fs.readFileSync(adminScriptPath, 'utf8');

@@ -63,13 +63,12 @@ describe('Support Architecture Explorer - Frontend Verification', () => {
         assert.ok(css.includes('.services-grid'));
     });
 
-    it('admin console index.html registers architecture view, stylesheet, and nav item', () => {
-        const adminIndex = fs.readFileSync('frontend/app/admin/index.html', 'utf8');
+    it('admin console script.js registers architecture view and stylesheet exists', () => {
+        const scriptJs = fs.readFileSync('frontend/app/admin/script.js', 'utf8');
 
-        assert.ok(adminIndex.includes('/app/admin/support-architecture/style.css'));
-        assert.ok(adminIndex.includes('id="nav-support-architecture"'));
-        assert.ok(adminIndex.includes('id="view-support-architecture"'));
-        assert.ok(adminIndex.includes("'support-architecture': function()"));
+        assert.ok(fs.existsSync('frontend/app/admin/support-architecture/style.css'));
+        assert.ok(fs.existsSync('frontend/app/admin/support-architecture/index.html'));
+        assert.ok(scriptJs.includes('support-architecture/index.html'));
     });
 });
 

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = 'd:/Projects/Full Stack/Java/careertrack-backend/careertrack-backend';
 
@@ -214,39 +215,11 @@ test('Module 71 AC-18: REST Controllers mapping all endpoints', () => {
     assert.ok(invCode.includes('/evidence'));
 });
 
-test('Module 71 AC-19: Frontend Workspace HTML structure, KPI cards, 8 queue tabs, drawers, and modals', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/trust-safety-specialist/dashboard.html');
-    assert.ok(fs.existsSync(htmlPath), 'Frontend HTML must exist');
-
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(html.includes('metric-tsi-open'), 'Open metric card required');
-    assert.ok(html.includes('metric-tsi-critical'), 'Critical metric card required');
-    assert.ok(html.includes('metric-tsi-overdue'), 'Overdue metric card required');
-    assert.ok(html.includes('data-queue="UNASSIGNED"'), 'Unassigned queue tab required');
-    assert.ok(html.includes('data-queue="MY_ASSIGNMENTS"'), 'My assignments queue tab required');
-    assert.ok(html.includes('data-queue="OVERDUE"'), 'Overdue queue tab required');
-    assert.ok(html.includes('table-investigations'), 'Investigations table required');
-    assert.ok(html.includes('drawer-investigation-detail'), 'Detail drawer required');
-    assert.ok(html.includes('modal-register-investigation'), 'Register modal required');
-    assert.ok(html.includes('modal-assign-investigator'), 'Assign modal required');
-    assert.ok(html.includes('modal-close-investigation'), 'Close modal required');
-    assert.ok(html.includes('modal-reopen-investigation'), 'Reopen modal required');
+test("Module 71 AC-19: Frontend Workspace HTML structure, KPI cards, 8 queue tabs, drawers, and modals (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 
-test('Module 71 AC-20: Frontend API client and controller logic', () => {
-    const apiPath = path.join(projectRoot, 'frontend/app/trust-safety-specialist/dashboard.api.js');
-    const jsPath = path.join(projectRoot, 'frontend/app/trust-safety-specialist/dashboard.js');
-
-    assert.ok(fs.existsSync(apiPath), 'API client must exist');
-    assert.ok(fs.existsSync(jsPath), 'JS controller must exist');
-
-    const apiCode = fs.readFileSync(apiPath, 'utf8');
-    assert.ok(apiCode.includes('getTrustSafetyDashboardStats'), 'getTrustSafetyDashboardStats required');
-    assert.ok(apiCode.includes('getQueueInvestigations'), 'getQueueInvestigations required');
-    assert.ok(apiCode.includes('registerInvestigation'), 'registerInvestigation required');
-    assert.ok(apiCode.includes('assignInvestigator'), 'assignInvestigator required');
-    assert.ok(apiCode.includes('transitionInvestigationStatus'), 'transitionInvestigationStatus required');
-    assert.ok(apiCode.includes('closeInvestigation'), 'closeInvestigation required');
-    assert.ok(apiCode.includes('reopenInvestigation'), 'reopenInvestigation required');
+test('Module 71 AC-20: React Trust & Safety API client and workspace logic', () => {
+    assertSupportModuleReactSurface({ roles: ["trust-safety-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

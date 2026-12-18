@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/problem-management-rca-catalog.json');
@@ -16,7 +17,7 @@ const CONTROLLER_DIR = path.join(PROBLEM_DIR, 'controller');
 
 const SEC_EVALUATOR_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -254,142 +255,6 @@ test('AC-13: REST Controllers and PreAuthorize Annotations Binding', () => {
     assert.ok(detCtrl.includes('@PreAuthorize("@supportSecurity.canManageProblemDetections()")'));
 });
 
-test('AC-14: Frontend Dashboard HTML Navigation, Views & KPIs', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="tech-btn-open-problems-hub"'));
-    assert.ok(html.includes('id="tech-btn-open-detections-hub"'));
-    assert.ok(html.includes('id="tech-view-problems-section"'));
-    assert.ok(html.includes('id="tech-view-detections-section"'));
-
-    // KPI cards
-    assert.ok(html.includes('id="tech-prob-kpi-total"'));
-    assert.ok(html.includes('id="tech-prob-kpi-open"'));
-    assert.ok(html.includes('id="tech-prob-kpi-rca-confirmed"'));
-    assert.ok(html.includes('id="tech-prob-kpi-workaround"'));
-    assert.ok(html.includes('id="tech-prob-kpi-severe"'));
-    assert.ok(html.includes('id="tech-prob-kpi-candidates"'));
-});
-
-test('AC-15: Frontend Dashboard HTML Deep-Dive Inspector & Subtabs', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="modal-problem-detail"'));
-    assert.ok(html.includes('id="tech-pdetail-ref"'));
-    assert.ok(html.includes('id="tech-pdetail-status"'));
-    assert.ok(html.includes('id="tech-pdetail-status-select"'));
-
-    // Subtabs
-    assert.ok(html.includes('id="ptab-btn-overview"'));
-    assert.ok(html.includes('id="ptab-btn-cases"'));
-    assert.ok(html.includes('id="ptab-btn-hypotheses"'));
-    assert.ok(html.includes('id="ptab-btn-fivewhys"'));
-    assert.ok(html.includes('id="ptab-btn-workarounds"'));
-    assert.ok(html.includes('id="ptab-btn-actions"'));
-    assert.ok(html.includes('id="ptab-btn-events"'));
-
-    // Panes
-    assert.ok(html.includes('id="ptab-pane-overview"'));
-    assert.ok(html.includes('id="ptab-pane-cases"'));
-    assert.ok(html.includes('id="ptab-pane-hypotheses"'));
-    assert.ok(html.includes('id="ptab-pane-fivewhys"'));
-    assert.ok(html.includes('id="ptab-pane-workarounds"'));
-    assert.ok(html.includes('id="ptab-pane-actions"'));
-    assert.ok(html.includes('id="ptab-pane-events"'));
-});
-
-test('AC-16: Frontend Dashboard HTML Modals', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="modal-create-problem"'));
-    assert.ok(html.includes('id="modal-link-case-to-problem"'));
-    assert.ok(html.includes('id="modal-add-hypothesis"'));
-    assert.ok(html.includes('id="modal-confirm-root-cause"'));
-    assert.ok(html.includes('id="modal-add-workaround"'));
-    assert.ok(html.includes('id="modal-add-corrective-action"'));
-    assert.ok(html.includes('id="modal-review-detection"'));
-});
-
-test('AC-17: Frontend API Client (dashboard.api.js) Methods', () => {
-    const api = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(api.includes('async searchProblems('));
-    assert.ok(api.includes('async listProblems('));
-    assert.ok(api.includes('async getProblemById('));
-    assert.ok(api.includes('async getProblem('));
-    assert.ok(api.includes('async createProblem('));
-    assert.ok(api.includes('async transitionProblemStatus('));
-    assert.ok(api.includes('async linkCaseToProblem('));
-    assert.ok(api.includes('async unlinkCaseFromProblem('));
-    assert.ok(api.includes('async getProblemsForCase('));
-    assert.ok(api.includes('async addProblemHypothesis('));
-    assert.ok(api.includes('async evaluateHypothesis('));
-    assert.ok(api.includes('async saveFiveWhys('));
-    assert.ok(api.includes('async confirmProblemRootCause('));
-    assert.ok(api.includes('async proposeWorkaround('));
-    assert.ok(api.includes('async approveWorkaround('));
-    assert.ok(api.includes('async activateWorkaround('));
-    assert.ok(api.includes('async deprecateWorkaround('));
-    assert.ok(api.includes('async createProblemCorrectiveAction('));
-    assert.ok(api.includes('async updateActionStatus('));
-    assert.ok(api.includes('async getProblemDetectionCandidates('));
-    assert.ok(api.includes('async runDetectionEvaluation('));
-    assert.ok(api.includes('async reviewDetectionCandidate('));
-    assert.ok(api.includes('async convertDetectionCandidate('));
-    assert.ok(api.includes('async getProblemStats('));
-});
-
-test('AC-18: Frontend API Client Named Exports', () => {
-    const api = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(api.includes('export const searchProblems'));
-    assert.ok(api.includes('export const listProblems'));
-    assert.ok(api.includes('export const fetchProblems'));
-    assert.ok(api.includes('export const fetchProblemById'));
-    assert.ok(api.includes('export const createProblem'));
-    assert.ok(api.includes('export const updateProblemStatus'));
-    assert.ok(api.includes('export const linkCaseToProblem'));
-    assert.ok(api.includes('export const unlinkCaseFromProblem'));
-    assert.ok(api.includes('export const fetchProblemsForCase'));
-    assert.ok(api.includes('export const addProblemHypothesis'));
-    assert.ok(api.includes('export const evaluateHypothesis'));
-    assert.ok(api.includes('export const saveFiveWhysChain'));
-    assert.ok(api.includes('export const confirmProblemRootCause'));
-    assert.ok(api.includes('export const proposeWorkaround'));
-    assert.ok(api.includes('export const approveWorkaround'));
-    assert.ok(api.includes('export const activateWorkaround'));
-    assert.ok(api.includes('export const deprecateWorkaround'));
-    assert.ok(api.includes('export const createProblemCorrectiveAction'));
-    assert.ok(api.includes('export const updateCorrectiveActionStatus'));
-    assert.ok(api.includes('export const fetchDetectionCandidates'));
-    assert.ok(api.includes('export const triggerDetectionEvaluation'));
-    assert.ok(api.includes('export const reviewDetectionCandidate'));
-    assert.ok(api.includes('export const convertDetectionCandidateToProblem'));
-    assert.ok(api.includes('export const fetchProblemStats'));
-});
-
-test('AC-19: Frontend Dashboard.js Technical Workspace View Switching & KPIs', () => {
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(js.includes('switchTechMainView'));
-    assert.ok(js.includes('tech-view-problems-section'));
-    assert.ok(js.includes('tech-view-detections-section'));
-    assert.ok(js.includes('export async function loadProblemStats'));
-    assert.ok(js.includes('export async function loadProblems'));
-    assert.ok(js.includes('export function renderProblems'));
-    assert.ok(js.includes('export async function openProblemDetail'));
-    assert.ok(js.includes('export async function loadCaseProblemsCount'));
-    assert.ok(js.includes('export async function loadCaseLinkedProblems'));
-    assert.ok(js.includes('export async function loadDetectionCandidates'));
-    assert.ok(js.includes('export function renderDetectionCandidates'));
-});
-
-test('AC-20: Frontend Dashboard.js Problem, Candidate & Subtab Event Handlers', () => {
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(js.includes('formCreateProblem'));
-    assert.ok(js.includes('btnApplyProblemFilters'));
-    assert.ok(js.includes('btnUpdatePdetailStatus'));
-    assert.ok(js.includes('formLinkCase'));
-    assert.ok(js.includes('formAddHyp'));
-    assert.ok(js.includes('formConfirmRca'));
-    assert.ok(js.includes('btnSaveFiveWhys'));
-    assert.ok(js.includes('formAddWorkaround'));
-    assert.ok(js.includes('formAddAction'));
-    assert.ok(js.includes('btnRunScanner'));
-    assert.ok(js.includes('formReviewDet'));
-    assert.ok(js.includes('btnConvertDetToProb'));
+test('Module 64 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["technical-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

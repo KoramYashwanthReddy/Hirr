@@ -39,12 +39,16 @@ public class JobQuotaRedisCoordinator {
   end
   return 1
   """,Long.class);
- @Around("execution(* com.hyrrapp.modules.jobs.service.impl.JobEntitlementServiceImpl.enforceAndConsumePostingCredit(..)) || execution(* com.hyrrapp.modules.jobs.service.impl.JobEntitlementServiceImpl.enforceAndReserveActiveSlot(..))")
+ @Around("execution(* com.hyrrapp.modules.jobs.service.JobEntitlementService+.enforceAndConsumePostingCredit(..)) || execution(* com.hyrrapp.modules.jobs.service.JobEntitlementService+.enforceAndReserveActiveSlot(..))")
  public Object coordinate(ProceedingJoinPoint call) throws Throwable {
   if(!enabled) return call.proceed();
   Object[] args=call.getArgs();String operation=call.getSignature().getName();
+  // The public compatibility overloads put jobId before actorUsername.
+  if(args.length==5) args=new Object[]{args[0],args[1],args[3],args[2],args[4],"POST_JOB"};
+  else if(args.length==4) args=new Object[]{args[0],args[1],args[3],args[2],null,"RESERVE_ACTIVE_SLOT"};
   String scope=args[1]!=null?"company:"+args[1]:"user:"+args[0];
-  String request=args[4]==null?"job:"+args[3]+":"+args[5]:args[4].toString();
+  // Missing client keys are distinct operations (including create-before-ID and reopen).
+  String request=args[4]==null || args[4].toString().isBlank()?UUID.randomUUID().toString():args[4].toString();
   String suffix=scope+":"+operation+":"+hash(request);
   String reservation="hirr:jobs:quota:reserve:"+suffix,idempotency="hirr:jobs:quota:idempotency:"+suffix;
   String token=UUID.randomUUID().toString(),fingerprint=hash(operation+":"+args[3]+":"+args[5]);

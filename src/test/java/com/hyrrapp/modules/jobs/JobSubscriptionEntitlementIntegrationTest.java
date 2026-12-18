@@ -183,6 +183,8 @@ public class JobSubscriptionEntitlementIntegrationTest {
         when(userRepository.findById(201L)).thenReturn(Optional.of(recruiterUser));
         when(companyRepository.findById(501L)).thenReturn(Optional.of(companyA));
         when(companyRepository.findById(502L)).thenReturn(Optional.of(companyB));
+        when(companyRepository.findByIdForUpdate(501L)).thenReturn(Optional.of(companyA));
+        when(companyRepository.findByIdForUpdate(502L)).thenReturn(Optional.of(companyB));
 
         lenient().when(jobPostingQuotaRepository.save(any(JobPostingQuota.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));

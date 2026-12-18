@@ -14,7 +14,7 @@ describe('SRUI-08 Support Permissions & Role-to-Permission Governance', () => {
   const permissionEnumPath = path.resolve('src/main/java/com/hyrrapp/modules/support/authorization/entity/SupportPermission.java');
   const registryClassPath = path.resolve('src/main/java/com/hyrrapp/modules/support/authorization/entity/SupportRolePermissionRegistry.java');
   const serviceImplPath = path.resolve('src/main/java/com/hyrrapp/modules/support/authorization/service/impl/SupportAuthorizationServiceImpl.java');
-  const schemaSqlPath = path.resolve('src/main/resources/db/schema.sql');
+  const schemaSqlPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
   const jsonRegistryPath = path.resolve('src/main/resources/architecture/support-authorization-policy-registry.json');
   const testSuitePath = path.resolve('src/test/java/com/hyrrapp/modules/support/authorization/SupportPermissionMappingTest.java');
 
@@ -89,8 +89,7 @@ describe('SRUI-08 Support Permissions & Role-to-Permission Governance', () => {
 
     assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS support_role_permissions'), 'schema.sql must contain support_role_permissions');
     assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS support_permissions'), 'schema.sql must contain support_permissions');
-    assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS support_access_denials'), 'schema.sql must contain support_access_denials');
-    assert.ok(schema.includes('^^^'), 'schema.sql must use ^^^ statement delimiter');
+    assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS support_access_denials'), 'V1_57 must contain support_access_denials');
   });
 
   it('Suite 5: Module 17 Policy Registry Backward Compatibility', () => {

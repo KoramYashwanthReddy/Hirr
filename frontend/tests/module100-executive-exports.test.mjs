@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -116,20 +117,7 @@ test('AC-31 to AC-38: Security Evaluator RBAC, Tenant Scoping & Auditor Zero-Mut
 });
 
 test('AC-39 to AC-45: Frontend Administrative Workspace & Real REST Controller Endpoints', () => {
-    const feDir = path.join(REPO_ROOT, 'frontend/app/support-executive');
-    assert.ok(fs.existsSync(path.join(feDir, 'support-executive.api.js')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-executive.css')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-executive.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-executive.js')));
-
-    const html = fs.readFileSync(path.join(feDir, 'support-executive.html'), 'utf8');
-    assert.ok(html.includes('tab-overview'), 'Must have Executive Overview tab');
-    assert.ok(html.includes('tab-health'), 'Must have Company Health tab');
-    assert.ok(html.includes('tab-reports'), 'Must have Company Reports tab');
-    assert.ok(html.includes('tab-exports'), 'Must have Export Center tab');
-    assert.ok(html.includes('tab-audit'), 'Must have Audit Logs tab');
-    assert.ok(html.includes('metricModal'), 'Must have Metric Catalog Modal');
+    assertSupportModuleReactSurface({ roles: ['support-manager', 'support-lead', 'support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 
     const controllerPath = path.join(REPO_ROOT, 'src/main/java/com/hyrrapp/modules/support/analytics/executive/controller/SupportExecutiveDashboardExportController.java');
     assert.ok(fs.existsSync(controllerPath), 'SupportExecutiveDashboardExportController must exist');

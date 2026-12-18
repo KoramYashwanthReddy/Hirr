@@ -13,37 +13,11 @@ interface Props {
 
 export const IamRoleManagementSection: React.FC<Props> = ({ activeRole }) => {
   const {
-    roles,
-    requests,
-    capabilities,
-    selectedDetail,
-    identities,
-    comparison,
-    search,
-    setSearch,
-    scopeType,
-    setScopeType,
-    classification,
-    setClassification,
-    lifecycle,
-    setLifecycle,
-    protectedOnly,
-    setProtectedOnly,
-    sortBy,
-    setSortBy,
-    sortDir,
-    setSortDir,
-    page,
-    setPage,
-    loading,
-    submitting,
-    error,
-    actionMessage,
-    refresh,
-    selectRole,
-    compareRoleVersions,
-    runAction,
-    setSelectedDetail,
+    roles, requests, capabilities, selectedDetail, identities, comparison,
+    search, setSearch, scopeType, setScopeType, classification, setClassification,
+    lifecycle, setLifecycle, protectedOnly, setProtectedOnly, sortBy, setSortBy,
+    sortDir, setSortDir, page, setPage, loading, submitting, error, actionMessage,
+    refresh, selectRole, compareRoleVersions, runAction, setSelectedDetail,
   } = useIamRoleManagement();
 
   const [modalMode, setModalMode] = useState<ModalMode>(null);
@@ -217,18 +191,7 @@ export const IamRoleManagementSection: React.FC<Props> = ({ activeRole }) => {
                           <button
                             type="button"
                             disabled={submitting}
-                            onClick={() =>
-                              void runAction(
-                                () =>
-                                  iamAdminApi.decideRequest(req.id, {
-                                    expectedVersion: req.version,
-                                    approve: true,
-                                    reason: 'Independent governance approval',
-                                    correlationId: `m51-app-${req.id}`,
-                                  }),
-                                `Approved request ${req.requestCode}`,
-                              )
-                            }
+                            onClick={() => void runAction(() => iamAdminApi.decideRequest(req.id, { expectedVersion: req.version, approve: true, reason: 'Independent governance approval', correlationId: `m51-app-${req.id}` }), `Approved request ${req.requestCode}`)}
                             className="rounded bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white"
                           >
                             Approve
@@ -236,18 +199,7 @@ export const IamRoleManagementSection: React.FC<Props> = ({ activeRole }) => {
                           <button
                             type="button"
                             disabled={submitting}
-                            onClick={() =>
-                              void runAction(
-                                () =>
-                                  iamAdminApi.decideRequest(req.id, {
-                                    expectedVersion: req.version,
-                                    approve: false,
-                                    reason: 'Rejected by governance reviewer',
-                                    correlationId: `m51-rej-${req.id}`,
-                                  }),
-                                `Rejected request ${req.requestCode}`,
-                              )
-                            }
+                            onClick={() => void runAction(() => iamAdminApi.decideRequest(req.id, { expectedVersion: req.version, approve: false, reason: 'Rejected by governance reviewer', correlationId: `m51-rej-${req.id}` }), `Rejected request ${req.requestCode}`)}
                             className="rounded bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white"
                           >
                             Reject
@@ -258,17 +210,7 @@ export const IamRoleManagementSection: React.FC<Props> = ({ activeRole }) => {
                         <button
                           type="button"
                           disabled={submitting}
-                          onClick={() =>
-                            void runAction(
-                              () =>
-                                iamAdminApi.publishRequest(req.id, {
-                                  expectedVersion: req.version,
-                                  reason: 'Publish approved role change',
-                                  correlationId: `m51-pub-${req.id}`,
-                                }),
-                              `Publish executed for ${req.requestCode}`,
-                            )
-                          }
+                          onClick={() => void runAction(() => iamAdminApi.publishRequest(req.id, { expectedVersion: req.version, reason: 'Publish approved role change', correlationId: `m51-pub-${req.id}` }), `Publish executed for ${req.requestCode}`)}
                           className="rounded bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white dark:bg-blue-600"
                         >
                           Publish
@@ -288,22 +230,10 @@ export const IamRoleManagementSection: React.FC<Props> = ({ activeRole }) => {
         targetRole={selectedDetail?.summary ?? null}
         submitting={submitting}
         onClose={() => setModalMode(null)}
-        onSubmitCreate={(payload) => {
-          setModalMode(null);
-          void runAction(() => iamAdminApi.submitCreateRequest(payload), 'Role creation request submitted');
-        }}
-        onSubmitClone={(roleId, payload) => {
-          setModalMode(null);
-          void runAction(() => iamAdminApi.submitCloneRequest(roleId, payload), 'Role clone request submitted');
-        }}
-        onSubmitMetadata={(roleId, payload) => {
-          setModalMode(null);
-          void runAction(() => iamAdminApi.submitMetadataRequest(roleId, payload), 'Metadata update request submitted');
-        }}
-        onSubmitLifecycle={(roleId, payload) => {
-          setModalMode(null);
-          void runAction(() => iamAdminApi.submitLifecycleRequest(roleId, payload), 'Lifecycle change request submitted');
-        }}
+        onSubmitCreate={(p) => { setModalMode(null); void runAction(() => iamAdminApi.submitCreateRequest(p), 'Role creation request submitted'); }}
+        onSubmitClone={(id, p) => { setModalMode(null); void runAction(() => iamAdminApi.submitCloneRequest(id, p), 'Role clone request submitted'); }}
+        onSubmitMetadata={(id, p) => { setModalMode(null); void runAction(() => iamAdminApi.submitMetadataRequest(id, p), 'Metadata update request submitted'); }}
+        onSubmitLifecycle={(id, p) => { setModalMode(null); void runAction(() => iamAdminApi.submitLifecycleRequest(id, p), 'Lifecycle change request submitted'); }}
       />
     </section>
   );

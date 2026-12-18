@@ -143,7 +143,7 @@ describe('Module 77 — Credit Redemption Center & Upgrade Experience Tests', ()
 
         it('links directly to Redemption Center from Credits Wallet redemption guidance modal', () => {
             assert.ok(wallet.includes('/app/user/redemption-center/redemption-center.html'), 'Wallet must link to redemption center');
-            assert.ok(wallet.includes('Credit Redemption Center (Module 77)'), 'Wallet must highlight Module 77 Redemption Center');
+            assert.ok(wallet.includes('Credit Redemption Center'), 'Wallet must highlight Credit Redemption Center');
         });
     });
 });

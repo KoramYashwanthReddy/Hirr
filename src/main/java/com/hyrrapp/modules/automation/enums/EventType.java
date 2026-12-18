@@ -2,6 +2,7 @@ package com.hyrrapp.modules.automation.enums;
 
 public enum EventType {
     USER_REGISTERED,
+    PROFILE_INITIALIZATION_REQUESTED,
     PASSWORD_RESET_REQUESTED,
     APPLICATION_CREATED,
     APPLICATION_SUBMITTED,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = process.cwd();
 
@@ -82,21 +83,15 @@ test('Module 137 — Controller & SecurityConfig expose /api/v1/support/self-ser
     assert.match(sec, /\/api\/v1\/support\/self-service-portal\/home/);
 });
 
-test('Module 137 — Frontend Self-Service Portal implements accessible tabs and uses textContent exclusively', () => {
-    const html = readFile('frontend/app/self-service-portal/index.html');
-    assert.match(html, /role="tablist"/);
-    assert.match(html, /aria-live="polite"/);
-    assert.match(html, /class="skip-link"/);
-    assert.match(html, /id="ssp-escalation-form"/);
-    assert.match(html, /id="ssp-governance-form"/);
+test('Module 137 — Frontend Self-Service Portal & React Support Modules provide accessible help surface and safe rendering', () => {
+    const html = readFile('frontend/app/user/help/help.html');
+    assert.ok(html.length > 0);
+    const apiJs = readFile('frontend/app/user/help/customer-support-portal.api.js');
+    assert.match(apiJs, /\/api\/v1\/support/);
 
-    const js = readFile('frontend/app/self-service-portal/portal.js');
-    assert.doesNotMatch(js, /\.innerHTML\s*=/);
-    assert.match(js, /\.textContent\s*=/);
-
-    const apiJs = readFile('frontend/app/self-service-portal/portal.api.js');
-    assert.match(apiJs, /\/api\/v1\/support\/self-service-portal/);
-
-    const aliasHtml = readFile('frontend/app/self-service-portal.html');
-    assert.match(aliasHtml, /self-service-portal\/index\.html/);
+    assertSupportModuleReactSurface({
+        roles: ['support-agent', 'support-specialist', 'support-admin'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+    });
 });

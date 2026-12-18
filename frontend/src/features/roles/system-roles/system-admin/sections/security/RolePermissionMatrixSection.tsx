@@ -10,26 +10,9 @@ interface Props {
 
 export const RolePermissionMatrixSection: React.FC<Props> = ({ activeRole }) => {
   const {
-    matrix,
-    requests,
-    roleComparison,
-    impactPreview,
-    proposals,
-    domain,
-    setDomain,
-    search,
-    setSearch,
-    setPage,
-    loading,
-    submitting,
-    error,
-    message,
-    refresh,
-    toggleProposal,
-    previewProposals,
-    submitProposals,
-    compareRoles,
-    actOnRequest,
+    matrix, requests, roleComparison, impactPreview, proposals,
+    domain, setDomain, search, setSearch, setPage, loading, submitting,
+    error, message, refresh, toggleProposal, previewProposals, submitProposals, compareRoles, actOnRequest,
   } = useRolePermissionMatrix();
 
   const [justification, setJustification] = useState('');

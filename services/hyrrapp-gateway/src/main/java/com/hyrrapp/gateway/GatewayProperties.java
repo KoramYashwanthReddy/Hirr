@@ -19,6 +19,11 @@ public class GatewayProperties {
     private int defaultConnectTimeoutMs = 3000;
     private int defaultReadTimeoutMs = 5000;
     private boolean cutoverIdentity = false;
+    /**
+     * Independent release gate for identity routing. A cutover request alone must
+     * never move authentication traffic before parity and data reconciliation pass.
+     */
+    private boolean identityCutoverReady = false;
     private boolean cutoverProfile = false;
     private boolean cutoverCompany = false;
     private boolean cutoverInterview = false;

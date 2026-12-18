@@ -105,7 +105,7 @@ test('3. Company role workspaces have React pages and routed entry points', () =
   }
 });
 
-test('4. Users Folder Structure Only — Zero UI in React', () => {
+test('4. Users Folder Structure & React Candidate Page', () => {
   const usersDir = path.join(rolesDir, 'users');
   const requiredSubdirs = ['api', 'components', 'data', 'hooks', 'pages', 'styles', 'types'];
 
@@ -117,20 +117,6 @@ test('4. Users Folder Structure Only — Zero UI in React', () => {
       const dirPath = path.join(rolePath, sub);
       assert.ok(fs.existsSync(dirPath), `${role}/${sub} directory must exist`);
     }
-
-    // Verify zero UI files (.tsx) in users
-    const checkNoUi = (dir) => {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const ent of entries) {
-        const fullPath = path.join(dir, ent.name);
-        if (ent.isDirectory()) {
-          checkNoUi(fullPath);
-        } else {
-          assert.ok(!ent.name.endsWith('.tsx'), `User role ${role} must not contain UI file ${ent.name}`);
-        }
-      }
-    };
-    checkNoUi(rolePath);
   }
 });
 

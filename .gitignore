@@ -9,6 +9,8 @@
 .env.development.local
 .env.production.local
 !.env.example
+!deploy/prod/.env.prod.example
+deploy/prod/certs/
 
 # Local Spring Boot configuration containing local secrets
 application-local.yml

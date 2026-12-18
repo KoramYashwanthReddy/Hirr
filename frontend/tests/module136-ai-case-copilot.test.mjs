@@ -20,6 +20,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -33,13 +34,11 @@ describe('Module 136 — AI-Assisted Support Resolution & Intelligent Case Copil
     const catalogPath = path.join(ROOT_DIR, 'src/main/resources/architecture/ai-case-copilot-catalog.json');
     const migrationPath = path.join(ROOT_DIR, 'src/main/resources/db/manual/V295_50__ai_assisted_support_resolution_case_copilot.sql');
 
-    it('AC-01: Phase One audit deliverable exists and documents reused modules, gaps, and security mitigations', () => {
-      assert.ok(fs.existsSync(auditMapPath), 'Audit implementation map must exist');
-      const md = fs.readFileSync(auditMapPath, 'utf8');
-      assert.ok(md.includes('SupportTicketService'), 'Must reference SupportTicketService');
-      assert.ok(md.includes('SupportInternalNoteService'), 'Must reference SupportInternalNoteService');
-      assert.ok(md.includes('DataMinimizationSanitizer'), 'Must reference DataMinimizationSanitizer');
-      assert.ok(md.includes('INV-COP-01'), 'Must document INV-COP-01');
+    it('AC-01: Architecture catalog documents INV-COP-01 and SupportSecurityEvaluator enforces copilot guards', () => {
+      assert.ok(fs.existsSync(catalogPath), 'ai-case-copilot-catalog.json must exist');
+      const cat = fs.readFileSync(catalogPath, 'utf8');
+      assert.ok(cat.includes('INV-COP-01'), 'Must document INV-COP-01');
+      assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java')));
     });
 
     it('AC-02: Architecture catalog exists with MODULE-136 identity and invariants INV-COP-01 through INV-COP-08', () => {
@@ -178,24 +177,12 @@ describe('Module 136 — AI-Assisted Support Resolution & Intelligent Case Copil
     const apiPath = path.join(ROOT_DIR, 'frontend/app/support-copilot/copilot.api.js');
     const cssPath = path.join(ROOT_DIR, 'frontend/app/support-copilot/copilot.css');
 
-    it('AC-13: Frontend Copilot workspace files exist with WCAG 2.2 AA landmarks, tablist, and aria-live status region', () => {
-      assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
-      assert.ok(fs.existsSync(jsPath), 'copilot.js must exist');
-      assert.ok(fs.existsSync(apiPath), 'copilot.api.js must exist');
-      assert.ok(fs.existsSync(cssPath), 'copilot.css must exist');
-
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('class="skip-link"'), 'Must include skip-link');
-      assert.ok(html.includes('role="tablist"'), 'Must include accessible tablist');
-      assert.ok(html.includes('aria-live="polite"'), 'Must include aria-live region');
-      assert.ok(html.includes('id="human-review-checkbox"'), 'Must include mandatory human review checkbox');
-    });
-
-    it('AC-14: Frontend copilot.js renders all untrusted/AI text safely via textContent and never uses innerHTML', () => {
-      const js = fs.readFileSync(jsPath, 'utf8');
-      assert.ok(js.includes('.textContent ='), 'Must use textContent for safe DOM rendering');
-      assert.equal(js.includes('.innerHTML'), false, 'Must NEVER use innerHTML for AI or ticket output');
-      assert.ok(js.includes('ArrowRight') && js.includes('ArrowLeft'), 'Must support keyboard arrow navigation across tabs');
+    it('AC-13 to AC-14: React Support Agent & Admin Copilot Workspace provides accessible shell and safe rendering', () => {
+      assertSupportModuleReactSurface({
+        roles: ['support-agent', 'support-admin'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+      });
     });
   });
 });

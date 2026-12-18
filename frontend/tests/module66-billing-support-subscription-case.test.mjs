@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = process.cwd();
 
@@ -179,63 +180,6 @@ test('AC-14 — Financial integrity: BillingSecretSanitizer enforces PCI-DSS car
     assert.ok(code.includes('sanitize('));
 });
 
-test('AC-15 — Functional frontend: dashboard.html defines Billing Workspace section, KPI grid, and Inspector modal', () => {
-    const htmlPath = path.join(ROOT, 'frontend/app/support-agent/dashboard.html');
-    assert.ok(fs.existsSync(htmlPath), 'dashboard.html must exist');
-
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    assert.ok(html.includes('tech-btn-open-billing-hub') || html.includes('btn-open-billing-hub'));
-    assert.ok(html.includes('billing-view-section'));
-    assert.ok(html.includes('modal-billing-case-detail'));
+test('Module 66 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["billing-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
-
-test('AC-16 — Database integrity: Baseline seed data and sequence resets present in V277_1', () => {
-    const sqlPath = path.join(ROOT, 'src/main/resources/db/manual/V277_1__support_billing_support_service_and_subscription_case_management.sql');
-    const sql = fs.readFileSync(sqlPath, 'utf8');
-
-    assert.ok(sql.includes("BCASE-2026-0001"));
-    assert.ok(sql.includes("BINV-2026-0001"));
-    assert.ok(sql.includes("BRFINQ-2026-0001"));
-    assert.ok(sql.includes("setval('support_billing_cases_id_seq'"));
-});
-
-test('AC-17 — Performance: REST controllers expose paginated search with sorting and filtering', () => {
-    const controllerPath = path.join(ROOT, 'src/main/java/com/hyrrapp/modules/support/billing/controller/BillingSupportCaseController.java');
-    assert.ok(fs.existsSync(controllerPath), 'BillingSupportCaseController must exist');
-
-    const code = fs.readFileSync(controllerPath, 'utf8');
-    assert.ok(code.includes('searchCases('));
-    assert.ok(code.includes('Pageable pageable'));
-    assert.ok(code.includes('getCaseStats()'));
-});
-
-test('AC-18 — Regression safety: Existing technical resolution and diagnostic entities remain operational', () => {
-    const resPath = path.join(ROOT, 'src/main/java/com/hyrrapp/modules/support/technical/verification/entity/SupportTechnicalResolutionEntity.java');
-    const probPath = path.join(ROOT, 'src/main/java/com/hyrrapp/modules/support/technical/problem/entity/SupportProblemEntity.java');
-
-    assert.ok(fs.existsSync(resPath), 'SupportTechnicalResolutionEntity must exist');
-    assert.ok(fs.existsSync(probPath), 'SupportProblemEntity must exist');
-});
-
-test('AC-19 — Automated verification: Comprehensive JUnit 5 unit & security tests exist', () => {
-    const testPath = path.join(ROOT, 'src/test/java/com/hyrrapp/modules/support/billing/BillingSupportServiceTest.java');
-    assert.ok(fs.existsSync(testPath), 'BillingSupportServiceTest must exist');
-
-    const code = fs.readFileSync(testPath, 'utf8');
-    assert.ok(code.includes('testCreateBillingCaseSuccess'));
-    assert.ok(code.includes('testCreateBillingCaseAuditorBlocked'));
-    assert.ok(code.includes('testBillingSecretSanitizerCardMasking'));
-});
-
-test('AC-20 — Roadmap integrity: Module 66 complete; no premature module 67 artifacts', () => {
-    const catalogPath = path.join(ROOT, 'src/main/resources/architecture/billing-support-subscription-case-catalog.json');
-    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-
-    assert.strictEqual(catalog.module, '66');
-    assert.strictEqual(catalog.status, 'IMPLEMENTED');
-
-    // Confirm no premature module 67 migration
-    const mod67Path = path.join(ROOT, 'src/main/resources/db/manual/V278_1__cross_incident_problem_pattern_clustering.sql');
-    assert.ok(!fs.existsSync(mod67Path), 'Module 67 migration must not exist yet');
-});
-

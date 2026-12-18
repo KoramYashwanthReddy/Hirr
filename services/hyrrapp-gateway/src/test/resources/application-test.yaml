@@ -6,3 +6,30 @@ hyrrapp:
   services:
     local-service-name: hirrapp-gateway
     internal-service-key: internal-service-secret-key-min-32-chars-long
+    endpoints:
+      core:
+        baseUrl: http://127.0.0.1:59991
+      notification:
+        baseUrl: http://127.0.0.1:59992
+      billing:
+        baseUrl: http://127.0.0.1:59993
+      identity:
+        baseUrl: http://127.0.0.1:59994
+      profile:
+        baseUrl: http://127.0.0.1:59995
+      company:
+        baseUrl: http://127.0.0.1:59996
+      recommendation:
+        baseUrl: http://127.0.0.1:59997
+      search:
+        baseUrl: http://127.0.0.1:59998
+      interview:
+        baseUrl: http://127.0.0.1:59999
+      social:
+        baseUrl: http://127.0.0.1:59990
+      messaging:
+        baseUrl: http://127.0.0.1:59989
+      governance:
+        baseUrl: http://127.0.0.1:59988
+      jobs:
+        baseUrl: http://127.0.0.1:59987

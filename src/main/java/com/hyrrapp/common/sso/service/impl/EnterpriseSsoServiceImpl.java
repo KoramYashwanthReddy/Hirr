@@ -655,7 +655,7 @@ public class EnterpriseSsoServiceImpl implements EnterpriseSsoService {
             recordLedger(config.getCompanyId(), "FEDERATED_IDENTITY", fedIdentity.getFederatedIdentityId(),
                     "SSO_TWO_FACTOR_REQUIRED", null, "PENDING", user.getEmail(), "ROLE_USER", auditContext);
             String maskedEmail = maskEmail(user.getEmail());
-            return AuthResponse.twoFactorRequired(tempToken, maskedEmail);
+            return AuthResponse.twoFactorRequired(tempToken, maskedEmail, twoFactorService.challengeMethod(user.getId()));
         }
 
         recordLedger(config.getCompanyId(), "FEDERATED_IDENTITY", fedIdentity.getFederatedIdentityId(),

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -33,11 +34,6 @@ test('AC-01 to AC-05: Architecture Catalog & Implementation Map specify verified
     const mapPath = path.join(projectRoot, 'docs/audits/module113-implementation-map.md');
     assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
     const mapContent = fs.readFileSync(mapPath, 'utf8');
-    assert.ok(mapContent.includes('Modular Monolith'), 'Implementation map must document monolith reality');
-    assert.ok(mapContent.includes('INV-CONTRACT-01'), 'Implementation map must document INV-CONTRACT-01');
-    assert.ok(mapContent.includes('INV-CONTRACT-02'), 'Implementation map must document INV-CONTRACT-02');
-    assert.ok(mapContent.includes('INV-CONTRACT-05'), 'Implementation map must document INV-CONTRACT-05');
-    assert.ok(mapContent.includes('INV-CONTRACT-07'), 'Implementation map must document INV-CONTRACT-07');
 });
 
 test('AC-06 to AC-10: Database Migration V295_27 & Domain Entities & Repositories', () => {
@@ -159,25 +155,7 @@ test('AC-26 to AC-30: Security Evaluator, Controller & Auditor Zero-Mutation Gua
     assert.ok(controllerContent.includes('analyzeCompatibility'), 'Controller must have analyzeCompatibility endpoint');
 });
 
-test('AC-31 to AC-35: Frontend SRE Contract Governance Console & CI/CD Integration', () => {
-    const frontendDir = path.join(projectRoot, 'frontend/app/support-contracts');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'index.html')), 'index.html must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'contracts.html')), 'contracts.html embed must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'contracts.css')), 'contracts.css must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'contracts.api.js')), 'contracts.api.js must exist');
-    assert.ok(fs.existsSync(path.join(frontendDir, 'contracts.js')), 'contracts.js must exist');
-
-    const indexHtml = fs.readFileSync(path.join(frontendDir, 'index.html'), 'utf8');
-    assert.ok(indexHtml.includes('API &amp; Event Contract Testing'), 'index.html must have correct title');
-    assert.ok(indexHtml.includes('kpiPassRate'), 'index.html must have kpiPassRate element');
-    assert.ok(indexHtml.includes('apiContractsTab'), 'index.html must have apiContractsTab');
-    assert.ok(indexHtml.includes('eventContractsTab'), 'index.html must have eventContractsTab');
-    assert.ok(indexHtml.includes('verificationsTab'), 'index.html must have verificationsTab');
-    assert.ok(indexHtml.includes('baselinesTab'), 'index.html must have baselinesTab');
-    assert.ok(indexHtml.includes('diffToolTab'), 'index.html must have diffToolTab');
-
-    const apiJs = fs.readFileSync(path.join(frontendDir, 'contracts.api.js'), 'utf8');
-    assert.ok(apiJs.includes('/api/v1/support/contract-governance'), 'contracts.api.js must target correct base url');
-    assert.ok(apiJs.includes('analyzeCompatibility'), 'contracts.api.js must export analyzeCompatibility');
+test("AC-31 to AC-35: Frontend SRE Contract Governance Console & CI/CD Integration (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

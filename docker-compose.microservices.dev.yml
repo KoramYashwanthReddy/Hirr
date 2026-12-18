@@ -1,0 +1,54 @@
+# ==============================================================================
+# HirrApp Microservices — Local Development Resource Budgets & JVM Tuning
+# Applied automatically by DockerLifecycleBootstrap ONLY in local dev profiles.
+# ==============================================================================
+
+services:
+  postgres-services:
+    mem_limit: 384m
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=100"]
+
+  redis-services:
+    mem_limit: 128m
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}", "--appendonly", "yes", "--maxmemory", "96mb"]
+
+  kafka-services:
+    mem_limit: 640m
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+
+  opensearch-services:
+    mem_limit: 1024m
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx512m"
+      bootstrap.memory_lock: "false"
+      DISABLE_SECURITY_PLUGIN: "true"
+
+  hyrrapp-notification-service:
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m -XX:+UseSerialGC"
+
+  hyrrapp-billing-service:
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m -XX:+UseSerialGC"
+      BILLING_PROVIDER: "${BILLING_PROVIDER:-MOCK}"
+
+  hyrrapp-search-service:
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms192m -Xmx384m -XX:+UseG1GC"
+
+  hyrrapp-core-backend:
+    mem_limit: 2048m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1024m -XX:+UseG1GC"
+
+  hyrrapp-gateway:
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m -XX:+UseSerialGC"
+
+  hyrrapp-frontend:
+    mem_limit: 128m

@@ -19,8 +19,6 @@ import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.AuthService;
 import com.hyrrapp.modules.auth.service.DeviceTrustService;
-import com.hyrrapp.common.iam.entity.UserSecurityProfileEntity;
-import com.hyrrapp.common.iam.repository.UserSecurityProfileRepository;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -29,15 +27,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -57,9 +52,11 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailCommunicationService;
-    private final UserSecurityProfileRepository userSecurityProfileRepository;
 
-    private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
+    /** Optional for source-compatible unit harnesses; present in the Spring runtime. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.automation.service.TransactionalOutboxService transactionalOutboxService;
+
     private static final long ACCOUNT_LOCK_MINUTES = 15;
 
     @Autowired
@@ -68,15 +65,13 @@ public class AuthServiceImpl implements AuthService {
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider tokenProvider,
-                           EmailCommunicationService emailCommunicationService,
-                           UserSecurityProfileRepository userSecurityProfileRepository) {
+                           EmailCommunicationService emailCommunicationService) {
         this.userRepository = userRepository;
         this.passwordResetStore = passwordResetStore;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
         this.emailCommunicationService = emailCommunicationService;
-        this.userSecurityProfileRepository = userSecurityProfileRepository;
     }
 
     /** Keeps legacy test construction source-compatible for non-reset test harnesses. */
@@ -86,7 +81,7 @@ public class AuthServiceImpl implements AuthService {
                            JwtTokenProvider tokenProvider,
                            EmailCommunicationService emailCommunicationService) {
         this(userRepository, null, passwordEncoder, authenticationManager, tokenProvider,
-                emailCommunicationService, null);
+                emailCommunicationService);
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -142,6 +137,18 @@ public class AuthServiceImpl implements AuthService {
 
         User savedUser = userRepository.save(user);
         log.info("Successfully registered new user with ID: {} and email: {}", savedUser.getId(), savedUser.getEmail());
+
+        // The provisioning request commits atomically with the account. The profile
+        // consumer is idempotent by user ID and retries through the shared outbox.
+        if (transactionalOutboxService != null && savedUser.getId() != null) {
+            Map<String, Object> provisioningPayload = new HashMap<>();
+            provisioningPayload.put("firstName", savedUser.getFirstName() != null ? savedUser.getFirstName() : "Candidate");
+            provisioningPayload.put("lastName", savedUser.getLastName() != null ? savedUser.getLastName() : "User");
+            provisioningPayload.put("email", savedUser.getEmail());
+            transactionalOutboxService.recordEvent(
+                    com.hyrrapp.modules.automation.enums.EventType.PROFILE_INITIALIZATION_REQUESTED,
+                    "USER", savedUser.getId(), savedUser.getId(), null, null, provisioningPayload);
+        }
 
         // Send Welcome Email
         try {
@@ -203,7 +210,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = org.springframework.security.core.AuthenticationException.class)
     public AuthResponse login(LoginRequest request) {
         String identifier = request.getEmail().trim();
         User knownUser = userRepository.findByEmail(identifier.toLowerCase(java.util.Locale.ROOT))
@@ -241,8 +248,6 @@ public class AuthServiceImpl implements AuthService {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userPrincipal.getId()));
-        resetFailedLogin(user);
-
         if (passwordEncoder.upgradeEncoding(user.getPassword())) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
             userRepository.save(user);
@@ -257,9 +262,13 @@ public class AuthServiceImpl implements AuthService {
             return AuthResponse.builder()
                     .requiresTwoFactor(true)
                     .twoFactorEmail(user.getEmail())
+                    .twoFactorMethod("EMAIL_OTP")
                     .twoFactorCredentialVersion(user.getCredentialVersion())
+                    .twoFactorUserId(user.getId())
                     .build();
         }
+
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -301,22 +310,17 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void enforceAccountLock(User user) {
-        if (userSecurityProfileRepository == null || user == null) return;
-        UserSecurityProfileEntity profile = userSecurityProfileRepository.findByUserId(user.getId()).orElse(null);
-        if (profile != null && profile.isLocked()) {
-            throw new LockedException("Account is temporarily locked. Please try again later.");
+        if (user != null && user.getLockedUntil() != null && user.getLockedUntil().isAfter(java.time.LocalDateTime.now())) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Invalid username or password");
         }
     }
 
     private void recordFailedLogin(User user) {
-        if (userSecurityProfileRepository == null || user == null) return;
-        UserSecurityProfileEntity profile = userSecurityProfileRepository.findByUserIdForUpdate(user.getId())
-                .orElseGet(() -> UserSecurityProfileEntity.builder().userId(user.getId()).build());
-        int failures = Math.max(0, profile.getFailedLoginCount() == null ? 0 : profile.getFailedLoginCount()) + 1;
-        profile.setFailedLoginCount(failures);
-        if (failures >= MAX_FAILED_LOGIN_ATTEMPTS) {
-            profile.setLockedUntil(Instant.now().plus(ACCOUNT_LOCK_MINUTES, ChronoUnit.MINUTES));
-            profile.setSecurityFlags("ACCOUNT_LOCKED_AFTER_FAILED_LOGIN");
+        if (user == null) return;
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        userRepository.recordFailedAuthentication(user.getId(), now, now.plusMinutes(ACCOUNT_LOCK_MINUTES));
+        User updatedUser = userRepository.findById(user.getId()).orElse(user);
+        if (updatedUser.getLockedUntil() != null && updatedUser.getLockedUntil().isAfter(now)) {
             if (auditLogger != null) {
                 auditLogger.logSecurityEvent(
                         com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.ACCOUNT_LOCKED_OR_DISABLED,
@@ -326,20 +330,6 @@ public class AuthServiceImpl implements AuthService {
                         getCurrentHttpRequest());
             }
         }
-        userSecurityProfileRepository.save(profile);
-    }
-
-    private void resetFailedLogin(User user) {
-        if (userSecurityProfileRepository == null || user == null) return;
-        userSecurityProfileRepository.findByUserId(user.getId()).ifPresent(profile -> {
-            if ((profile.getFailedLoginCount() != null && profile.getFailedLoginCount() > 0)
-                    || profile.getLockedUntil() != null) {
-                profile.setFailedLoginCount(0);
-                profile.setLockedUntil(null);
-                profile.setSecurityFlags(null);
-                userSecurityProfileRepository.save(profile);
-            }
-        });
     }
 
     private jakarta.servlet.http.HttpServletRequest getCurrentHttpRequest() {
@@ -434,6 +424,8 @@ public class AuthServiceImpl implements AuthService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
+        user.setFailedAuthCount(0);
+        user.setLockedUntil(null);
         userRepository.save(user);
 
         if (refreshTokenService != null) {

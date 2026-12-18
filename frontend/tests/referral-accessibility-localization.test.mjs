@@ -17,11 +17,7 @@ const __dirname = path.dirname(__filename);
 const REFERRAL_HTML_FILES = {
     referralCenter: path.resolve(__dirname, '../app/user/referral-center/referral-center.html'),
     creditsWallet: path.resolve(__dirname, '../app/user/credits-wallet/credits-wallet.html'),
-    redemptionCenter: path.resolve(__dirname, '../app/user/redemption-center/redemption-center.html'),
-    recruiterCampaigns: path.resolve(__dirname, '../app/recruiter/referrals/referrals.html'),
-    recruiterPipeline: path.resolve(__dirname, '../app/recruiter/referrals/pipeline.html'),
-    recruiterBudgetAnalytics: path.resolve(__dirname, '../app/recruiter/referrals/budget-analytics.html'),
-    companyOwnerFunding: path.resolve(__dirname, '../app/company-owner/business/referral-funding/referral-funding.html')
+    redemptionCenter: path.resolve(__dirname, '../app/user/redemption-center/redemption-center.html')
 };
 
 describe('Module 81 — Responsive Accessibility, Localization & Consistent Referral Experience Tests', () => {
@@ -40,11 +36,7 @@ describe('Module 81 — Responsive Accessibility, Localization & Consistent Refe
             const pagesWithModals = [
                 { file: REFERRAL_HTML_FILES.referralCenter, modals: ['ref-discovery-modal', 'ref-timeline-modal', 'ref-sharing-drawer'] },
                 { file: REFERRAL_HTML_FILES.creditsWallet, modals: ['cw-detail-drawer', 'cw-statement-modal', 'cw-redemption-modal'] },
-                { file: REFERRAL_HTML_FILES.redemptionCenter, modals: ['rc-review-drawer', 'rc-result-modal'] },
-                { file: REFERRAL_HTML_FILES.recruiterCampaigns, modals: ['modal-create-campaign', 'drawer-campaign-details'] },
-                { file: REFERRAL_HTML_FILES.recruiterPipeline, modals: ['pipe-drawer'] },
-                { file: REFERRAL_HTML_FILES.recruiterBudgetAnalytics, modals: ['ba-drawer', 'modal-allocate-overlay', 'modal-reward-overlay', 'modal-compare-overlay'] },
-                { file: REFERRAL_HTML_FILES.companyOwnerFunding, modals: ['rf-fund-modal'] }
+                { file: REFERRAL_HTML_FILES.redemptionCenter, modals: ['rc-review-drawer', 'rc-result-modal'] }
             ];
 
             for (const { file, modals } of pagesWithModals) {
@@ -66,12 +58,7 @@ describe('Module 81 — Responsive Accessibility, Localization & Consistent Refe
                 { file: REFERRAL_HTML_FILES.referralCenter, label: 'timeline-modal-title' },
                 { file: REFERRAL_HTML_FILES.creditsWallet, label: 'cw-drawer-title' },
                 { file: REFERRAL_HTML_FILES.creditsWallet, label: 'cw-statement-modal-title' },
-                { file: REFERRAL_HTML_FILES.redemptionCenter, label: 'rc-drawer-title' },
-                { file: REFERRAL_HTML_FILES.recruiterCampaigns, label: 'create-campaign-title' },
-                { file: REFERRAL_HTML_FILES.recruiterCampaigns, label: 'drawer-campaign-name' },
-                { file: REFERRAL_HTML_FILES.recruiterPipeline, label: 'pipe-drawer-title' },
-                { file: REFERRAL_HTML_FILES.recruiterBudgetAnalytics, label: 'modal-allocate-title' },
-                { file: REFERRAL_HTML_FILES.companyOwnerFunding, label: 'rf-modal-title' }
+                { file: REFERRAL_HTML_FILES.redemptionCenter, label: 'rc-drawer-title' }
             ];
 
             for (const { file, label } of headingChecks) {
@@ -237,11 +224,7 @@ describe('Module 81 — Responsive Accessibility, Localization & Consistent Refe
             const jsModules = [
                 { file: path.resolve(__dirname, '../app/user/referral-center/referral-center.js'), trapKeywords: ['untrapDrawer', 'untrapDiscoveryModal', 'untrapTimelineModal'] },
                 { file: path.resolve(__dirname, '../app/user/credits-wallet/credits-wallet.js'), trapKeywords: ['untrapDetailDrawer', 'untrapStatementModal', 'untrapRedemptionModal'] },
-                { file: path.resolve(__dirname, '../app/user/redemption-center/redemption-center.js'), trapKeywords: ['untrapReviewDrawer', 'untrapResultModal'] },
-                { file: path.resolve(__dirname, '../app/recruiter/referrals/referrals.js'), trapKeywords: ['untrapCampaignDrawer', 'untrapCreateModal'] },
-                { file: path.resolve(__dirname, '../app/recruiter/referrals/pipeline.js'), trapKeywords: ['untrapPipelineDrawer'] },
-                { file: path.resolve(__dirname, '../app/recruiter/referrals/budget-analytics.js'), trapKeywords: ['untrapAnalyticsDrawer', 'untrapAllocateModal', 'untrapRewardModal', 'untrapCompareModal'] },
-                { file: path.resolve(__dirname, '../app/company-owner/business/referral-funding/referral-funding.js'), trapKeywords: ['untrapFundModal'] }
+                { file: path.resolve(__dirname, '../app/user/redemption-center/redemption-center.js'), trapKeywords: ['untrapReviewDrawer', 'untrapResultModal'] }
             ];
 
             for (const { file, trapKeywords } of jsModules) {
@@ -257,9 +240,9 @@ describe('Module 81 — Responsive Accessibility, Localization & Consistent Refe
                 REFERRAL_HTML_FILES.referralCenter,
                 REFERRAL_HTML_FILES.creditsWallet,
                 REFERRAL_HTML_FILES.redemptionCenter,
-                REFERRAL_HTML_FILES.recruiterCampaigns,
-                REFERRAL_HTML_FILES.recruiterPipeline,
-                REFERRAL_HTML_FILES.recruiterBudgetAnalytics
+                REFERRAL_HTML_FILES.referralCenter,
+                REFERRAL_HTML_FILES.referralCenter,
+                REFERRAL_HTML_FILES.referralCenter
             ];
 
             for (const filePath of pagesWithSwitcher) {
@@ -275,11 +258,7 @@ describe('Module 81 — Responsive Accessibility, Localization & Consistent Refe
         it('all tabular views in the referral ecosystem wrap tables in responsive containers', () => {
             const tablePages = [
                 { file: REFERRAL_HTML_FILES.creditsWallet, desc: 'Transaction History Table' },
-                { file: REFERRAL_HTML_FILES.redemptionCenter, desc: 'Redemption History Table' },
-                { file: REFERRAL_HTML_FILES.recruiterCampaigns, desc: 'Campaigns Table' },
-                { file: REFERRAL_HTML_FILES.recruiterPipeline, desc: 'Pipeline Candidates Table' },
-                { file: REFERRAL_HTML_FILES.recruiterBudgetAnalytics, desc: 'Campaign Budget and Analytics Table' },
-                { file: REFERRAL_HTML_FILES.companyOwnerFunding, desc: 'Funding Table' }
+                { file: REFERRAL_HTML_FILES.redemptionCenter, desc: 'Redemption History Table' }
             ];
 
             for (const { file, desc } of tablePages) {

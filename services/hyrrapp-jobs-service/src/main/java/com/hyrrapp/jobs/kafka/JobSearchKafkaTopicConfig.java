@@ -32,6 +32,7 @@ public class JobSearchKafkaTopicConfig {
     public KafkaAdmin jobSearchKafkaAdmin() {
         Map<String, Object> configs = new HashMap<>();
         configs.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, properties.getBootstrapServers());
+        properties.applySecurityConfig(configs);
         KafkaAdmin admin = new KafkaAdmin(configs);
         // Non-destructive and resilient: do not fail application startup if Kafka broker is unavailable
         admin.setFatalIfBrokerNotAvailable(false);

@@ -166,7 +166,8 @@ public class OAuthServiceImpl implements OAuthService {
                 throw new IllegalStateException("Two-factor authentication is not configured.");
             }
             String tempToken = twoFactorService.initiate(user.getEmail(), user.getCredentialVersion());
-            return AuthResponse.twoFactorRequired(tempToken, maskEmail(user.getEmail()));
+            return AuthResponse.twoFactorRequired(tempToken, maskEmail(user.getEmail()),
+                    twoFactorService.challengeMethod(user.getId()));
         }
 
         UserPrincipal userPrincipal = UserPrincipal.create(user);

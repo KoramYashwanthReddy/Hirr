@@ -81,5 +81,86 @@ public class JobSearchKafkaProducerProperties {
      * Maximum retry attempts before an outbox record is marked FAILED and forwarded to DLT.
      */
     private int maxPublishRetries = 5;
+
+    /**
+     * Security protocol for Kafka transport (PLAINTEXT, SSL, SASL_PLAINTEXT, SASL_SSL).
+     */
+    private String securityProtocol = "PLAINTEXT";
+
+    /**
+     * SASL mechanism when SASL_* protocol is active (e.g., SCRAM-SHA-512).
+     */
+    private String saslMechanism = "SCRAM-SHA-512";
+
+    /**
+     * Externalized SASL JAAS configuration string.
+     */
+    private String saslJaasConfig;
+
+    /**
+     * SSL truststore location for broker certificate verification.
+     */
+    private String sslTruststoreLocation;
+
+    /**
+     * SSL truststore password.
+     */
+    private String sslTruststorePassword;
+
+    /**
+     * SSL endpoint identification algorithm (defaults to 'https' for hostname verification).
+     */
+    private String sslEndpointIdentificationAlgorithm = "https";
+
+    /**
+     * Optional SSL keystore location for mutual TLS (mTLS).
+     */
+    private String sslKeystoreLocation;
+
+    /**
+     * Optional SSL keystore password.
+     */
+    private String sslKeystorePassword;
+
+    /**
+     * Optional SSL key password.
+     */
+    private String sslKeyPassword;
+
+    public void applySecurityConfig(java.util.Map<String, Object> props) {
+        if (securityProtocol != null && !securityProtocol.isBlank()
+                && !"PLAINTEXT".equalsIgnoreCase(securityProtocol.trim())) {
+            String normalizedProtocol = securityProtocol.trim();
+            props.put("security.protocol", normalizedProtocol);
+            if (normalizedProtocol.contains("SASL")) {
+                if (saslMechanism != null && !saslMechanism.isBlank()) {
+                    props.put("sasl.mechanism", saslMechanism.trim());
+                }
+                if (saslJaasConfig != null && !saslJaasConfig.isBlank()) {
+                    props.put("sasl.jaas.config", saslJaasConfig);
+                }
+            }
+            if (normalizedProtocol.contains("SSL")) {
+                if (sslTruststoreLocation != null && !sslTruststoreLocation.isBlank()) {
+                    props.put("ssl.truststore.location", sslTruststoreLocation.trim());
+                }
+                if (sslTruststorePassword != null) {
+                    props.put("ssl.truststore.password", sslTruststorePassword);
+                }
+                if (sslEndpointIdentificationAlgorithm != null) {
+                    props.put("ssl.endpoint.identification.algorithm", sslEndpointIdentificationAlgorithm.trim());
+                }
+                if (sslKeystoreLocation != null && !sslKeystoreLocation.isBlank()) {
+                    props.put("ssl.keystore.location", sslKeystoreLocation.trim());
+                    if (sslKeystorePassword != null) {
+                        props.put("ssl.keystore.password", sslKeystorePassword);
+                    }
+                    if (sslKeyPassword != null) {
+                        props.put("ssl.key.password", sslKeyPassword);
+                    }
+                }
+            }
+        }
+    }
 }
 

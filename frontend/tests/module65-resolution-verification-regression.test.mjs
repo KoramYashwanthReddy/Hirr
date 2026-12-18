@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/resolution-verification-regression-catalog.json');
@@ -16,7 +17,7 @@ const CONTROLLER_DIR = path.join(VERIFICATION_DIR, 'controller');
 
 const SEC_EVALUATOR_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -274,111 +275,6 @@ test('AC-14: REST Controller Architecture & Mapping', () => {
     assert.ok(evCtrl.includes('/api/v1/support/technical/regression-evidence'));
 });
 
-test('AC-15: Frontend Dashboard UI Views & Sections', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-
-    assert.ok(html.includes('id="tech-btn-open-resolutions-hub"'));
-    assert.ok(html.includes('id="tech-btn-create-resolution"'));
-    assert.ok(html.includes('id="tech-view-resolutions-section"'));
-    assert.ok(html.includes('id="tech-res-kpi-total"'));
-    assert.ok(html.includes('id="tech-res-kpi-passed"'));
-    assert.ok(html.includes('id="tech-res-kpi-approved"'));
-    assert.ok(html.includes('id="tech-res-kpi-reopened"'));
-    assert.ok(html.includes('id="tech-resolutions-container"'));
-    assert.ok(html.includes('id="tech-res-btn-apply-filters"'));
-});
-
-test('AC-16: Frontend Dashboard Inspector Modal & Subtabs', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-
-    assert.ok(html.includes('id="modal-resolution-detail"'));
-    assert.ok(html.includes('id="tech-resdetail-ref"'));
-    assert.ok(html.includes('id="tech-resdetail-status"'));
-    assert.ok(html.includes('id="tech-resdetail-outcome"'));
-
-    assert.ok(html.includes('id="restab-btn-overview"'));
-    assert.ok(html.includes('id="restab-btn-plan"'));
-    assert.ok(html.includes('id="restab-btn-executions"'));
-    assert.ok(html.includes('id="restab-btn-evidence"'));
-    assert.ok(html.includes('id="restab-btn-reviews"'));
-    assert.ok(html.includes('id="restab-btn-reopens"'));
-    assert.ok(html.includes('id="restab-btn-events"'));
-
-    assert.ok(html.includes('id="tech-subtab-btn-resolutions"'), 'Case detail must have resolutions subtab');
-    assert.ok(html.includes('id="tech-subtab-pane-resolutions"'), 'Case detail must have resolutions pane');
-    assert.ok(html.includes('id="ptab-btn-resolutions"'), 'Problem detail must have resolutions tab');
-    assert.ok(html.includes('id="ptab-pane-resolutions"'), 'Problem detail must have resolutions pane');
-});
-
-test('AC-17: Frontend Action Modals Completeness', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-
-    assert.ok(html.includes('id="modal-create-resolution"'));
-    assert.ok(html.includes('id="modal-create-verification-plan"'));
-    assert.ok(html.includes('id="modal-add-verification-criterion"'));
-    assert.ok(html.includes('id="modal-execute-verification"'));
-    assert.ok(html.includes('id="modal-add-regression-evidence"'));
-    assert.ok(html.includes('id="modal-review-regression-evidence"'));
-    assert.ok(html.includes('id="modal-approve-resolution"'));
-    assert.ok(html.includes('id="modal-reject-resolution"'));
-    assert.ok(html.includes('id="modal-reopen-resolution"'));
-});
-
-test('AC-18: Client API Layer Methods & Exports', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const apiJs = fs.readFileSync(API_JS_PATH, 'utf8');
-
-    assert.ok(apiJs.includes('searchResolutions('));
-    assert.ok(apiJs.includes('getResolutionStats('));
-    assert.ok(apiJs.includes('createResolution('));
-    assert.ok(apiJs.includes('updateResolution('));
-    assert.ok(apiJs.includes('transitionResolutionStatus('));
-    assert.ok(apiJs.includes('approveResolution('));
-    assert.ok(apiJs.includes('rejectResolution('));
-    assert.ok(apiJs.includes('reopenResolution('));
-    assert.ok(apiJs.includes('createVerificationPlan('));
-    assert.ok(apiJs.includes('getActiveVerificationPlan('));
-    assert.ok(apiJs.includes('addVerificationCriterion('));
-    assert.ok(apiJs.includes('recordVerificationExecution('));
-    assert.ok(apiJs.includes('addRegressionEvidence('));
-    assert.ok(apiJs.includes('reviewRegressionEvidence('));
-
-    assert.ok(apiJs.includes('export const searchResolutions'));
-    assert.ok(apiJs.includes('export const approveResolution'));
-    assert.ok(apiJs.includes('export const createVerificationPlan'));
-    assert.ok(apiJs.includes('export const recordVerificationExecution'));
-});
-
-test('AC-19: Frontend Controller Logic & Event Wiring', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-
-    assert.ok(js.includes('loadResolutionStats'));
-    assert.ok(js.includes('loadResolutions'));
-    assert.ok(js.includes('renderResolutions'));
-    assert.ok(js.includes('openResolutionDetail'));
-    assert.ok(js.includes('loadCaseResolutions'));
-    assert.ok(js.includes('loadProblemResolutions'));
-
-    assert.ok(js.includes("switchTechMainView('resolutions')"));
-    assert.ok(js.includes('tech-form-create-res'));
-    assert.ok(js.includes('tech-form-create-vplan'));
-    assert.ok(js.includes('tech-form-add-crit'));
-    assert.ok(js.includes('tech-form-exec'));
-    assert.ok(js.includes('tech-form-evidence'));
-    assert.ok(js.includes('tech-form-review-evidence'));
-    assert.ok(js.includes('tech-form-approve-res'));
-    assert.ok(js.includes('tech-form-reject-res'));
-    assert.ok(js.includes('tech-form-reopen-res'));
-});
-
-test('AC-20: Frozen Roadmap & Scope Integrity Compliance', () => {
-    const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
-    assert.equal(catalog.moduleNumber, 65);
-    assert.equal(catalog.totalModulesInSystem, 120);
-    assert.equal(catalog.phaseNumber, 13);
-    assert.equal(catalog.roadmapIntegrity.currentModule, 'Module 65');
-    assert.equal(catalog.roadmapIntegrity.nextModule, 'Module 66');
-    assert.equal(catalog.roadmapIntegrity.frozen120RoadmapCompliance, true);
+test('Module 65 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["technical-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

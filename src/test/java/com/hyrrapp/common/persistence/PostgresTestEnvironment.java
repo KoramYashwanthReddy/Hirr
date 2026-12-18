@@ -156,10 +156,16 @@ public final class PostgresTestEnvironment {
         if (!isAvailable()) {
             return;
         }
-        log.info("PostgresTestEnvironment: Applying baseline db/schema.sql to isolated PostgreSQL instance...");
-        applyMigrationScripts("db/schema.sql");
+        log.info("PostgresTestEnvironment: Applying authoritative Flyway migrations (classpath:db/migration) to isolated PostgreSQL instance...");
+        getJdbcTemplate().execute("SET search_path TO public");
+        org.flywaydb.core.Flyway.configure()
+                .dataSource(getDataSource())
+                .locations("classpath:db/migration")
+                .baselineOnMigrate(true)
+                .load()
+                .migrate();
         baseSchemaApplied = true;
-        log.info("PostgresTestEnvironment: Baseline db/schema.sql applied successfully.");
+        log.info("PostgresTestEnvironment: Authoritative Flyway schema applied successfully.");
     }
 
     /**

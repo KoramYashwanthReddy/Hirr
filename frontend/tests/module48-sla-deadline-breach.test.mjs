@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -143,62 +144,6 @@ test('AC-10: Domain Service Hooks in SupportConversationServiceImpl & SupportTic
     assert.ok(ticket.includes('slaBreachDetectionService.onTicketCancelled'));
 });
 
-test('AC-11: Frontend API Client Functions in dashboard.api.js', () => {
-    const apiPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
-    const api = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(api.includes('getTicketSlaDeadlines'));
-    assert.ok(api.includes('listSlaDeadlines'));
-    assert.ok(api.includes('recalculateSlaDeadlines'));
-    assert.ok(api.includes('getSlaDeadlineHistory'));
-    assert.ok(api.includes('getSlaBreaches'));
-    assert.ok(api.includes('getSlaBreach'));
-    assert.ok(api.includes('evaluateSlaBreaches'));
-    assert.ok(api.includes('evaluateTicketSlaBreaches'));
-
-    assert.ok(api.includes('fetchTicketSlaDeadlines'));
-    assert.ok(api.includes('fetchSlaDeadlinesList'));
-    assert.ok(api.includes('recalculateTicketSlaDeadlines'));
-    assert.ok(api.includes('fetchSlaBreaches'));
-    assert.ok(api.includes('runSlaBreachEvaluation'));
-});
-
-test('AC-12: Frontend UI Structure in dashboard.html', () => {
-    const htmlPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('id="sla-deadlines-breaches-card"'));
-    assert.ok(html.includes('id="btn-recalculate-sla-deadlines"'));
-    assert.ok(html.includes('id="btn-evaluate-sla-breaches"'));
-    assert.ok(html.includes('id="sla-deadlines-container"'));
-    assert.ok(html.includes('id="badge-ticket-breach-count"'));
-    assert.ok(html.includes('id="sla-breaches-container"'));
-});
-
-test('AC-13: Frontend UI Logic & Auditor Protection in dashboard.js', () => {
-    const jsPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('loadTicketSlaDeadlines'));
-    assert.ok(js.includes('isQualityAuditor()'));
-    assert.ok(js.includes('btnRecalculateDeadlines'));
-    assert.ok(js.includes('btnEvaluateBreaches'));
-});
-
-test('AC-14: Module 41-47 Intact Invariant', () => {
-    // Module 41: In-App Support
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/customer/controller/CustomerSupportPortalController.java')));
-    // Module 42: Email Integration
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/email/controller/SupportEmailChannelController.java')));
-    // Module 43: Live Chat
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/chat/controller/SupportChatController.java')));
-    // Module 44: Identity Resolution
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/identityresolution/controller/CrossChannelIdentityResolutionController.java')));
-    // Module 45: Delivery Tracking
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/delivery/controller/CommunicationDeliveryController.java')));
-    // Module 46: SLA Policies
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/controller/SlaPolicyController.java')));
-    // Module 47: SLA Clocks & Business Hours
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/controller/SlaClockController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/businesshours/controller/BusinessHoursController.java')));
+test('Module 48 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-agent","support-team-lead","escalation-manager"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

@@ -28,6 +28,8 @@ public class IdentitySecurityConfiguration {
     private final IdentityUserDetailsService userDetailsService;
     private final IdentityAuthenticationFilter authenticationFilter;
     private final InternalServiceAuthFilter internalAuthFilter;
+    private final IdentityGatewayIngressFilter gatewayIngressFilter;
+    private final IdentityAuthAuthorityFilter identityAuthAuthorityFilter;
     private final PasswordEncoder passwordEncoder;
 
     @Bean
@@ -65,6 +67,7 @@ public class IdentitySecurityConfiguration {
                                 "/api/auth/verify-otp",
                                 "/api/auth/2fa/verify",
                                 "/api/auth/2fa/resend",
+                                "/api/auth/oauth/**",
                                 "/api/v1/identity/register",
                                 "/api/v1/identity/login",
                                 "/api/v1/identity/refresh",
@@ -77,7 +80,9 @@ public class IdentitySecurityConfiguration {
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(gatewayIngressFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(internalAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(identityAuthAuthorityFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

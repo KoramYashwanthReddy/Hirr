@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const catalogPath = path.resolve('src/main/resources/architecture/support-saved-replies-catalog.json');
 const migrationPath = path.resolve('src/main/resources/db/manual/V252_1__support_saved_replies_and_templates.sql');
-const schemaPath = path.resolve('src/main/resources/db/schema.sql');
+const schemaPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
 const agentApiPath = path.resolve('frontend/app/admin/support-tickets/api.js');
 const agentHtmlPath = path.resolve('frontend/app/admin/support-tickets/index.html');
 const agentScriptPath = path.resolve('frontend/app/admin/support-tickets/script.js');

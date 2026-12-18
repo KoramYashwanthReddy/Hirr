@@ -1,0 +1,23 @@
+-- Reconcile missing columns on automation_rules and outbox_events from canonical schema.sql
+ALTER TABLE automation_rules
+    ADD COLUMN IF NOT EXISTS description VARCHAR(500),
+    ADD COLUMN IF NOT EXISTS module VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS rule_type VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS priority_str VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS trigger_event VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS trigger_mode VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS scope VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS delay_minutes INTEGER,
+    ADD COLUMN IF NOT EXISTS condition_strategy VARCHAR(10),
+    ADD COLUMN IF NOT EXISTS recipients VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS email_template VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS calendar_integration VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS tags VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS applies_to VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS created_by VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS executions INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS last_run TIMESTAMP WITHOUT TIME ZONE,
+    ADD COLUMN IF NOT EXISTS success_rate VARCHAR(20) NOT NULL DEFAULT '100%';
+
+ALTER TABLE outbox_events
+    ADD COLUMN IF NOT EXISTS claim_token VARCHAR(64);

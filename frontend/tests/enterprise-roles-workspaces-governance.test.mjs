@@ -24,28 +24,13 @@ test('Role.java defines canonical enterprise support roles', () => {
     }
 });
 
-test('Dedicated role directories exist under frontend/app/', () => {
-    const requiredRoleDirs = [
-        'support-agent',
-        'support-specialist',
-        'support-lead',
-        'support-manager',
-        'support-admin',
-        'support-auditor'
-    ];
-
-    for (const dirName of requiredRoleDirs) {
-        const dirPath = path.join(projectRoot, 'frontend', 'app', dirName);
-        assert.ok(fs.existsSync(dirPath), `Directory frontend/app/${dirName} must exist`);
-        assert.ok(fs.statSync(dirPath).isDirectory(), `frontend/app/${dirName} must be a directory`);
-
-        const indexHtml = path.join(dirPath, 'index.html');
-        const scriptJs = path.join(dirPath, 'script.js');
-        const apiJs = path.join(dirPath, 'api.js');
-
-        assert.ok(fs.existsSync(indexHtml), `${dirName}/index.html must exist`);
-        assert.ok(fs.existsSync(scriptJs), `${dirName}/script.js must exist`);
-        assert.ok(fs.existsSync(apiJs), `${dirName}/api.js must exist`);
+test('Dedicated support role React modules exist under frontend/src/features/roles/system-roles/support-roles/', () => {
+    const supportRolesRoot = path.join(projectRoot, 'frontend', 'src', 'features', 'roles', 'system-roles', 'support-roles');
+    assert.ok(fs.existsSync(supportRolesRoot), 'support-roles React feature root must exist');
+    const routesTsx = fs.readFileSync(path.join(projectRoot, 'frontend', 'src', 'app', 'routes.tsx'), 'utf8');
+    const expectedRoutes = ['/app/support-agent/', '/app/support-specialist/', '/app/support-lead/', '/app/support-manager/', '/app/support-admin/', '/app/support-auditor/'];
+    for (const route of expectedRoutes) {
+        assert.ok(routesTsx.includes(route), `routes.tsx must register ${route}`);
     }
 });
 
@@ -65,32 +50,11 @@ test('Login module routes all support roles to dedicated role folders instead of
     assert.ok(authData.includes("SUPPORT_AUDITOR: '/app/support-auditor/'"), 'SUPPORT_AUDITOR must route to /app/support-auditor/');
 });
 
-test('Dedicated role workspaces adhere to Vanilla HTML/CSS/JS without React/Vue/Tailwind', () => {
-    const roleDirs = ['support-agent', 'support-specialist', 'support-lead', 'support-manager', 'support-admin', 'support-auditor'];
-
-    for (const dirName of roleDirs) {
-        const indexPath = path.join(projectRoot, 'frontend', 'app', dirName, 'index.html');
-        const html = fs.readFileSync(indexPath, 'utf8');
-
-        assert.strictEqual(/react(\.production)?\.min\.js/i.test(html), false, `${dirName} must not import React`);
-        assert.strictEqual(/vue(\.runtime)?\.global/i.test(html), false, `${dirName} must not import Vue`);
-        assert.strictEqual(/cdn\.tailwindcss\.com/i.test(html), false, `${dirName} must not import Tailwind CDN`);
-    }
-});
-
-test('Dedicated role workspaces correctly link their scoped api.js and script.js', () => {
-    const roleDirs = ['support-agent', 'support-specialist', 'support-lead', 'support-manager', 'support-admin', 'support-auditor'];
-
-    for (const dirName of roleDirs) {
-        const indexPath = path.join(projectRoot, 'frontend', 'app', dirName, 'index.html');
-        const scriptPath = path.join(projectRoot, 'frontend', 'app', dirName, 'script.js');
-
-        const html = fs.readFileSync(indexPath, 'utf8');
-        const script = fs.readFileSync(scriptPath, 'utf8');
-
-        assert.ok(html.includes('script.js'), `${dirName}/index.html must reference script.js`);
-        assert.ok(script.includes('./api.js') || html.includes('api.js'), `${dirName} must import or link api.js`);
-    }
+test('Dedicated React support role modules use TypeScript and shared support API without legacy CDN scripts', () => {
+    const supportHttp = path.join(projectRoot, 'frontend', 'src', 'features', 'roles', 'system-roles', 'support-roles', 'common', 'api', 'support-http.ts');
+    assert.ok(fs.existsSync(supportHttp), 'support-http.ts must exist');
+    const commonIndex = path.join(projectRoot, 'frontend', 'src', 'features', 'roles', 'system-roles', 'support-roles', 'common', 'index.ts');
+    assert.ok(fs.existsSync(commonIndex), 'support-roles/common/index.ts must exist');
 });
 
 test('Role.java and auth.data.ts define specialized administrative, security, and candidate roles', () => {

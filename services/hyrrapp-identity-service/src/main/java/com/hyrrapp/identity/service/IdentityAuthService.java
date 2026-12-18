@@ -57,9 +57,11 @@ public class IdentityAuthService {
     private final AuthenticationManager authenticationManager;
     private final IdentityJwtTokenProvider tokenProvider;
     private final IdentityRefreshTokenService refreshTokenService;
+    private final IdentityTrustedDeviceService trustedDeviceService;
     private final IdentityOtpService otpService;
     private final JavaMailSender mailSender;
     private final InternalServiceProperties internalServiceProperties;
+    private final IdentityRegistrationOutboxWriter registrationOutboxWriter;
 
     private static final SecureRandom RESET_TOKEN_RANDOM = new SecureRandom();
 
@@ -71,9 +73,6 @@ public class IdentityAuthService {
 
     @Value("${hyrrapp.auth.mail-from:${spring.mail.username:noreply@hyrrapp.com}}")
     private String mailFrom;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.hyrrapp.identity.client.ProfileProvisioningClient profileProvisioningClient;
 
     @PostConstruct
     void validatePasswordResetUrl() {
@@ -108,6 +107,11 @@ public class IdentityAuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        if (!registrationOutboxWriter.registrationProvisioningReady()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Identity registration provisioning is not configured");
+        }
         String normalizedEmail = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
 
         if (!otpService.isEmailVerificationTokenValid(normalizedEmail, request.getEmailVerificationToken())) {
@@ -142,19 +146,22 @@ public class IdentityAuthService {
         IdentityUser savedUser = userRepository.save(user);
         log.info("Identity Service: Registered new user ID: {} email: {}", savedUser.getId(), savedUser.getEmail());
 
-        if (profileProvisioningClient != null) {
-            profileProvisioningClient.provisionCandidateProfile(
-                    savedUser.getId(), savedUser.getFirstName(), savedUser.getLastName(), savedUser.getEmail());
-        }
+        registrationOutboxWriter.profileInitializationRequested(
+                savedUser.getId(), savedUser.getFirstName(), savedUser.getLastName(), savedUser.getEmail());
 
         recordAudit("USER_REGISTERED", normalizedEmail, "SUCCESS", "User account registered", null);
 
         return UserResponse.fromEntity(savedUser);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         String identifier = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        IdentityUser account = userRepository.findByEmail(identifier).orElse(null);
+        if (account != null && account.getLockedUntil() != null
+                && account.getLockedUntil().isAfter(java.time.LocalDateTime.now())) {
+            throw new BadCredentialsException("Invalid username or password");
+        }
 
         Authentication authentication;
         try {
@@ -162,6 +169,15 @@ public class IdentityAuthService {
                     new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
             );
         } catch (BadCredentialsException ex) {
+            if (account != null) {
+                java.time.LocalDateTime now = java.time.LocalDateTime.now();
+                userRepository.recordFailedAuthentication(account.getId(), now, now.plusMinutes(15));
+                IdentityUser updatedAccount = userRepository.findById(account.getId()).orElse(account);
+                if (updatedAccount.getLockedUntil() != null && updatedAccount.getLockedUntil().isAfter(now)) {
+                    recordAudit("ACCOUNT_LOCKED_OR_DISABLED", identifier, "SECURITY_ALERT",
+                            "Account temporarily locked after repeated authentication failures", getClientIp(httpRequest));
+                }
+            }
             recordAudit("AUTHENTICATION_FAILED", identifier, "FAILURE", "Invalid credentials", getClientIp(httpRequest));
             throw new BadCredentialsException("Invalid username or password");
         } catch (Exception ex) {
@@ -185,11 +201,13 @@ public class IdentityAuthService {
             throw new UnauthorizedException("User account is disabled or expired");
         }
 
-        if (user.isTwoFactorEnabled()) {
+        if (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), httpRequest)) {
             IdentityOtpService.LoginChallenge challenge = otpService.issueLoginChallenge(user);
             recordAudit("2FA_INITIATED", identifier, "SUCCESS", "2FA challenge required", getClientIp(httpRequest));
             return AuthResponse.twoFactorRequired(challenge.tempToken(), challenge.maskedEmail());
         }
+
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -202,9 +220,29 @@ public class IdentityAuthService {
         return AuthResponse.of(token, refreshCredential.rawToken(), tokenProvider.getExpirationMs(), UserResponse.fromEntity(user));
     }
 
+    @Transactional
+    public AuthResponse loginWithExternalIdentity(IdentityUser user, HttpServletRequest request) {
+        if (user == null || !user.isEnabled()) throw new UnauthorizedException("User account is disabled or expired");
+        if (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), request)) {
+            IdentityOtpService.LoginChallenge challenge = otpService.issueLoginChallenge(user);
+            recordAudit("2FA_INITIATED", user.getEmail(), "SUCCESS", "2FA challenge required", getClientIp(request));
+            return AuthResponse.twoFactorRequired(challenge.tempToken(), maskEmail(user.getEmail()));
+        }
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
+        IdentityUserPrincipal principal = IdentityUserPrincipal.create(user);
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        IdentityRefreshTokenService.IssuedRefreshCredential refresh = refreshTokenService.createRefreshCredential(user, request);
+        String accessToken = tokenProvider.generateTokenFromUserDetails(principal, refresh.sessionId());
+        recordAudit("AUTHENTICATION_SUCCESS", user.getEmail(), "SUCCESS", "Social identity authenticated", getClientIp(request));
+        return AuthResponse.of(accessToken, refresh.rawToken(), tokenProvider.getExpirationMs(), UserResponse.fromEntity(user));
+    }
+
     @Transactional(noRollbackFor = BadRequestException.class)
     public AuthResponse verifyTwoFactor(String tempToken, String code, HttpServletRequest httpRequest) {
         IdentityUser user = otpService.verifyLoginChallenge(tempToken, code);
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
         IdentityUserPrincipal principal = IdentityUserPrincipal.create(user);
         IdentityRefreshTokenService.IssuedRefreshCredential refreshCredential =
                 refreshTokenService.createRefreshCredential(user, httpRequest);
@@ -396,6 +434,8 @@ public class IdentityAuthService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
+        user.setFailedAuthCount(0);
+        user.setLockedUntil(null);
         userRepository.save(user);
         refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_RESET");
 

@@ -50,6 +50,16 @@ public class User {
     @Builder.Default
     private long credentialVersion = 0;
 
+    @Column(name = "failed_auth_count", nullable = false)
+    @Builder.Default
+    private int failedAuthCount = 0;
+
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
+
+    @Column(name = "last_authenticated_at")
+    private LocalDateTime lastAuthenticatedAt;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "profile_data", nullable = false, columnDefinition = "jsonb")
     @Builder.Default

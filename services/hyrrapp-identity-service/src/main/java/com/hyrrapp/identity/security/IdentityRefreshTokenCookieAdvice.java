@@ -50,6 +50,8 @@ public class IdentityRefreshTokenCookieAdvice implements ResponseBodyAdvice<Obje
             markSensitiveResponse(response);
             if (authResponse.getRefreshToken() != null) {
                 response.getHeaders().add(HttpHeaders.SET_COOKIE, buildCookie(authResponse.getRefreshToken()).toString());
+                // The browser may use the cookie, but JavaScript must never receive or persist its value.
+                authResponse.setRefreshToken(null);
             }
         } else if (path.endsWith("/logout")) {
             response.getHeaders().add(HttpHeaders.SET_COOKIE, expiredCookie().toString());

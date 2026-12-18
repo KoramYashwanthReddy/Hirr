@@ -9,8 +9,11 @@ import org.springframework.util.StringUtils;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -124,20 +127,71 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
             }
         }
 
-        // 2. Production Database & Redis Invariant Validation
+        // 2. Production Database, Flyway & Redis Invariant Validation
         if (isProduction) {
             String datasourceUrl = environment.getProperty("spring.datasource.url");
+            String datasourceUsername = environment.getProperty("spring.datasource.username");
             String datasourcePassword = environment.getProperty("spring.datasource.password");
 
-            if (StringUtils.hasText(datasourceUrl) && datasourceUrl.contains(":h2:mem:")) {
+            if (!StringUtils.hasText(datasourceUrl)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.datasource.url]: Missing mandatory datasource URL in production."
+                );
+            }
+            if (datasourceUrl.contains(":h2:mem:")) {
                 throw new IllegalStateException(
                         "CONFIGURATION REJECTED [spring.datasource.url]: In-memory H2 database is prohibited in production."
                 );
             }
+            if (!hasCertificateVerifiedPgSslMode(datasourceUrl)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.datasource.url]: PostgreSQL connection in production must enforce certificate-verified TLS (sslmode=verify-full or sslmode=verify-ca)."
+                );
+            }
 
-            if (StringUtils.hasText(datasourcePassword) && isProhibitedSecret(datasourcePassword)) {
+            if (!StringUtils.hasText(datasourceUsername) || "postgres".equalsIgnoreCase(datasourceUsername.trim())) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.datasource.username]: Production runtime database user must be a dedicated non-superuser role (not 'postgres')."
+                );
+            }
+
+            if (!StringUtils.hasText(datasourcePassword)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.datasource.password]: Missing mandatory database password in production."
+                );
+            }
+            if (isProhibitedSecret(datasourcePassword)) {
                 throw new IllegalStateException(
                         "CONFIGURATION REJECTED [spring.datasource.password]: Production database password cannot use placeholder credentials."
+                );
+            }
+
+            boolean flywayEnabled = Boolean.parseBoolean(environment.getProperty("spring.flyway.enabled", "true"));
+            if (flywayEnabled) {
+                String flywayUser = environment.getProperty("spring.flyway.user");
+                String flywayPassword = environment.getProperty("spring.flyway.password");
+                if (!StringUtils.hasText(flywayUser) || "postgres".equalsIgnoreCase(flywayUser.trim())) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [spring.flyway.user]: Flyway must use a dedicated least-privilege migration role in production (superuser 'postgres' is prohibited)."
+                    );
+                }
+                if (!StringUtils.hasText(flywayPassword) || isProhibitedSecret(flywayPassword.trim())) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [spring.flyway.password]: Flyway migration password cannot be missing or use placeholder credentials in production."
+                    );
+                }
+            }
+
+            String ddlAuto = environment.getProperty("spring.jpa.hibernate.ddl-auto", "validate").trim().toLowerCase(Locale.ROOT);
+            if (!"validate".equals(ddlAuto) && !"none".equals(ddlAuto)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.jpa.hibernate.ddl-auto]: Production Hibernate DDL mode must be 'validate' or 'none' (found: '" + ddlAuto + "')."
+                );
+            }
+            String sqlInitMode = environment.getProperty("spring.sql.init.mode", "never").trim().toLowerCase(Locale.ROOT);
+            if (!"never".equals(sqlInitMode)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [spring.sql.init.mode]: Production SQL init mode must be 'never'."
                 );
             }
 
@@ -162,6 +216,20 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                             "CONFIGURATION REJECTED [spring.data.redis.password]: Redis requires a non-placeholder password in production."
                     );
                 }
+                boolean redisSslEnabled = Boolean.parseBoolean(
+                        environment.getProperty("spring.data.redis.ssl.enabled", "false"));
+                if (!redisSslEnabled) {
+                    throw new IllegalStateException(
+                            "CONFIGURATION REJECTED [spring.data.redis.ssl.enabled]: Redis TLS (spring.data.redis.ssl.enabled=true) is mandatory in production."
+                    );
+                }
+                validateOptionalReadableFile("hyrrapp.redis.ssl.truststore-location");
+                validateOptionalReadableFile("hyrrapp.redis.ssl.ca-cert-path");
+            }
+
+            boolean kafkaEnabled = Boolean.parseBoolean(environment.getProperty("hyrrapp.kafka.enabled", "false"));
+            if (kafkaEnabled) {
+                validateKafkaProductionSecurity();
             }
 
             boolean redisFallbackToMemory = Boolean.parseBoolean(
@@ -271,8 +339,72 @@ public class ConfigurationSafetyValidator implements SmartInitializingSingleton 
                     }
                 }
             }
+            String healthDetails = environment.getProperty("management.endpoint.health.show-details", "when_authorized");
+            if ("always".equalsIgnoreCase(healthDetails.trim())) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [management.endpoint.health.show-details]: 'always' is prohibited in production; use 'when_authorized' or 'never'."
+                );
+            }
 
             log.info("Production configuration safety invariants successfully verified.");
+        }
+    }
+
+    private boolean hasCertificateVerifiedPgSslMode(String datasourceUrl) {
+        String normalized = datasourceUrl.toLowerCase(Locale.ROOT);
+        return normalized.contains("sslmode=verify-full") || normalized.contains("sslmode=verify-ca");
+    }
+
+    private void validateOptionalReadableFile(String propertyName) {
+        String pathValue = environment.getProperty(propertyName);
+        if (StringUtils.hasText(pathValue)) {
+            Path path = Path.of(pathValue.trim());
+            if (!Files.isReadable(path)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [" + propertyName + "]: Configured certificate/truststore file is not readable: " + path
+                );
+            }
+        }
+    }
+
+    private void validateKafkaProductionSecurity() {
+        String protocol = environment.getProperty("hyrrapp.kafka.security-protocol", "PLAINTEXT").trim();
+        if (!"SASL_SSL".equalsIgnoreCase(protocol) && !"SSL".equalsIgnoreCase(protocol)) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.kafka.security-protocol]: Production Kafka transport must use SASL_SSL or SSL (found: '" + protocol + "')."
+            );
+        }
+        if ("SASL_SSL".equalsIgnoreCase(protocol)) {
+            String mechanism = environment.getProperty("hyrrapp.kafka.sasl-mechanism");
+            String jaasConfig = environment.getProperty("hyrrapp.kafka.sasl-jaas-config");
+            if (!StringUtils.hasText(mechanism)) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.kafka.sasl-mechanism]: SASL mechanism is required when SASL_SSL is active."
+                );
+            }
+            if (!StringUtils.hasText(jaasConfig) || isProhibitedSecret(jaasConfig.trim())) {
+                throw new IllegalStateException(
+                        "CONFIGURATION REJECTED [hyrrapp.kafka.sasl-jaas-config]: Valid SASL JAAS credentials are required for authenticated Kafka transport in production."
+                );
+            }
+        }
+        String truststoreLocation = environment.getProperty("hyrrapp.kafka.ssl-truststore-location");
+        String truststorePassword = environment.getProperty("hyrrapp.kafka.ssl-truststore-password");
+        if (!StringUtils.hasText(truststoreLocation) || !Files.isReadable(Path.of(truststoreLocation.trim()))) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.kafka.ssl-truststore-location]: Readable Kafka SSL truststore is required in production."
+            );
+        }
+        if (!StringUtils.hasText(truststorePassword) || isProhibitedSecret(truststorePassword.trim())) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.kafka.ssl-truststore-password]: Kafka SSL truststore password is required in production."
+            );
+        }
+        String endpointAlg = environment.getProperty("hyrrapp.kafka.ssl-endpoint-identification-algorithm", "https");
+        if (!"https".equalsIgnoreCase(endpointAlg.trim())) {
+            throw new IllegalStateException(
+                    "CONFIGURATION REJECTED [hyrrapp.kafka.ssl-endpoint-identification-algorithm]: Kafka TLS hostname verification ('https') cannot be disabled in production."
+            );
         }
     }
 

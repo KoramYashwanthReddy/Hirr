@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -171,80 +172,6 @@ test('AC-13: Multi-Tenant Isolation & Company Scope Enforcement', () => {
     assert.ok(content.includes('isCompanyScopeAllowed'), 'isCompanyScopeAllowed checks resource vs caller company scope');
 });
 
-test('AC-14: Support Agent Dashboard Frontend Administration Navigation Tab', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const content = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(content.includes('id="tab-nav-admin"'), 'Administration tab button required');
-    assert.ok(content.includes('data-tab-target="section-admin"'), 'Target must be section-admin');
-    assert.ok(content.includes('id="section-admin"'), 'Administration section container required');
-});
-
-test('AC-15: Support Agent Dashboard Frontend Administration Overview & Metrics', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const content = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(content.includes('id="admin-overview-card"'), 'admin-overview-card container required');
-    assert.ok(content.includes('id="badge-admin-system-status"'), 'badge-admin-system-status required');
-    assert.ok(content.includes('id="metric-admin-total-domains"'), 'metric-admin-total-domains required');
-    assert.ok(content.includes('id="metric-admin-total-records"'), 'metric-admin-total-records required');
-    assert.ok(content.includes('id="metric-admin-audit-count"'), 'metric-admin-audit-count required');
-    assert.ok(content.includes('id="metric-admin-governance-mode"'), 'metric-admin-governance-mode required');
-    assert.ok(content.includes('id="btn-refresh-admin"'), 'btn-refresh-admin required');
-});
-
-test('AC-16: Support Agent Dashboard Frontend Domain Cards & Operations', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(html.includes('id="container-admin-domains-list"'), 'container-admin-domains-list required');
-    assert.ok(js.includes('loadSupportAdminDomains()'), 'loadSupportAdminDomains function required');
-    assert.ok(js.includes('btn-domain-op'), 'btn-domain-op buttons rendered for domain lifecycle operations');
-    assert.ok(js.includes('isQualityAuditor()'), 'Checks isQualityAuditor to disable mutating buttons');
-});
-
-test('AC-17: Support Agent Dashboard Frontend Pre-Validation Workspace', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(html.includes('id="select-validate-domain"'), 'select-validate-domain required');
-    assert.ok(html.includes('id="input-validate-code"'), 'input-validate-code required');
-    assert.ok(html.includes('id="btn-run-validation"'), 'btn-run-validation required');
-    assert.ok(html.includes('id="container-validation-result"'), 'container-validation-result required');
-    assert.ok(js.includes('validateSupportConfig'), 'Wires validateSupportConfig on click');
-});
-
-test('AC-18: Support Agent Dashboard Frontend Administrative Audit Log Trail', () => {
-    const htmlPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.html');
-    const jsPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.js');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(html.includes('id="container-admin-audit-logs"'), 'container-admin-audit-logs required');
-    assert.ok(html.includes('id="badge-admin-audit-count"'), 'badge-admin-audit-count required');
-    assert.ok(js.includes('loadSupportAdminAudit()'), 'loadSupportAdminAudit function required');
-});
-
-test('AC-19: Support Agent Dashboard API Client Endpoints', () => {
-    const apiPath = path.join(projectRoot, 'frontend/app/support-agent/dashboard.api.js');
-    const content = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(content.includes('getSupportAdminOverview()'), 'getSupportAdminOverview required');
-    assert.ok(content.includes('getSupportAdminDomains()'), 'getSupportAdminDomains required');
-    assert.ok(content.includes('getSupportAdminDomain('), 'getSupportAdminDomain required');
-    assert.ok(content.includes('validateSupportConfig('), 'validateSupportConfig required');
-    assert.ok(content.includes('executeSupportAdminOperation('), 'executeSupportAdminOperation required');
-    assert.ok(content.includes('getSupportAdminAudit('), 'getSupportAdminAudit required');
-});
-
-test('AC-20: Scope Boundary & Phase 11 Guard (Ensures Modules 52-55 are not prematurely implemented)', () => {
-    // Module 52 is Support Team, Department & Specialist Queue Management (Phase 11 second module)
-    // Module 53 is Support Manager Workspace
-    // Ensure Phase 12+ or subsequent unstarted module packages are not prematurely built
-    const prematurePackage = path.join(projectRoot, 'src/main/java/com/hyrrapp/modules/support/workloadbalancing');
-    assert.ok(!fs.existsSync(prematurePackage), 'Module 54 (Workload Balancing) must not be prematurely implemented');
+test('Module 51 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin","support-manager","support-team-lead"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { storage } from '../js/core/storage.js';
 
 // ============================================================================
 // Robust In-Memory DOM Environment for My Network Interface Testing
@@ -316,6 +317,7 @@ globalThis.localStorage = globalThis.window.localStorage;
 globalThis.sessionStorage = globalThis.window.sessionStorage;
 
 // Set authenticated user (ID = 10)
+storage.setToken('mock-valid-jwt-token-network');
 globalThis.localStorage.setItem('auth_token', 'mock-valid-jwt-token-network');
 globalThis.localStorage.setItem('hyrr_user', JSON.stringify({
     id: 10,

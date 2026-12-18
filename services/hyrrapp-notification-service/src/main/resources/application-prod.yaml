@@ -3,10 +3,14 @@ spring:
     activate:
       on-profile: prod
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT}/${DB_NAME:hyrrapp_notification}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=${DB_SSL_ROOT_CERT:/etc/hyrrapp/certs/postgres-ca.crt}}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:hyrrapp_notification_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
     driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      ssl:
+        enabled: ${SPRING_DATA_REDIS_SSL:${REDIS_SSL:true}}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -14,6 +18,13 @@ spring:
   sql:
     init:
       mode: never
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    user: ${SPRING_FLYWAY_USER:${FLYWAY_DB_USERNAME:hyrrapp_migrator}}
+    password: ${SPRING_FLYWAY_PASSWORD:${FLYWAY_DB_PASSWORD:}}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
 
 management:
   endpoints:

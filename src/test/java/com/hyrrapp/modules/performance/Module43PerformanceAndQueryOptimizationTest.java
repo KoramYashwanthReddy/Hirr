@@ -71,6 +71,9 @@ public class Module43PerformanceAndQueryOptimizationTest {
     private JobPostingRepository jobPostingRepository;
 
     @Mock
+    private com.hyrrapp.modules.jobs.service.JobViewCounter viewCounter;
+
+    @Mock
     private UserSavedJobRepository userSavedJobRepository;
 
     @Mock
@@ -137,11 +140,11 @@ public class Module43PerformanceAndQueryOptimizationTest {
 
         when(cacheServiceProvider.getIfAvailable()).thenReturn(cacheService);
         when(redisKeyServiceProvider.getIfAvailable()).thenReturn(redisKeyService);
-        when(redisKeyService.getPublicJobKey(anyLong())).thenAnswer(inv -> "hirr:jobs:public:" + inv.getArgument(0));
+        when(redisKeyService.getPublicJobKey(anyLong())).thenAnswer(inv -> "hirr:jobs:detail:" + inv.getArgument(0));
 
         jobDetailsService = new JobDetailsServiceImpl(
                 jobPostingRepository,
-                org.mockito.Mockito.mock(com.hyrrapp.modules.jobs.service.JobViewCounter.class),
+                viewCounter,
                 companyRepository,
                 null, null, null,
                 jobAuthorizationService,
@@ -175,7 +178,7 @@ public class Module43PerformanceAndQueryOptimizationTest {
             jobs.add(j);
         }
 
-        when(jobPostingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobPostingRepository.findListCards(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(jobs, PageRequest.of(0, 20), 20));
 
         when(jobStarRepository.findJobIdsByUserId(candidateUserId)).thenReturn(List.of(1L, 2L));
@@ -359,7 +362,7 @@ public class Module43PerformanceAndQueryOptimizationTest {
 
         // Verify that the cached payload saved to Redis does NOT contain private numbers
         verify(cacheService, times(1)).set(
-                eq("hirr:jobs:public:333"),
+                eq("hirr:jobs:detail:333"),
                 argThat((JobDetailDto dto) -> dto.getSalaryMin() == null && dto.getSalaryMax() == null),
                 eq(300L)
         );
@@ -381,15 +384,16 @@ public class Module43PerformanceAndQueryOptimizationTest {
         when(jobPostingRepository.findById(jobId)).thenReturn(Optional.of(job));
         when(jobAuthorizationService.canViewJob(eq(job), isNull())).thenReturn(true);
 
-        // Database view increment times out
+        // The asynchronous counter boundary is unavailable.
         doThrow(new QueryTimeoutException("Database connection timed out during view update"))
-                .when(jobPostingRepository).incrementViewsCount(jobId);
+                .when(viewCounter).increment(jobId);
 
         // Must still succeed gracefully without throwing exception to candidate
         JobDetailDto dto = jobDetailsService.getJobDetails(jobId, (UserPrincipal) null);
 
         assertNotNull(dto);
         assertEquals("Reliability Engineer", dto.getTitle());
+        verify(viewCounter).increment(jobId);
     }
 
     @Test

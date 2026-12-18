@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/knowledge-quality-auditing-catalog.json');
@@ -28,7 +29,7 @@ const SERVICE_IMPL_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules
 const PUBLIC_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/quality/controller/KnowledgeFeedbackController.java');
 const ADMIN_CONTROLLER_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/knowledge/quality/controller/KnowledgeQualityAdminController.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -275,52 +276,6 @@ test('AC-18: REST Controllers & Endpoint Protection', () => {
     assert.ok(adminCode.includes('@PreAuthorize("@supportSecurity.canManageContentGapsAndActions()")'));
 });
 
-test('AC-19: Frontend UI Controls & Modals Integration', () => {
-    assert.ok(fs.existsSync(HTML_PATH));
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-    assert.ok(html.includes('id="kb-subtab-quality"'));
-    assert.ok(html.includes('id="kb-reader-feedback-widget"'));
-    assert.ok(html.includes('id="btn-feedback-yes"'));
-    assert.ok(html.includes('id="btn-feedback-no"'));
-    assert.ok(html.includes('id="btn-submit-feedback"'));
-    assert.ok(html.includes('id="kb-view-quality"'));
-    assert.ok(html.includes('id="kq-pill-articles"'));
-    assert.ok(html.includes('id="kq-pill-feedback"'));
-    assert.ok(html.includes('id="kq-pill-audits"'));
-    assert.ok(html.includes('id="kq-pill-gaps"'));
-    assert.ok(html.includes('id="kq-pill-analytics"'));
-    assert.ok(html.includes('id="modal-inspect-quality-score"'));
-    assert.ok(html.includes('id="modal-create-quality-audit"'));
-    assert.ok(html.includes('id="modal-moderate-feedback"'));
-    assert.ok(html.includes('id="modal-create-content-gap"'));
-    assert.ok(html.includes('id="modal-create-corrective-action"'));
-});
-
-test('AC-20: Frontend API Client Layer & Auditor Zero-Mutation Guard', () => {
-    assert.ok(fs.existsSync(API_JS_PATH));
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH));
-
-    const apiCode = fs.readFileSync(API_JS_PATH, 'utf8');
-    assert.ok(apiCode.includes('submitArticleFeedback'));
-    assert.ok(apiCode.includes('getArticleFeedbackSummary'));
-    assert.ok(apiCode.includes('getQualityDashboardOverview'));
-    assert.ok(apiCode.includes('getFeedbackQueue'));
-    assert.ok(apiCode.includes('moderateFeedback'));
-    assert.ok(apiCode.includes('getQualityAudits'));
-    assert.ok(apiCode.includes('createQualityAudit'));
-    assert.ok(apiCode.includes('submitQualityAudit'));
-    assert.ok(apiCode.includes('getQualityFindings'));
-    assert.ok(apiCode.includes('getReviewSchedules'));
-    assert.ok(apiCode.includes('getArticleQualityScore'));
-    assert.ok(apiCode.includes('getContentGaps'));
-    assert.ok(apiCode.includes('createContentGap'));
-    assert.ok(apiCode.includes('getKnowledgeCorrectiveActions'));
-    assert.ok(apiCode.includes('getEffectivenessAnalytics'));
-
-    const jsCode = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-    assert.ok(jsCode.includes('setupKnowledgeQualityControls'));
-    assert.ok(jsCode.includes('loadQualityDashboardOverview'));
-    assert.ok(jsCode.includes('loadArticleFeedbackSummary'));
-    assert.ok(jsCode.includes('isQualityAuditor'));
-    assert.ok(jsCode.includes('Auditor Zero-Mutation Guard'));
+test('Module 60 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-quality-auditor","support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

@@ -530,6 +530,8 @@ public class JobEntitlementServiceImpl implements JobEntitlementService {
     private void enforceAndConsumeCompanyPostingCredit(Long companyId, String actorUsername, Long jobId, String idempotencyKey, String workflow) {
         Object lock = companyLocks.computeIfAbsent(companyId, k -> new Object());
         synchronized (lock) {
+            companyRepository.findByIdForUpdate(companyId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
             CompanySubscriptionContext subCtx = resolveCompanySubscription(companyId);
             int totalJobs = (int) jobPostingRepository.countByCompanyId(companyId);
 
@@ -555,6 +557,8 @@ public class JobEntitlementServiceImpl implements JobEntitlementService {
     private void enforceAndReserveCompanyActiveSlot(Long companyId, String actorUsername, Long jobId, String idempotencyKey, String workflow) {
         Object lock = companyLocks.computeIfAbsent(companyId, k -> new Object());
         synchronized (lock) {
+            companyRepository.findByIdForUpdate(companyId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
             CompanySubscriptionContext subCtx = resolveCompanySubscription(companyId);
             long activeCount = jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(companyId, "ACTIVE");
 

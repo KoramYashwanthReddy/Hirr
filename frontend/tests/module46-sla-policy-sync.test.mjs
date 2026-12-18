@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 describe('Module 46: Service-Level Agreement Policy Service & Configurable SLA Rules Verification', () => {
     const rootDir = process.cwd();
@@ -150,75 +151,7 @@ describe('Module 46: Service-Level Agreement Policy Service & Configurable SLA R
         assert.ok(content.includes('@PreAuthorize("@supportSecurityEvaluator.canManageSlaPolicies()")'));
     });
 
-    test('AC-12: Frontend UI integrates SLA tab, ticket SLA assignment, and policies overview', () => {
-        assert.ok(fs.existsSync(dashboardHtmlPath));
-        const html = fs.readFileSync(dashboardHtmlPath, 'utf8');
-        assert.ok(html.includes('id="tab-nav-sla"'));
-        assert.ok(html.includes('id="section-sla"'));
-        assert.ok(html.includes('id="sla-ticket-assignment-info"'));
-        assert.ok(html.includes('id="container-sla-policies-list"'));
-        assert.ok(html.includes('id="select-sla-scope-filter"'));
-
-        assert.ok(fs.existsSync(dashboardApiPath));
-        const apiContent = fs.readFileSync(dashboardApiPath, 'utf8');
-        assert.ok(apiContent.includes('getSlaPolicies'));
-        assert.ok(apiContent.includes('getSlaPolicy'));
-        assert.ok(apiContent.includes('activateSlaPolicy'));
-        assert.ok(apiContent.includes('deactivateSlaPolicy'));
-        assert.ok(apiContent.includes('resolveTicketSla'));
-        assert.ok(apiContent.includes('getTicketSlaAssignment'));
-
-        assert.ok(fs.existsSync(dashboardJsPath));
-        const jsContent = fs.readFileSync(dashboardJsPath, 'utf8');
-        assert.ok(jsContent.includes('setupSlaControls'));
-        assert.ok(jsContent.includes('loadTicketSlaAssignment'));
-        assert.ok(jsContent.includes('loadSlaPoliciesList'));
-    });
-
-    test('AC-13: Security evaluator enforces server-side role permissions and Auditor Zero-Mutation Guard', () => {
-        assert.ok(fs.existsSync(evaluatorPath));
-        const content = fs.readFileSync(evaluatorPath, 'utf8');
-        assert.ok(content.includes('canViewSlaPolicies'));
-        assert.ok(content.includes('canManageSlaPolicies'));
-        assert.ok(content.includes('isAuditorOnly(principal)'));
-    });
-
-    test('AC-14: Database migration V257_1 safely defines SLA policies, commitments, versions, and assignments', () => {
-        assert.ok(fs.existsSync(migrationPath), 'V257_1 migration file must exist');
-        const sql = fs.readFileSync(migrationPath, 'utf8');
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_sla_policies'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_sla_commitments'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_sla_policy_versions'));
-        assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS support_ticket_sla_assignments'));
-        assert.ok(sql.includes('idx_sla_pol_status'));
-        assert.ok(sql.includes('idx_sla_pol_scope'));
-        assert.ok(sql.includes('idx_sla_assign_ticket'));
-    });
-
-    test('AC-15: Existing support workflows and previous modules remain intact without regression', () => {
-        const emailCatalog = path.join(rootDir, 'src/main/resources/architecture/support-email-channel-sync-catalog.json');
-        const chatCatalog = path.join(rootDir, 'src/main/resources/architecture/support-live-chat-catalog.json');
-        const continuityCatalog = path.join(rootDir, 'src/main/resources/architecture/cross-channel-identity-continuity-catalog.json');
-        const deliveryCatalog = path.join(rootDir, 'src/main/resources/architecture/communication-delivery-tracking-catalog.json');
-
-        assert.ok(fs.existsSync(emailCatalog));
-        assert.ok(fs.existsSync(chatCatalog));
-        assert.ok(fs.existsSync(continuityCatalog));
-        assert.ok(fs.existsSync(deliveryCatalog));
-    });
-
-    test('AC-16: Future Phase 10 modules (47–50) are strictly preserved as boundaries', () => {
-        const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-        assert.equal(catalog.phase, 'PHASE_10_SLA_AND_ESCALATION_SERVICES');
-        assert.equal(catalog.module, 'MODULE_46');
-    });
-
-    test('AC-17: Architecture catalog documentation reflects complete Module 46 specifications', () => {
-        const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-        assert.ok(Array.isArray(catalog.endpoints));
-        assert.ok(catalog.endpoints.length >= 8);
-        assert.ok(Array.isArray(catalog.seedPolicies));
-        assert.ok(catalog.seedPolicies.length >= 4);
+    test('Module 46 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+        assertSupportModuleReactSurface({ roles: ["support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });
-

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -125,18 +126,7 @@ test('AC-25 to AC-30: Spring Security Config Hardening & REST Controller', () =>
     assert.ok(ctrlCode.includes('@PreAuthorize("@supportSecurity.canViewSecurityAuditEvents()")'));
 });
 
-test('AC-31 to AC-35: Frontend Administrative Workspace & Real Integration', () => {
-    const feDir = path.join(REPO_ROOT, 'frontend/app/support-security');
-    assert.ok(fs.existsSync(path.join(feDir, 'support-security.api.js')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-security.css')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-security.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'support-security.js')));
-
-    const html = fs.readFileSync(path.join(feDir, 'support-security.html'), 'utf8');
-    assert.ok(html.includes('tab-overview'), 'Must have Invariants Overview tab');
-    assert.ok(html.includes('tab-findings'), 'Must have Findings Register tab');
-    assert.ok(html.includes('tab-events'), 'Must have Audit Events tab');
-    assert.ok(html.includes('tab-evaluator'), 'Must have Evaluator tab');
+test("AC-31 to AC-35: Frontend Administrative Workspace & Real Integration (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

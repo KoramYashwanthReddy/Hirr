@@ -1,0 +1,97 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT}/${DB_NAME:hyrrapp_search}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=${DB_SSL_ROOT_CERT:/etc/hyrrapp/certs/postgres-ca.crt}}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:hyrrapp_search_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:20}
+      minimum-idle: ${HIKARI_MIN_IDLE:5}
+      idle-timeout: ${HIKARI_IDLE_TIMEOUT_MS:300000}
+      connection-timeout: ${HIKARI_CONN_TIMEOUT_MS:30000}
+      max-lifetime: ${HIKARI_MAX_LIFETIME_MS:1800000}
+      connection-test-query: SELECT 1
+      leak-detection-threshold: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    user: ${SPRING_FLYWAY_USER:${FLYWAY_DB_USERNAME:hyrrapp_migrator}}
+    password: ${SPRING_FLYWAY_PASSWORD:${FLYWAY_DB_PASSWORD:}}
+    url: ${SPRING_FLYWAY_URL:${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT}/${DB_NAME:hyrrapp_search}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=${DB_SSL_ROOT_CERT:/etc/hyrrapp/certs/postgres-ca.crt}}}}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:localhost}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
+      username: ${SPRING_DATA_REDIS_USERNAME:${REDIS_USERNAME:}}
+      password: ${SPRING_DATA_REDIS_PASSWORD:${REDIS_PASSWORD:}}
+      ssl:
+        enabled: ${SPRING_DATA_REDIS_SSL:${REDIS_SSL:true}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      roles: "ADMIN,SUPER_ADMIN"
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+      probes:
+        enabled: true
+
+hyrrapp:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+  services:
+    internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}
+  search:
+    cache:
+      redis-enabled: ${SEARCH_REDIS_ENABLED:true}
+      redis-ssl-truststore-path: ${REDIS_SSL_TRUSTSTORE_PATH:}
+      redis-ssl-truststore-password: ${REDIS_SSL_TRUSTSTORE_PASSWORD:}
+      redis-ssl-ca-cert-path: ${REDIS_SSL_CA_CERT_PATH:}
+    opensearch:
+      enabled: ${OPENSEARCH_ENABLED:true}
+      hosts: ${OPENSEARCH_HOSTS:https://opensearch-services:9200}
+      username: ${OPENSEARCH_USERNAME}
+      password: ${OPENSEARCH_PASSWORD}
+      tls-enabled: ${OPENSEARCH_TLS_ENABLED:true}
+      hostname-verification: ${OPENSEARCH_HOSTNAME_VERIFICATION:true}
+      ssl-truststore-path: ${OPENSEARCH_SSL_TRUSTSTORE_PATH:}
+      ssl-truststore-password: ${OPENSEARCH_SSL_TRUSTSTORE_PASSWORD:}
+      ssl-ca-cert-path: ${OPENSEARCH_SSL_CA_CERT_PATH:}
+    ingestion:
+      enabled: ${HUSP_SEARCH_INGESTION_ENABLED:true}
+      bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka-services:9093}
+      security-protocol: ${KAFKA_SECURITY_PROTOCOL:SASL_SSL}
+      sasl-mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-512}
+      sasl-jaas-config: ${KAFKA_SASL_JAAS_CONFIG:}
+      ssl-truststore-location: ${KAFKA_SSL_TRUSTSTORE_LOCATION:}
+      ssl-truststore-password: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:}
+      ssl-endpoint-identification-algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
+
+logging:
+  level:
+    root: INFO
+    com.hyrrapp: INFO
+    org.springframework.web: INFO
+    org.hibernate: WARN

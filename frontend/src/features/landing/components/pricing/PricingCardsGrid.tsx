@@ -6,13 +6,11 @@ import type { PlanDisplay } from '../../types/pricing.types';
 interface PricingCardsGridProps {
   plans: PlanDisplay[];
   annualBilling: boolean;
-  onOpenRegister: () => void;
 }
 
 export const PricingCardsGrid: React.FC<PricingCardsGridProps> = ({
   plans,
   annualBilling,
-  onOpenRegister,
 }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto mb-16 items-stretch">
@@ -103,10 +101,9 @@ export const PricingCardsGrid: React.FC<PricingCardsGridProps> = ({
                   <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  onClick={onOpenRegister}
-                  className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold active:scale-[0.99] transition-all cursor-pointer shadow-xs ${
+                <Link
+                  to="/auth/register"
+                  className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold active:scale-[0.99] transition-all no-underline shadow-xs ${
                     plan.popular
                       ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
                       : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200'
@@ -114,7 +111,7 @@ export const PricingCardsGrid: React.FC<PricingCardsGridProps> = ({
                 >
                   <span>{plan.cta}</span>
                   <ArrowRight size={15} />
-                </button>
+                </Link>
               )}
             </div>
 

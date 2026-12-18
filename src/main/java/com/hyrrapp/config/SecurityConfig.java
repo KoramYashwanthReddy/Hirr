@@ -212,6 +212,7 @@ public class SecurityConfig {
                                 "/api/v1/identity/providers/*/callback",
                                 "/api/auth/2fa/verify",
                                 "/api/auth/2fa/resend",
+                                "/api/auth/2fa/recovery/verify",
                                 "/api/company/register/**",
                                 "/api/v1/company-verification/check-duplicates",
                                 "/api/company/invitations/accept",
@@ -516,7 +517,7 @@ public class SecurityConfig {
 
     static PasswordEncoder createPasswordEncoder() {
         DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder("argon2", Map.of(
-                "argon2", new Argon2PasswordEncoder(16, 32, 1, 19_456, 2),
+                "argon2", new Argon2PasswordEncoder(16, 32, 1, 65_536, 3),
                 "bcrypt", new BCryptPasswordEncoder(10)
         ));
         // Keep compatibility with historical BCrypt hashes; successful logins are re-encoded as Argon2id.

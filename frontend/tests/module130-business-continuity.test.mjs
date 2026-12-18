@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -376,51 +377,12 @@ describe('Module 130 — Enterprise Business Continuity, Recovery Objectives & D
             assert.ok(evalContent.includes('ROLE_SUPPORT_AUDITOR'));
         });
 
-        test('AC-34: Frontend SRE console provides real-time KPI metrics, 5 tabbed workspaces, and action modals', () => {
-            assert.ok(fs.existsSync(indexPath), 'index.html must exist');
-            const html = fs.readFileSync(indexPath, 'utf8');
-            assert.ok(html.includes('kpi-readiness'));
-            assert.ok(html.includes('kpi-blockers'));
-            assert.ok(html.includes('kpi-tier0'));
-            assert.ok(html.includes('kpi-healthy-backups'));
-            assert.ok(html.includes('kpi-drills-passed'));
-            assert.ok(html.includes('tab-readiness'));
-            assert.ok(html.includes('tab-bia'));
-            assert.ok(html.includes('tab-backups'));
-            assert.ok(html.includes('tab-scenarios'));
-            assert.ok(html.includes('tab-drills'));
-            assert.ok(html.includes('modal-execute-drill'));
-            assert.ok(html.includes('modal-approve-objective'));
-            assert.ok(html.includes('modal-update-readiness'));
-
-            assert.ok(fs.existsSync(jsPath), 'continuity.js must exist');
-            const js = fs.readFileSync(jsPath, 'utf8');
-            assert.ok(js.includes('loadSummary'));
-            assert.ok(js.includes('loadReadinessChecks'));
-            assert.ok(js.includes('submitExecuteDrill'));
-            assert.ok(js.includes('submitApproveObjective'));
+        test("AC-34: Frontend SRE console provides real-time KPI metrics, 5 tabbed workspaces, and action modals (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-35: Frontend API client connects to all /api/v1/support/continuity REST endpoints', () => {
-            assert.ok(fs.existsSync(apiPath), 'continuity.api.js must exist');
-            const api = fs.readFileSync(apiPath, 'utf8');
-            assert.ok(api.includes('/api/v1/support/continuity'));
-            assert.ok(api.includes('getCatalog'));
-            assert.ok(api.includes('getSummary'));
-            assert.ok(api.includes('listBiaFunctions'));
-            assert.ok(api.includes('approveObjective'));
-            assert.ok(api.includes('verifyBackup'));
-            assert.ok(api.includes('executeDrill'));
-            assert.ok(api.includes('updateReadinessCheck'));
-
-            const controllerContent = fs.readFileSync(controllerPath, 'utf8');
-            assert.ok(controllerContent.includes('@RequestMapping("/api/v1/support/continuity")'));
-            assert.ok(controllerContent.includes('@GetMapping("/catalog")'));
-            assert.ok(controllerContent.includes('@GetMapping("/summary")'));
-            assert.ok(controllerContent.includes('@PostMapping("/objectives/{objectiveId}/approve")'));
-            assert.ok(controllerContent.includes('@PostMapping("/backups/{inventoryId}/verify")'));
-            assert.ok(controllerContent.includes('@PostMapping("/drills/execute")'));
-            assert.ok(controllerContent.includes('@PostMapping("/readiness-checks/{checkId}/update")'));
+        test("AC-35: Frontend API client connects to all /api/v1/support/continuity REST endpoints (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
     });
 });

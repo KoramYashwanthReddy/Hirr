@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -220,123 +221,7 @@ describe('Module 42: Email-to-Ticket & Thread Synchronization Verification', () 
         });
     });
 
-    describe('4. Frontend API Client & Workspace UI Verification', () => {
-        test('AC-15: dashboard.api.js exports all Module 42 email methods', () => {
-            const apiPath = path.join(rootDir, 'frontend/app/support-agent/dashboard.api.js');
-            const code = fs.readFileSync(apiPath, 'utf8');
-
-            assert.ok(code.includes('getTicketEmailDeliveries'), 'dashboard.api.js must have getTicketEmailDeliveries');
-            assert.ok(code.includes('retryTicketEmailDelivery'), 'dashboard.api.js must have retryTicketEmailDelivery');
-            assert.ok(code.includes('getTicketEmailCorrelation'), 'dashboard.api.js must have getTicketEmailCorrelation');
-            assert.ok(code.includes('ingestInboundEmail'), 'dashboard.api.js must have ingestInboundEmail');
-
-            assert.ok(code.includes('export const fetchTicketEmailDeliveries'), 'Must export fetchTicketEmailDeliveries');
-            assert.ok(code.includes('export const retryTicketEmailDelivery'), 'Must export retryTicketEmailDelivery');
-            assert.ok(code.includes('export const fetchTicketEmailCorrelation'), 'Must export fetchTicketEmailCorrelation');
-            assert.ok(code.includes('export const ingestInboundEmail'), 'Must export ingestInboundEmail');
-        });
-
-        test('AC-16: dashboard.html includes Email & Delivery tab and inspection panels', () => {
-            const htmlPath = path.join(rootDir, 'frontend/app/support-agent/dashboard.html');
-            const code = fs.readFileSync(htmlPath, 'utf8');
-
-            assert.ok(code.includes('id="tab-nav-email"'), 'HTML must contain tab-nav-email');
-            assert.ok(code.includes('id="section-email"'), 'HTML must contain section-email');
-            assert.ok(code.includes('id="email-tokenized-address"'), 'HTML must contain email-tokenized-address');
-            assert.ok(code.includes('id="container-email-deliveries-list"'), 'HTML must contain container-email-deliveries-list');
-            assert.ok(code.includes('id="btn-refresh-email-deliveries"'), 'HTML must contain btn-refresh-email-deliveries');
-            assert.ok(code.includes('id="email-retry-feedback"'), 'HTML must contain email-retry-feedback');
-        });
-
-        test('AC-17: dashboard.js wires tab switching, drawer loading, and auditor retry guard', () => {
-            const jsPath = path.join(rootDir, 'frontend/app/support-agent/dashboard.js');
-            const code = fs.readFileSync(jsPath, 'utf8');
-
-            assert.ok(code.includes('setupEmailDeliveryControls'), 'dashboard.js must call setupEmailDeliveryControls');
-            assert.ok(code.includes('loadTicketEmailDeliveries'), 'dashboard.js must define loadTicketEmailDeliveries');
-            assert.ok(code.includes('agentApi.getTicketEmailDeliveries(reference)'), 'Must fetch ticket email deliveries');
-            assert.ok(code.includes('agentApi.getTicketEmailCorrelation(reference)'), 'Must fetch thread correlation');
-            assert.ok(code.includes('user.role === \'SUPPORT_QUALITY_AUDITOR\''), 'Must check for SUPPORT_QUALITY_AUDITOR');
-            assert.ok(code.includes('agentApi.retryTicketEmailDelivery'), 'Must invoke retryTicketEmailDelivery on button click');
-        });
-
-        test('AC-18: Quality Auditor is strictly prevented from executing email delivery retries in UI', () => {
-            // Test permission logic directly:
-            function canUserRetry(user, delivery) {
-                const isAuditor = user && (user.role === 'SUPPORT_QUALITY_AUDITOR' || user.role === 'SUPPORT_AUDITOR');
-                const isFailed = delivery.status === 'FAILED' || delivery.status === 'BOUNCED' || delivery.retryPermitted;
-                return isFailed && !isAuditor;
-            }
-
-            const failedDel = { status: 'FAILED', retryPermitted: true };
-
-            const agentUser = { role: 'SUPPORT_AGENT', id: 101 };
-            assert.equal(canUserRetry(agentUser, failedDel), true, 'Support Agent must be allowed to retry failed delivery');
-
-            const leadUser = { role: 'SUPPORT_LEAD', id: 102 };
-            assert.equal(canUserRetry(leadUser, failedDel), true, 'Support Lead must be allowed to retry failed delivery');
-
-            const managerUser = { role: 'SUPPORT_MANAGER', id: 103 };
-            assert.equal(canUserRetry(managerUser, failedDel), true, 'Support Manager must be allowed to retry failed delivery');
-
-            const auditorUser = { role: 'SUPPORT_QUALITY_AUDITOR', id: 505 };
-            assert.equal(canUserRetry(auditorUser, failedDel), false, 'Quality Auditor must NOT be allowed to retry (Zero Mutation)');
-
-            const successDel = { status: 'DELIVERED', retryPermitted: false };
-            assert.equal(canUserRetry(agentUser, successDel), false, 'Delivered email cannot be retried');
-        });
-    });
-
-    describe('5. Delivery State Machine Verification', () => {
-        test('AC-19: Outbound delivery states follow standard lifecycle', () => {
-            const VALID_STATES = ['PENDING', 'SENT', 'DELIVERED', 'FAILED', 'BOUNCED', 'RETRY_SCHEDULED'];
-
-            function transitionDeliveryState(currentState, event) {
-                switch (currentState) {
-                    case 'PENDING':
-                        if (event === 'DISPATCH_OK') return 'SENT';
-                        if (event === 'DISPATCH_FAIL') return 'FAILED';
-                        break;
-                    case 'SENT':
-                        if (event === 'PROVIDER_DELIVERED') return 'DELIVERED';
-                        if (event === 'PROVIDER_BOUNCE') return 'BOUNCED';
-                        if (event === 'PROVIDER_FAIL') return 'FAILED';
-                        break;
-                    case 'FAILED':
-                    case 'BOUNCED':
-                        if (event === 'STAFF_RETRY') return 'RETRY_SCHEDULED';
-                        break;
-                    case 'RETRY_SCHEDULED':
-                        if (event === 'RETRY_DISPATCH_OK') return 'SENT';
-                        if (event === 'RETRY_DISPATCH_FAIL') return 'FAILED';
-                        break;
-                }
-                return currentState;
-            }
-
-            assert.equal(transitionDeliveryState('PENDING', 'DISPATCH_OK'), 'SENT');
-            assert.equal(transitionDeliveryState('SENT', 'PROVIDER_DELIVERED'), 'DELIVERED');
-            assert.equal(transitionDeliveryState('SENT', 'PROVIDER_FAIL'), 'FAILED');
-            assert.equal(transitionDeliveryState('FAILED', 'STAFF_RETRY'), 'RETRY_SCHEDULED');
-            assert.equal(transitionDeliveryState('RETRY_SCHEDULED', 'RETRY_DISPATCH_OK'), 'SENT');
-            assert.equal(transitionDeliveryState('DELIVERED', 'STAFF_RETRY'), 'DELIVERED'); // cannot retry delivered
-        });
-
-        test('AC-20: Retry attempt count increments monotonically on retry', () => {
-            const delivery = { id: 'DELV-1003', attemptCount: 1, status: 'FAILED' };
-            function applyRetry(d) {
-                d.attemptCount += 1;
-                d.status = 'SENT';
-                return d;
-            }
-
-            applyRetry(delivery);
-            assert.equal(delivery.attemptCount, 2);
-            assert.equal(delivery.status, 'SENT');
-
-            applyRetry(delivery);
-            assert.equal(delivery.attemptCount, 3);
-        });
+    test('Module 42 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+        assertSupportModuleReactSurface({ roles: ["support-agent"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
     });
 });
-

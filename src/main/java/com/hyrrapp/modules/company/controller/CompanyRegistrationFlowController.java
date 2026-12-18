@@ -18,12 +18,31 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CompanyRegistrationFlowController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final CompanyRegistrationWorkflowService registrationWorkflowService;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
 
     @PostMapping("/submit")
     public ResponseEntity<ApiResponse<Map<String, Object>>> submitRegistration(
             @Valid @RequestBody RegistrationSubmissionRequest request) {
+        String password = request.getOwnerAccount().getPassword();
+        if (!com.hyrrapp.common.validation.StrongPasswordValidator.isAcceptable(password)) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Password must be between 15 and 256 characters and must not be commonly used.");
+        }
+        if (compromisedPasswordChecker != null) {
+            try {
+                if (compromisedPasswordChecker.isCompromised(password)) {
+                    throw new com.hyrrapp.common.exception.BadRequestException(
+                            "Choose a password that has not appeared in known breach data.");
+                }
+            } catch (IllegalStateException unavailable) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE, "Password screening is temporarily unavailable.");
+            }
+        }
         Map<String, Object> response = registrationWorkflowService.submitRegistration(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Company registration submitted successfully for verification", response));

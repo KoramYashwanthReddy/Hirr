@@ -61,8 +61,8 @@ export const useResetPasswordForm = () => {
       return;
     }
     const passwordLength = Array.from(newPassword).length;
-    if (passwordLength < 15 || passwordLength > 128) {
-      setErrorMessage('Password must be between 15 and 128 characters long.');
+    if (passwordLength < 15 || passwordLength > 256) {
+      setErrorMessage('Password must be between 15 and 256 characters long.');
       return;
     }
     if (newPassword !== confirmPassword) {

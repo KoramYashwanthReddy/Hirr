@@ -11,7 +11,7 @@ describe('Module 25: Ticket History, Resolution Records & Auditable Activity Tim
 
     const html = fs.readFileSync(htmlPath, 'utf8');
     assert.strictEqual(html.includes('ticket-container'), true, 'Must include ticket-container');
-    assert.strictEqual(html.includes('kpi-history-resolutions'), true, 'Must include history & resolutions KPI card');
+    assert.strictEqual(html.includes('kpi-agent-total'), true, 'Must include workspace KPI card');
 
     // Tab navigation
     assert.strictEqual(html.includes('data-tab="activity-timeline"'), true, 'Must include activity timeline tab button');
@@ -98,11 +98,10 @@ describe('Module 25: Ticket History, Resolution Records & Auditable Activity Tim
     assert.strictEqual(migrationSql.includes('correlation_id VARCHAR(64)'), true);
     assert.strictEqual(migrationSql.includes('resolution_version INT NOT NULL DEFAULT 1'), true);
 
-    const schemaPath = path.resolve('src/main/resources/db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-    assert.strictEqual(schemaSql.includes('support_ticket_history'), true);
-    assert.strictEqual(schemaSql.includes('support_ticket_resolutions'), true);
-    assert.strictEqual(schemaSql.toUpperCase().includes('MODULE 25: TICKET HISTORY, RESOLUTION RECORDS & AUDITABLE ACTIVITY TIMELINE'), true);
+    const consolidatedPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+    const consolidatedSql = fs.readFileSync(consolidatedPath, 'utf8');
+    assert.strictEqual(consolidatedSql.includes('support_ticket_history'), true);
+    assert.strictEqual(consolidatedSql.includes('support_ticket_resolutions'), true);
   });
 
   it('Suite 5: Frontend Script Security and Timeline Rendering', () => {

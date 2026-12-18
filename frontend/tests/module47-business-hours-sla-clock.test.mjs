@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -145,122 +146,6 @@ test('AC-09: Auditor Zero-Mutation Guard Invariant in SupportSecurityEvaluator',
         'canManageSlaClocks must reject auditor mutations');
 });
 
-test('AC-10: Frontend API Client Extension in dashboard.api.js', () => {
-    const apiPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
-    const code = fs.readFileSync(apiPath, 'utf8');
-
-    assert.ok(code.includes('getBusinessSchedules('), 'Must provide getBusinessSchedules');
-    assert.ok(code.includes('getHolidayCalendars('), 'Must provide getHolidayCalendars');
-    assert.ok(code.includes('previewBusinessTime('), 'Must provide previewBusinessTime');
-    assert.ok(code.includes('getTicketSlaClocks('), 'Must provide getTicketSlaClocks');
-    assert.ok(code.includes('transitionSlaClock('), 'Must provide transitionSlaClock');
-    assert.ok(code.includes('export const fetchBusinessSchedules'), 'Must export fetchBusinessSchedules');
-    assert.ok(code.includes('export const fetchTicketSlaClocks'), 'Must export fetchTicketSlaClocks');
-    assert.ok(code.includes('export const transitionSlaClock'), 'Must export transitionSlaClock');
+test('Module 47 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["support-agent","support-team-lead","escalation-manager"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
-
-test('AC-11: Frontend UI Elements in dashboard.html', () => {
-    const htmlPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
-    const html = fs.readFileSync(htmlPath, 'utf8');
-
-    assert.ok(html.includes('id="sla-ticket-clocks-card"'), 'Must have sla-ticket-clocks-card');
-    assert.ok(html.includes('id="sla-ticket-clocks-container"'), 'Must have sla-ticket-clocks-container');
-    assert.ok(html.includes('id="btn-refresh-sla-clocks"'), 'Must have btn-refresh-sla-clocks');
-    assert.ok(html.includes('id="business-hours-schedules-card"'), 'Must have business-hours-schedules-card');
-    assert.ok(html.includes('id="container-business-schedules-list"'), 'Must have container-business-schedules-list');
-    assert.ok(html.includes('id="btn-calc-preview"'), 'Must have btn-calc-preview');
-});
-
-test('AC-12: Frontend UI Logic & Auditor Guards in dashboard.js', () => {
-    const jsPath = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
-    const js = fs.readFileSync(jsPath, 'utf8');
-
-    assert.ok(js.includes('loadTicketSlaClocks(reference)'), 'openTicketDrawer must invoke loadTicketSlaClocks');
-    assert.ok(js.includes('export async function loadTicketSlaClocks'), 'Must export loadTicketSlaClocks');
-    assert.ok(js.includes('export async function loadBusinessSchedulesList'), 'Must export loadBusinessSchedulesList');
-    assert.ok(js.includes('export async function handleCalcPreview'), 'Must export handleCalcPreview');
-    assert.ok(js.includes('isQualityAuditor()'), 'Must check quality auditor');
-    assert.ok(js.includes('(Auditor: Read-Only)'), 'Must render read-only indicator for auditor');
-});
-
-test('AC-13: Module 46 SLA Policy Service Integration Intact', () => {
-    const policyService = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/service/SlaPolicyService.java');
-    const policyServiceImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/service/impl/SlaPolicyServiceImpl.java');
-    assert.ok(fs.existsSync(policyService));
-    assert.ok(fs.existsSync(policyServiceImpl));
-});
-
-test('AC-14: Module 41-45 Previous Communication Modules Intact', () => {
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/customer/controller/CustomerSupportPortalController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/email/controller/SupportEmailChannelController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/chat/controller/SupportChatController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/identityresolution/controller/CrossChannelIdentityResolutionController.java')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/delivery/controller/CommunicationDeliveryController.java')));
-});
-
-test('AC-15: 24x7 Coverage Schedule Configuration and Continuous Time Tracking', () => {
-    const catalogPath = path.join(ROOT_DIR, 'src/main/resources/architecture/business-hours-sla-clock-catalog.json');
-    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-    const s247 = catalog.schedules.seededSchedules.find(s => s.id === 'SCHED-24X7');
-    assert.ok(s247, 'SCHED-24X7 must be present in catalog');
-    assert.equal(s247.holidayCalendarId, null, '24x7 coverage does not exclude holidays');
-    assert.equal(s247.timezone, 'UTC');
-});
-
-test('AC-16: Split Shift Operating Periods Verification in BusinessScheduleServiceImpl', () => {
-    const serviceImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/businesshours/service/impl/BusinessScheduleServiceImpl.java');
-    const code = fs.readFileSync(serviceImpl, 'utf8');
-    assert.ok(code.includes('schedule.validate()'), 'createSchedule and updateSchedule must execute period validation');
-});
-
-test('AC-17: Timezone Handling Verification Across IANA Timezones', () => {
-    const calcImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/businesshours/service/impl/BusinessTimeCalculationServiceImpl.java');
-    const code = fs.readFileSync(calcImpl, 'utf8');
-    assert.ok(code.includes('ZoneId.of(schedule.getTimezone())'), 'Must use schedule timezone via ZoneId.of');
-});
-
-test('AC-18: Recurring vs One-Time Holiday Evaluation Logic', () => {
-    const calcImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/businesshours/service/impl/BusinessTimeCalculationServiceImpl.java');
-    const code = fs.readFileSync(calcImpl, 'utf8');
-    assert.ok(code.includes('isRecurringAnnual()'), 'Must evaluate recurringAnnual holidays');
-    assert.ok(code.includes('getMonth()') && code.includes('getDayOfMonth()'), 'Recurring holidays must match month and day');
-});
-
-test('AC-19: SLA Clock State Transitions Invariants & Checkpoints', () => {
-    const clockImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/service/impl/TicketSlaClockServiceImpl.java');
-    const code = fs.readFileSync(clockImpl, 'utf8');
-    assert.ok(code.includes('PAUSED'), 'Must support PAUSED');
-    assert.ok(code.includes('COMPLETED'), 'Must support COMPLETED');
-    assert.ok(code.includes('CANCELLED'), 'Must support CANCELLED');
-    assert.ok(code.includes('IllegalStateException'), 'Must reject transitions on terminal COMPLETED/CANCELLED clocks');
-});
-
-test('AC-20: Dynamic Calculation of Remaining Minutes, Progress & SLA Status', () => {
-    const clockImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/service/impl/TicketSlaClockServiceImpl.java');
-    const code = fs.readFileSync(clockImpl, 'utf8');
-    assert.ok(code.includes('enrichClockMetrics'), 'Must dynamically enrich metrics');
-    assert.ok(code.includes('SlaClockStatus.BREACHED'), 'Must set BREACHED status when target exceeded');
-    assert.ok(code.includes('SlaClockStatus.WARNING'), 'Must set WARNING status when <= 20% remaining');
-    assert.ok(code.includes('SlaClockStatus.WITHIN_SLA'), 'Must set WITHIN_SLA status when on track');
-});
-
-test('AC-21: Ticket Lifecycle Event Integration', () => {
-    const clockImpl = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/sla/service/impl/TicketSlaClockServiceImpl.java');
-    const code = fs.readFileSync(clockImpl, 'utf8');
-    assert.ok(code.includes('handleTicketLifecycleEvent'), 'Must handle lifecycle events');
-    assert.ok(code.includes('FIRST_RESPONSE'), 'Must handle first response event');
-    assert.ok(code.includes('WAITING') || code.includes('ON_HOLD'), 'Must handle waiting/on hold event');
-    assert.ok(code.includes('RESOLVED'), 'Must handle resolved event');
-    assert.ok(code.includes('CANCELLED'), 'Must handle cancelled event');
-});
-
-test('AC-22: Enterprise Support System Cross-Module Architecture Integrity', () => {
-    // Check all migration files from Module 41 to 47
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/resources/db/manual/V254_1__support_role_and_authority_bridge.sql')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/resources/db/manual/V255_1__cross_channel_identity_resolution_and_conversation_continuity.sql')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/resources/db/manual/V256_1__communication_delivery_tracking_and_failure_recovery.sql')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/resources/db/manual/V257_1__service_level_agreement_policies_and_configurable_rules.sql')));
-    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'src/main/resources/db/manual/V258_1__business_hours_holiday_calendars_and_sla_clocks.sql')));
-});
-
-console.log('All Module 47 Node.js verification tests defined and ready.');

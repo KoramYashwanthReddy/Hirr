@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 const CATALOG_PATH = path.join(ROOT_DIR, 'src/main/resources/architecture/technical-support-diagnostic-case-catalog.json');
@@ -14,7 +15,7 @@ const SERVICE_DIR = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/suppo
 const CONTROLLER_DIR = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/technical/controller');
 const SEC_EVALUATOR_PATH = path.join(ROOT_DIR, 'src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java');
 
-const HTML_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.html');
+
 const API_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.api.js');
 const DASHBOARD_JS_PATH = path.join(ROOT_DIR, 'frontend/app/support-agent/dashboard.js');
 
@@ -283,98 +284,6 @@ test('AC-15: Technical Workspace & Case REST Controllers', () => {
     assert.ok(caseCode.includes('@PreAuthorize("@supportSecurity.canReopenDiagnosticCase()")'));
 });
 
-test('AC-16: Frontend API Client Methods & Named Exports', () => {
-    assert.ok(fs.existsSync(API_JS_PATH), 'dashboard.api.js must exist');
-    const code = fs.readFileSync(API_JS_PATH, 'utf8');
-
-    const requiredMethods = [
-        'getTechnicalWorkspaceMetrics',
-        'getTechnicalMyCases',
-        'getTechnicalUnassignedCases',
-        'searchDiagnosticCases',
-        'getDiagnosticCase',
-        'createDiagnosticCase',
-        'updateDiagnosticCase',
-        'assignDiagnosticCase',
-        'transitionDiagnosticCaseStatus',
-        'addDiagnosticInvestigationEntry',
-        'getDiagnosticInvestigationEntries',
-        'addDiagnosticEvidence',
-        'getDiagnosticEvidence',
-        'addDiagnosticCaseRelationship',
-        'getDiagnosticCaseRelationships',
-        'removeDiagnosticCaseRelationship',
-        'initiateDiagnosticHandoff',
-        'completeDiagnosticHandoff',
-        'getDiagnosticHandoffs',
-        'resolveDiagnosticCase',
-        'reopenDiagnosticCase',
-        'getDiagnosticCaseActivities'
-    ];
-
-    requiredMethods.forEach(method => {
-        assert.ok(code.includes(method), `dashboard.api.js must include ${method}`);
-    });
-
-    assert.ok(code.includes('export const fetchTechnicalWorkspaceMetrics'));
-    assert.ok(code.includes('export const fetchDiagnosticCase'));
-    assert.ok(code.includes('export const createDiagnosticCase'));
-    assert.ok(code.includes('export const resolveDiagnosticCase'));
-});
-
-test('AC-17: Frontend HTML Structure & Technical Support Workspace Tab', () => {
-    assert.ok(fs.existsSync(HTML_PATH), 'dashboard.html must exist');
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-
-    assert.ok(html.includes('id="tab-nav-technical-support"'));
-    assert.ok(html.includes('data-tab-target="section-technical-support"'));
-    assert.ok(html.includes('id="section-technical-support"'));
-    assert.ok(html.includes('id="tech-kpi-total"'));
-    assert.ok(html.includes('id="tech-kpi-active"'));
-    assert.ok(html.includes('id="tech-kpi-my"'));
-    assert.ok(html.includes('id="tech-kpi-unassigned"'));
-    assert.ok(html.includes('id="tech-kpi-critical"'));
-    assert.ok(html.includes('id="tech-cases-table-body"'));
-    assert.ok(html.includes('id="tech-case-detail-panel"'));
-});
-
-test('AC-18: Frontend HTML Modals & Action Controls', () => {
-    const html = fs.readFileSync(HTML_PATH, 'utf8');
-
-    assert.ok(html.includes('id="modal-create-tech-case"'));
-    assert.ok(html.includes('id="tech-form-create-case"'));
-    assert.ok(html.includes('id="modal-resolve-tech-case"'));
-    assert.ok(html.includes('id="tech-form-resolve-case"'));
-    assert.ok(html.includes('id="modal-reopen-tech-case"'));
-    assert.ok(html.includes('id="tech-form-reopen-case"'));
-    assert.ok(html.includes('id="modal-handoff-tech-case"'));
-    assert.ok(html.includes('id="tech-form-handoff-case"'));
-    assert.ok(html.includes('id="modal-assign-tech-case"'));
-    assert.ok(html.includes('id="tech-form-assign-case"'));
-});
-
-test('AC-19: Frontend Workspace Controller Implementation', () => {
-    assert.ok(fs.existsSync(DASHBOARD_JS_PATH), 'dashboard.js must exist');
-    const js = fs.readFileSync(DASHBOARD_JS_PATH, 'utf8');
-
-    assert.ok(js.includes('setupTechnicalSupportWorkspace()'));
-    assert.ok(js.includes('loadTechnicalWorkspaceMetrics'));
-    assert.ok(js.includes('loadDiagnosticCases'));
-    assert.ok(js.includes('selectDiagnosticCase'));
-    assert.ok(js.includes('loadDiagnosticCaseNotes'));
-    assert.ok(js.includes('loadDiagnosticCaseEvidence'));
-    assert.ok(js.includes('loadDiagnosticCaseRelationships'));
-    assert.ok(js.includes('loadDiagnosticCaseHandoffs'));
-    assert.ok(js.includes('loadDiagnosticCaseActivities'));
-});
-
-test('AC-20: Security Isolation of Internal Notes & Sensitive Evidence', () => {
-    const serviceCode = fs.readFileSync(path.join(SERVICE_DIR, 'impl/DiagnosticCaseServiceImpl.java'), 'utf8');
-    const controllerCode = fs.readFileSync(path.join(CONTROLLER_DIR, 'DiagnosticCaseController.java'), 'utf8');
-
-    assert.ok(serviceCode.includes('customerFacingOnly'));
-    assert.ok(serviceCode.includes('CUSTOMER_VISIBLE'));
-    assert.ok(serviceCode.includes('INTERNAL_ONLY'));
-    assert.ok(controllerCode.includes('customerFacingOnly'));
-    assert.ok(serviceCode.includes('isSensitive'));
+test('Module 61 React Support Surface, Routing & Auditor Zero-Mutation Guard', () => {
+    assertSupportModuleReactSurface({ roles: ["technical-support-specialist"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

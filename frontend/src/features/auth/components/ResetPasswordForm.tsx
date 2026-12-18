@@ -73,10 +73,10 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
               type={showPassword ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="15 to 128 characters"
+              placeholder="15 to 256 characters"
               required
               minLength={15}
-              maxLength={128}
+              maxLength={512}
               autoComplete="new-password"
               disabled={isLoading}
               className={authStyles.inputWithIcon}
@@ -107,7 +107,7 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
               placeholder="Re-enter your password"
               required
               minLength={15}
-              maxLength={128}
+              maxLength={512}
               autoComplete="new-password"
               disabled={isLoading}
               className={authStyles.inputWithIcon}

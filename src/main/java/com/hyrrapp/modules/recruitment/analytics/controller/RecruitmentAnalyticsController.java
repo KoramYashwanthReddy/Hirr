@@ -23,6 +23,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import com.hyrrapp.modules.billing.entity.BillingAccountEntity;
 import com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService;
@@ -198,7 +199,7 @@ public class RecruitmentAnalyticsController {
             @AuthenticationPrincipal Object principal
     ) {
         Long authorizedCompanyId = resolveAuthorizedCompanyId(companyId, principal);
-        LocalDate targetDate = (date != null) ? date : LocalDate.now();
+        LocalDate targetDate = (date != null) ? date : LocalDate.now(ZoneOffset.UTC);
         analyticsService.reconcileDailyMetrics(authorizedCompanyId, targetDate);
         return ResponseEntity.ok(ApiResponse.success("Reconciled metrics for date: " + targetDate, "SUCCESS"));
     }
@@ -320,8 +321,8 @@ public class RecruitmentAnalyticsController {
             if (limit > 0 && limit < 900000) {
                 BigDecimal currentUsage = BigDecimal.ZERO;
                 if (usageRecordRepositoryProvider != null && usageRecordRepositoryProvider.getIfAvailable() != null) {
-                    LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-                    LocalDateTime endOfMonth = LocalDate.now().plusMonths(1).withDayOfMonth(1).atStartOfDay();
+                    LocalDateTime startOfMonth = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).atStartOfDay();
+                    LocalDateTime endOfMonth = LocalDate.now(ZoneOffset.UTC).plusMonths(1).withDayOfMonth(1).atStartOfDay();
                     currentUsage = usageRecordRepositoryProvider.getIfAvailable()
                             .sumQuantityForPeriod(billingAccountId, METRIC_REPORTS_EXPORTED, startOfMonth, endOfMonth, UsageRecordStatus.RECORDED);
                 }

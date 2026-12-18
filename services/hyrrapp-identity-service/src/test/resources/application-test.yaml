@@ -26,6 +26,11 @@ management:
       enabled: false
 
 hyrrapp:
+  identity:
+    authoritative-write-enabled: true
+    require-registration-outbox: false
+  security:
+    gateway-only-auth: false
   jwt:
     secret: c3VwZXItc2VjdXJlLWVudGVycHJpc2Utand0LXNpZ25pbmcta2V5LWZvci1oaXJyYXBwLTIwMjY=
     issuer: hyrrapp

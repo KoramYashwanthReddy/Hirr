@@ -71,8 +71,11 @@ class SupportWebhookConfigurationSafetyTest {
                 "billing-encryption-material-2026-a1b2c3d4e5f6");
         environment.setProperty("hyrrapp.jwt.service-secret",
                 "production-service-jwt-signing-material-minimum-32-bytes");
-        environment.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod");
+        environment.setProperty("spring.datasource.url", "jdbc:postgresql://db.internal:5432/hyrrapp_prod?sslmode=verify-full");
+        environment.setProperty("spring.datasource.username", "hyrrapp_app");
         environment.setProperty("spring.datasource.password", "strong_production_pass_98765");
+        environment.setProperty("spring.flyway.user", "hyrrapp_migrator");
+        environment.setProperty("spring.flyway.password", "strong_flyway_pass_98765");
         environment.setProperty("app.redis.enabled", "false");
         return environment;
     }

@@ -9,8 +9,13 @@ spring:
     timeout-per-shutdown-phase: 30s
   sql:
     init:
-      mode: always
+      mode: ${SEARCH_SQL_INIT_MODE:never}
       schema-locations: classpath:db/schema.sql
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
   jpa:
     hibernate:
       ddl-auto: none

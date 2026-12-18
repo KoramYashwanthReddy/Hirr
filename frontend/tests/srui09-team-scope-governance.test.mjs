@@ -19,7 +19,7 @@ describe('SRUI-09 Support Team Membership & Organizational Scope Governance', ()
   const membershipRepoPath = path.resolve('src/main/java/com/hyrrapp/modules/support/team/repository/SupportTeamMembershipRepository.java');
   const auditRepoPath = path.resolve('src/main/java/com/hyrrapp/modules/support/team/repository/SupportTeamAuditLogRepository.java');
 
-  const schemaSqlPath = path.resolve('src/main/resources/db/schema.sql');
+  const schemaSqlPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
   const teamServiceImplPath = path.resolve('src/main/java/com/hyrrapp/modules/support/team/service/impl/SupportTeamServiceImpl.java');
   const assignmentServiceImplPath = path.resolve('src/main/java/com/hyrrapp/modules/support/assignment/service/impl/SupportAssignmentServiceImpl.java');
 

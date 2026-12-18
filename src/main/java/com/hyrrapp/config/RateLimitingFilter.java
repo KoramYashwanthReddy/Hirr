@@ -149,10 +149,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                 || path.equals("/api/auth/reset-password"))) {
             rateType = "auth_recovery";
             maxAllowed = properties.getAuthRecoveryRequestsPerMinute();
-        } else if ("POST".equalsIgnoreCase(method) && (path.equals("/api/auth/2fa/verify")
-                || path.equals("/api/auth/2fa/resend") || path.equals("/api/auth/2fa/enable")
-                || path.equals("/api/auth/2fa/enable/verify") || path.equals("/api/auth/2fa/disable")
-                || path.equals("/api/auth/2fa/disable/verify"))) {
+        } else if (path.startsWith("/api/auth/2fa/") && ("POST".equalsIgnoreCase(method)
+                || "DELETE".equalsIgnoreCase(method))) {
             rateType = "auth_two_factor";
             maxAllowed = properties.getAuthTwoFactorRequestsPerMinute();
         } else if (path.equals("/api/v1/customer/checkout/order") || path.startsWith("/api/v1/customer/checkout/order")

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve('.');
 const ARCH_CATALOG_PATH = path.join(REPO_ROOT, 'src/main/resources/architecture/enterprise-tenant-isolation-cross-company-security-catalog.json');
@@ -208,11 +209,6 @@ test('Suite 7: Security Evaluator Hardening, Controller & Frontend Console (AC-3
     const secConfigContent = fs.readFileSync(secConfigPath, 'utf-8');
     assert.match(secConfigContent, /\/api\/v1\/support\/tenant-security\/\*\*/);
 
-    // AC-35: Frontend console files exist
-    const feDir = path.join(REPO_ROOT, 'frontend/app/support-tenant-security');
-    assert.ok(fs.existsSync(path.join(feDir, 'index.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'tenant-security.html')));
-    assert.ok(fs.existsSync(path.join(feDir, 'tenant-security.css')));
-    assert.ok(fs.existsSync(path.join(feDir, 'tenant-security.api.js')));
-    assert.ok(fs.existsSync(path.join(feDir, 'tenant-security.js')));
+    // AC-35: React Support Admin Console
+    assertSupportModuleReactSurface({ roles: ['support-admin'], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });

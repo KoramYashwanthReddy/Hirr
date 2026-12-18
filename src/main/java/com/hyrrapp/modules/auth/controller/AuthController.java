@@ -32,6 +32,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final AuthService authService;
     private final OtpService otpService;
     private final TwoFactorService twoFactorService;
@@ -53,9 +56,10 @@ public class AuthController {
                 .body(ApiResponse.success("CSRF token issued", Map.of("token", csrfToken.getToken())));
     }
 
-    @PostMapping("/api/auth/send-otp")
+    @PostMapping({"/api/auth/send-otp", "/api/v1/identity/send-otp"})
     public ResponseEntity<ApiResponse<OtpResponse>> sendOtp(
             @Valid @RequestBody SendOtpRequest request) {
+        rejectDisposableEmail(request.getEmail());
         OtpResponse response = otpService.sendOtp(request.getEmail(),
                 com.hyrrapp.modules.auth.service.OtpPurpose.EMAIL_VERIFICATION);
         if (!response.isSent()) {
@@ -66,7 +70,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("OTP sent successfully", response));
     }
 
-    @PostMapping("/api/auth/verify-otp")
+    @PostMapping({"/api/auth/verify-otp", "/api/v1/identity/verify-otp"})
     public ResponseEntity<ApiResponse<OtpResponse>> verifyOtp(
             @Valid @RequestBody VerifyOtpRequest request) {
         OtpResponse response = otpService.verifyOtp(request.getEmail(), request.getOtpCode(),
@@ -85,19 +89,21 @@ public class AuthController {
                 .body(ApiResponse.success("Email verified successfully", response));
     }
 
-    @PostMapping("/api/auth/register")
+    @PostMapping({"/api/auth/register", "/api/v1/identity/register"})
     public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
+        rejectDisposableEmail(request.getEmail());
         if (!emailVerificationProofService.isValid(request.getEmail(), request.getEmailVerificationToken())) {
             throw new com.hyrrapp.common.exception.BadRequestException(
                     "Email verification is required. Request and verify a new code before registering.");
         }
+        screenNewPassword(request.getPassword());
         UserResponse response = authService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success("User registered successfully", response));
     }
 
-    @PostMapping("/api/auth/login")
+    @PostMapping({"/api/auth/login", "/api/v1/identity/login"})
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         String accountKey = hashRateLimitIdentifier(request.getEmail(), jwtProperties.getSecret(), "login");
         var accountLimit = rateLimitService.checkLimit("auth_account", accountKey,
@@ -116,7 +122,8 @@ public class AuthController {
             // Build the 2FA-pending response with masked email
             AuthResponse twoFaResponse = AuthResponse.twoFactorRequired(
                     tempToken,
-                    com.hyrrapp.modules.auth.service.impl.TwoFactorServiceImpl.maskEmail(email)
+                    com.hyrrapp.modules.auth.service.impl.TwoFactorServiceImpl.maskEmail(email),
+                    twoFactorService.challengeMethod(response.getTwoFactorUserId())
             );
             return ResponseEntity.ok(ApiResponse.success("Two-factor authentication required", twoFaResponse));
         }
@@ -160,7 +167,7 @@ public class AuthController {
         }
     }
 
-    @PostMapping("/api/auth/refresh")
+    @PostMapping({"/api/auth/refresh", "/api/v1/identity/refresh"})
     public ResponseEntity<ApiResponse<AuthResponse>> refreshToken(
             @Valid @RequestBody(required = false) RefreshTokenRequest request,
             @CookieValue(value = "HYRR_REFRESH_TOKEN", required = false) String refreshCookie,
@@ -182,7 +189,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Token refreshed successfully", response));
     }
 
-    @PostMapping("/api/auth/forgot-password")
+    @PostMapping({"/api/auth/forgot-password", "/api/v1/identity/forgot-password"})
     public ResponseEntity<ApiResponse<ForgotPasswordResponse>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request) {
         enforceRecoveryAccountLimit(request.getEmail());
@@ -191,17 +198,38 @@ public class AuthController {
                 .body(ApiResponse.success(response.getMessage(), response));
     }
 
-    @PostMapping("/api/auth/reset-password")
+    @PostMapping({"/api/auth/reset-password", "/api/v1/identity/reset-password"})
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {
         enforceRecoveryAccountLimit(StringUtils.hasText(request.getEmail())
                 ? request.getEmail() : request.getToken());
+        screenNewPassword(request.getNewPassword());
         authService.resetPassword(request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Password has been reset successfully", null));
     }
 
-    @GetMapping("/api/auth/me")
+    private void screenNewPassword(String password) {
+        if (compromisedPasswordChecker == null) return; // direct controller unit harness; Spring runtime injects it
+        try {
+            if (compromisedPasswordChecker.isCompromised(password)) {
+                throw new com.hyrrapp.common.exception.BadRequestException(
+                        "Choose a password that has not appeared in known breach data.");
+            }
+        } catch (IllegalStateException unavailable) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Password screening is temporarily unavailable.");
+        }
+    }
+
+    private void rejectDisposableEmail(String email) {
+        if (com.hyrrapp.common.security.DisposableEmailDomainPolicy.isDisposable(email)) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Use a non-temporary email address to create an account.");
+        }
+    }
+
+    @GetMapping({"/api/auth/me", "/api/v1/identity/me"})
     public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         String username = requireAuthenticatedUsername(userPrincipal);
         UserResponse response = authService.getCurrentUser(username);

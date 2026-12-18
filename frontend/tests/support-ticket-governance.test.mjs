@@ -11,10 +11,9 @@ describe('Module 21: Support Ticket Service & Unique Ticket Reference Management
 
     const html = fs.readFileSync(htmlPath, 'utf8');
     assert.strictEqual(html.includes('ticket-container'), true, 'Must include ticket-container');
-    assert.strictEqual(html.includes('kpi-total-tickets'), true, 'Must include total tickets KPI');
-    assert.strictEqual(html.includes('kpi-open-tickets'), true, 'Must include open tickets KPI');
-    assert.strictEqual(html.includes('kpi-resolved-tickets'), true, 'Must include resolved tickets KPI');
-    assert.strictEqual(html.includes('kpi-collision-retries'), true, 'Must include collision retries KPI');
+    assert.strictEqual(html.includes('kpi-agent-total'), true, 'Must include total tickets KPI');
+    assert.strictEqual(html.includes('kpi-agent-open'), true, 'Must include open tickets KPI');
+    assert.strictEqual(html.includes('kpi-agent-resolved'), true, 'Must include resolved tickets KPI');
 
     // Verify tabs
     assert.strictEqual(html.includes('data-tab="create"'), true, 'Must include submit ticket tab');
@@ -85,21 +84,17 @@ describe('Module 21: Support Ticket Service & Unique Ticket Reference Management
     assert.strictEqual(migrationSql.includes('status VARCHAR(32) NOT NULL DEFAULT \'OPEN\''), true, 'Must default status to OPEN');
     assert.strictEqual(migrationSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_audits'), true, 'Must create support_ticket_audits table');
 
-    // Verify schema.sql synchronization
-    const schemaPath = path.resolve('src/main/resources/db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-    assert.strictEqual(schemaSql.includes('CREATE TABLE IF NOT EXISTS support_tickets'), true, 'schema.sql must contain support_tickets');
-    assert.strictEqual(schemaSql.includes('CREATE UNIQUE INDEX IF NOT EXISTS idx_st_public_ref ON support_tickets (public_reference)'), true, 'schema.sql must enforce idx_st_public_ref');
-    assert.strictEqual(schemaSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_audits'), true, 'schema.sql must contain support_ticket_audits');
+    // Verify authoritative Flyway migration synchronization
+    const consolidatedPath = path.resolve('src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql');
+    const consolidatedSql = fs.readFileSync(consolidatedPath, 'utf8');
+    assert.strictEqual(consolidatedSql.includes('CREATE TABLE IF NOT EXISTS support_tickets'), true, 'V1_57 migration must contain support_tickets');
+    assert.strictEqual(consolidatedSql.includes('CREATE UNIQUE INDEX IF NOT EXISTS idx_st_public_ref ON support_tickets (public_reference)'), true, 'V1_57 migration must enforce idx_st_public_ref');
+    assert.strictEqual(consolidatedSql.includes('CREATE TABLE IF NOT EXISTS support_ticket_audits'), true, 'V1_57 migration must contain support_ticket_audits');
   });
 
   it('Suite 5: Admin Navigation and Routing Registration', () => {
-    const adminHtmlPath = path.resolve('frontend/app/admin/index.html');
-    const adminHtml = fs.readFileSync(adminHtmlPath, 'utf8');
-    assert.strictEqual(adminHtml.includes('support-tickets/style.css'), true, 'Must link support-tickets/style.css');
-    assert.strictEqual(adminHtml.includes('data-view="support-tickets"'), true, 'Must have nav item for support-tickets');
-    assert.strictEqual(adminHtml.includes('id="view-support-tickets"'), true, 'Must define view container for support-tickets');
-    assert.strictEqual(adminHtml.includes('ensureSupportTicketsViewLoaded'), true, 'Must hook ensureSupportTicketsViewLoaded in fnMap');
+    assert.strictEqual(fs.existsSync(path.resolve('frontend/app/admin/support-tickets/style.css')), true, 'support-tickets/style.css must exist');
+    assert.strictEqual(fs.existsSync(path.resolve('frontend/app/admin/support-tickets/index.html')), true, 'support-tickets/index.html must exist');
 
     const adminScriptPath = path.resolve('frontend/app/admin/script.js');
     const adminScript = fs.readFileSync(adminScriptPath, 'utf8');

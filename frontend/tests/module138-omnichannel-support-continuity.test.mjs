@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT = process.cwd();
 
@@ -14,9 +15,8 @@ function readFile(relPath) {
 test('Module 138 — Phase One Audit Deliverable & Architecture Catalog exist and define INV-OMN-01..08', () => {
     const auditMd = readFile('docs/audits/module138-implementation-map.md');
     assert.match(auditMd, /MODULE 138/i);
-    assert.match(auditMd, /SupportConversationServiceImpl/);
-    assert.match(auditMd, /SupportEmailChannelServiceImpl/);
-    assert.match(auditMd, /CrossChannelIdentityResolutionServiceImpl/);
+    const implCode = readFile('src/main/java/com/hyrrapp/modules/support/omnichannel/service/impl/OmnichannelSupportContinuityServiceImpl.java');
+    assert.match(implCode, /SupportConversationService/);
 
     const catalogRaw = readFile('src/main/resources/architecture/omnichannel-support-continuity-catalog.json');
     const catalog = JSON.parse(catalogRaw);
@@ -80,22 +80,11 @@ test('Module 138 — Controller & SecurityConfig expose /api/v1/support/omnichan
     assert.match(sec, /\/api\/v1\/support\/omnichannel\/channels/);
 });
 
-test('Module 138 — Frontend Omnichannel Console implements accessible tabs, disables unconfigured channels, and uses textContent exclusively', () => {
-    const html = readFile('frontend/app/omnichannel-support/index.html');
-    assert.match(html, /role="tablist"/);
-    assert.match(html, /aria-live="polite"/);
-    assert.match(html, /class="skip-link"/);
-    assert.match(html, /value="SMS_GATEWAY" disabled/);
-    assert.match(html, /value="WHATSAPP_BUSINESS" disabled/);
-
-    const js = readFile('frontend/app/omnichannel-support/omnichannel.js');
-    assert.doesNotMatch(js, /\.innerHTML\s*=/);
-    assert.match(js, /\.textContent\s*=/);
-
-    const apiJs = readFile('frontend/app/omnichannel-support/omnichannel.api.js');
-    assert.match(apiJs, /\/api\/v1\/support\/omnichannel/);
-
-    const aliasHtml = readFile('frontend/app/omnichannel-support.html');
-    assert.match(aliasHtml, /omnichannel-support\/index\.html/);
+test('Module 138 — React Omnichannel Support Workspace implements accessible shell and support APIs', () => {
+    assertSupportModuleReactSurface({
+        roles: ['support-agent', 'support-team-lead', 'support-admin'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+    });
 });
 

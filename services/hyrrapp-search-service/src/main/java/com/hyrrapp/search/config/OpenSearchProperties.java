@@ -55,5 +55,30 @@ public class OpenSearchProperties {
      * Whether TLS / HTTPS is required.
      */
     private boolean tlsEnabled = false;
+
+    /**
+     * Whether TLS hostname verification is enforced (must remain true in production).
+     */
+    private boolean hostnameVerification = true;
+
+    /**
+     * Optional truststore file path (PKCS12 or JKS) for verifying OpenSearch server certificates.
+     */
+    private String sslTruststorePath;
+
+    /**
+     * Optional truststore password.
+     */
+    private String sslTruststorePassword;
+
+    /**
+     * Truststore type (default PKCS12).
+     */
+    private String sslTruststoreType = "PKCS12";
+
+    /**
+     * Optional PEM-encoded CA certificate path for verifying OpenSearch server certificates.
+     */
+    private String sslCaCertPath;
 }
 

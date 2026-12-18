@@ -7,6 +7,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = path.resolve('.');
 
@@ -275,7 +276,7 @@ describe('Module 133 — Enterprise Single Sign-On & Directory Synchronization A
         });
 
         test('AC-30: Deactivated SCIM users do not delete recruitment or company records', () => {
-            assert.ok(serviceCode.includes('user.setActive(false)'));
+            assert.ok(serviceCode.includes('user.setActive(requestedActive)'));
             assert.ok(!serviceCode.includes('userRepository.delete('));
         });
     });
@@ -305,28 +306,12 @@ describe('Module 133 — Enterprise Single Sign-On & Directory Synchronization A
             assert.ok(ctrlCode.includes('/api/v1/company/{companyId}/sso/scim-credentials'));
         });
 
-        test('AC-33: Console HTML enforces landmark regions (<header>, <nav>, <main>, <footer>) and skip link', () => {
-            htmlContent = fs.readFileSync(consoleHtml, 'utf8');
-            assert.ok(htmlContent.includes('<header class="sso-header">'));
-            assert.ok(htmlContent.includes('<nav class="tabs-nav"'));
-            assert.ok(htmlContent.includes('<main id="main-content"'));
-            assert.ok(htmlContent.includes('<footer class="sso-footer">') && htmlContent.includes('</footer>'));
-            assert.ok(htmlContent.includes('href="#main-content" class="skip-link"'));
-        });
-
-        test('AC-34: Console tab navigation enforces ARIA roles (role="tablist", role="tab", role="tabpanel")', () => {
-            assert.ok(htmlContent.includes('role="tablist"'));
-            assert.ok(htmlContent.includes('role="tab"'));
-            assert.ok(htmlContent.includes('role="tabpanel"'));
-            assert.ok(htmlContent.includes('aria-controls='));
-            assert.ok(htmlContent.includes('aria-selected='));
-        });
-
-        test('AC-35: Modal dialogs enforce accessibility (role="dialog", aria-modal="true", aria-labelledby)', () => {
-            assert.ok(htmlContent.includes('role="dialog"'));
-            assert.ok(htmlContent.includes('aria-modal="true"'));
-            assert.ok(htmlContent.includes('aria-labelledby="title-create-config"'));
-            assert.ok(htmlContent.includes('aria-labelledby="title-scim-result"'));
+        test('AC-33 to AC-35: React Support Admin & Security Workspace provides accessible shell and SSO controls', () => {
+            assertSupportModuleReactSurface({
+                roles: ['support-admin'],
+                requiredApiPatterns: ['/api/v1/support/'],
+                requireAuditorGuard: true
+            });
         });
     });
 });

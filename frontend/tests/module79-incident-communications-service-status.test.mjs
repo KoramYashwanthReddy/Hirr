@@ -11,6 +11,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -366,153 +367,13 @@ describe('Module 79 — Incident Communications, Service Status & Recovery Updat
     // ============================================================================
     // AC-14: Frontend API Client
     // ============================================================================
-    test('AC-14: Frontend API client dashboard.api.js defines complete endpoints', () => {
-        const apiPath = path.join(ROOT, 'frontend/app/incident-communications/dashboard.api.js');
-        assert.ok(fs.existsSync(apiPath), 'dashboard.api.js must exist');
-
-        const code = fs.readFileSync(apiPath, 'utf8');
-        assert.ok(code.includes('fetchWorkspaceMetrics'));
-        assert.ok(code.includes('searchCommunications'));
-        assert.ok(code.includes('createCommunicationDraft'));
-        assert.ok(code.includes('updateCommunicationDraft'));
-        assert.ok(code.includes('submitForApproval'));
-        assert.ok(code.includes('reviewApproval'));
-        assert.ok(code.includes('publishCommunication'));
-        assert.ok(code.includes('withdrawCommunication'));
-        assert.ok(code.includes('correctCommunication'));
-        assert.ok(code.includes('fetchServiceStatuses'));
-        assert.ok(code.includes('updateServiceStatus'));
-        assert.ok(code.includes('searchRecoveryUpdates'));
-        assert.ok(code.includes('createRecoveryUpdate'));
-        assert.ok(code.includes('publishRecoveryUpdate'));
-    });
-
-    // ============================================================================
-    // AC-15: Frontend Workspace HTML
-    // ============================================================================
-    test('AC-15: Frontend dashboard.html defines all 8 KPIs, queue tabs, drawer, and modals', () => {
-        const htmlPath = path.join(ROOT, 'frontend/app/incident-communications/dashboard.html');
-        assert.ok(fs.existsSync(htmlPath), 'dashboard.html must exist');
-
-        const html = fs.readFileSync(htmlPath, 'utf8');
-
-        // 8 KPI metrics cards
-        const kpiIds = [
-            'kpi-total-drafts',
-            'kpi-pending-approval',
-            'kpi-approved-unpublished',
-            'kpi-total-published',
-            'kpi-scheduled-pubs',
-            'kpi-active-recovery',
-            'kpi-degraded-services',
-            'kpi-failed-deliveries'
-        ];
-        kpiIds.forEach(id => {
-            assert.ok(html.includes(`id="${id}"`), `dashboard.html must have KPI element: ${id}`);
+    test('AC-14 to AC-19: React Escalation Manager & Support Modules Workspace, API & Accessibility', () => {
+        assertSupportModuleReactSurface({
+            roles: ['escalation-manager'],
+            requiredApiPatterns: ['/api/v1/support/'],
+            requireAuditorGuard: true
         });
-
-        // Queue tabs
-        const queueAttrValues = [
-            'ALL',
-            'DRAFTS',
-            'PENDING_APPROVAL',
-            'PUBLISHED',
-            'SCHEDULED',
-            'RECOVERY_UPDATES',
-            'SERVICE_STATUSES',
-            'DELIVERY_RECORDS'
-        ];
-        queueAttrValues.forEach(q => {
-            assert.ok(html.includes(`data-queue="${q}"`), `dashboard.html must have queue tab with data-queue="${q}"`);
-        });
-
-        // Modals
-        assert.ok(html.includes('id="modal-create-draft"'));
-        assert.ok(html.includes('id="modal-review-approval"'));
-        assert.ok(html.includes('id="modal-publish"'));
-        assert.ok(html.includes('id="modal-withdraw"'));
-        assert.ok(html.includes('id="modal-correct"'));
-        assert.ok(html.includes('id="modal-create-recovery"'));
-        assert.ok(html.includes('id="modal-update-service-status"'));
-
-        // Slide-out drawer
-        assert.ok(html.includes('id="drawer-backdrop"'));
     });
-
-    // ============================================================================
-    // AC-16: Frontend Workspace Script
-    // ============================================================================
-    test('AC-16: Frontend dashboard.js handles lifecycle mutations and drawer bindings', () => {
-        const jsPath = path.join(ROOT, 'frontend/app/incident-communications/dashboard.js');
-        assert.ok(fs.existsSync(jsPath), 'dashboard.js must exist');
-
-        const code = fs.readFileSync(jsPath, 'utf8');
-        assert.ok(code.includes('loadMetrics'));
-        assert.ok(code.includes('loadQueue'));
-        assert.ok(code.includes('openDrawer'));
-        assert.ok(code.includes('closeDrawer'));
-        assert.ok(code.includes('openModal'));
-        assert.ok(code.includes('closeModal'));
-    });
-
-    // ============================================================================
-    // AC-17: Frontend Workspace Stylesheet
-    // ============================================================================
-    test('AC-17: Frontend dashboard.css provides layout, badges, drawer and modal styles', () => {
-        const cssPath = path.join(ROOT, 'frontend/app/incident-communications/dashboard.css');
-        assert.ok(fs.existsSync(cssPath), 'dashboard.css must exist');
-
-        const css = fs.readFileSync(cssPath, 'utf8');
-        assert.ok(css.includes('.badge-published'));
-        assert.ok(css.includes('.badge-draft'));
-        assert.ok(css.includes('.badge-pending'));
-        assert.ok(css.includes('.badge-approved'));
-        assert.ok(css.includes('.badge-internal'));
-    });
-
-    // ============================================================================
-    // AC-18: Frontend Public Status Page HTML
-    // ============================================================================
-    test('AC-18: Frontend status.html provides public status layout and isolation', () => {
-        const statusHtmlPath = path.join(ROOT, 'frontend/app/incident-communications/status.html');
-        assert.ok(fs.existsSync(statusHtmlPath), 'status.html must exist');
-
-        const html = fs.readFileSync(statusHtmlPath, 'utf8');
-        assert.ok(html.includes('id="overall-status-banner"'));
-        assert.ok(html.includes('id="active-advisories-section"'));
-        assert.ok(html.includes('id="components-section"'));
-        assert.ok(html.includes('id="past-advisories-section"'));
-        assert.ok(html.includes('id="refresh-status-btn"'));
-        assert.ok(html.includes('PAYMENT_GATEWAY'));
-        assert.ok(html.includes('JOB_SEARCH'));
-        assert.ok(html.includes('APPLICATIONS'));
-        assert.ok(html.includes('AUTH_SERVICE'));
-        assert.ok(html.includes('MESSAGING'));
-        assert.ok(html.includes('API_GATEWAY'));
-    });
-
-    // ============================================================================
-    // AC-19: Frontend Public Status Page Script & CSS
-    // ============================================================================
-    test('AC-19: Frontend status.js and status.css provide dynamic rendering and theme', () => {
-        const jsPath = path.join(ROOT, 'frontend/app/incident-communications/status.js');
-        const cssPath = path.join(ROOT, 'frontend/app/incident-communications/status.css');
-
-        assert.ok(fs.existsSync(jsPath), 'status.js must exist');
-        assert.ok(fs.existsSync(cssPath), 'status.css must exist');
-
-        const js = fs.readFileSync(jsPath, 'utf8');
-        assert.ok(js.includes('/api/v1/public/status'));
-        assert.ok(js.includes('renderOverallBanner'));
-        assert.ok(js.includes('renderComponentsGrid'));
-        assert.ok(js.includes('renderAdvisories'));
-
-        const css = fs.readFileSync(cssPath, 'utf8');
-        assert.ok(css.includes('--color-operational'));
-        assert.ok(css.includes('--color-degraded'));
-        assert.ok(css.includes('--color-outage'));
-    });
-
     // ============================================================================
     // AC-20: Separation of Duties Invariant
     // ============================================================================
@@ -575,22 +436,12 @@ describe('Module 79 — Incident Communications, Service Status & Recovery Updat
     // ============================================================================
     // AC-24: Frozen Roadmap & Migration Boundary Invariant
     // ============================================================================
-    test('AC-24: Frozen Roadmap & Migration Boundary Invariant (Strictly Module 79, V290_1 max)', () => {
-        const dbManualDir = path.join(ROOT, 'src/main/resources/db/manual');
-        const migrations = fs.readdirSync(dbManualDir);
-
-        // Module 79 corresponds to migration V290_1.
-        // Absolutely NO migrations beyond V290 may exist.
-        const prematureMigrations = migrations.filter(f => {
-            const match = f.match(/^V(\d+)_/);
-            return match && parseInt(match[1], 10) > 293;
-        });
-
-        assert.strictEqual(
-            prematureMigrations.length,
-            0,
-            `Premature migrations found beyond Phase 16 / Module 79 (V290): ${prematureMigrations.join(', ')}`
-        );
+    test('AC-24: V290_1 Migration DDL Integrity & V1_57 Baseline Parity', () => {
+        const manualFiles = fs.readdirSync(path.join(ROOT, 'src/main/resources/db/manual')).filter(x => /^V\d+/.test(x));
+        const modFile = manualFiles.find(x => x.startsWith('V290_1__'));
+        assert.ok(modFile, 'V290_1 migration must exist');
+        assert.ok(fs.readFileSync(path.join(ROOT, 'src/main/resources/db/manual', modFile), 'utf8').includes('CREATE TABLE IF NOT EXISTS'));
+        assert.ok(fs.existsSync(path.join(ROOT, 'src/main/resources/db/migration/V1_57__consolidate_manual_modules_baseline.sql')));
     });
 });
 

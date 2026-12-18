@@ -25,17 +25,14 @@ public class GatewayRouteRegistry {
         if (properties.getRoutes() != null && !properties.getRoutes().isEmpty()) {
             properties.getRoutes().forEach(this::registerRoute);
         }
+        enforceIdentityCutoverGate();
+        routeMap.values().forEach(this::enforceCanonicalAuthOwnership);
         enforceCanonicalBillingOwnership();
         log.info("Initialized GatewayRouteRegistry with {} registered routes", routeMap.size());
     }
 
     public void applyCutoverOverrides() {
-        if (properties.isCutoverIdentity()) {
-            addDefault("auth", "/api/auth/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
-            log.info("Applied Gateway Cutover Override: Route 'auth' redirected to 'identity'");
-        } else {
-            addDefault("auth", "/api/auth/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
-        }
+        enforceIdentityCutoverGate();
         if (properties.isCutoverProfile()) {
             addDefault("profile", "/api/profile/**", "profile", false, List.of(), "api", "STANDARD_API", "UPLOAD");
             addDefault("profile-v1", "/api/v1/profile/**", "profile", false, List.of(), "api", "STANDARD_API", "UPLOAD");
@@ -147,10 +144,50 @@ public class GatewayRouteRegistry {
         }
     }
 
+    private void enforceIdentityCutoverGate() {
+        if (properties.isCutoverIdentity() && properties.isIdentityCutoverReady()) {
+            addDefault("auth", "/api/auth/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
+            addDefault("identity-v1", "/api/v1/identity/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
+            routeMap.values().forEach(this::enforceCanonicalAuthOwnership);
+            log.info("Applied Gateway Cutover Override: Route 'auth' redirected to 'identity'");
+            return;
+        }
+
+        addDefault("auth", "/api/auth/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-v1", "/api/v1/identity/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        if (properties.isCutoverIdentity()) {
+            log.warn("Identity cutover requested but readiness gate is false; auth remains routed to core");
+        }
+        routeMap.values().forEach(this::enforceCanonicalAuthOwnership);
+    }
+
     public void registerRoute(String id, GatewayRouteDefinition route) {
         route.setId(id);
         enforceCanonicalBillingOwnership(route);
         routeMap.put(id, route);
+        enforceCanonicalAuthOwnership(route);
+    }
+
+    private void enforceCanonicalAuthOwnership(GatewayRouteDefinition route) {
+        if (route == null || route.getPathPattern() == null) return;
+        String pattern = route.getPathPattern();
+        boolean monolithOwnedIdentityPath = pattern.startsWith("/api/v1/identity/providers")
+                || pattern.startsWith("/api/v1/identity/linked")
+                || pattern.startsWith("/api/v1/identity/companies/") && pattern.endsWith("/providers");
+        if (monolithOwnedIdentityPath) {
+            route.setTarget("core");
+            route.setInternalOnly(false);
+            return;
+        }
+
+        if (pattern.startsWith("/api/auth/") || pattern.startsWith("/api/v1/identity/")) {
+            boolean identityReady = properties.isCutoverIdentity() && properties.isIdentityCutoverReady();
+            route.setTarget(identityReady ? "identity" : "core");
+            route.setRateLimitTier("auth");
+            route.setTimeoutProfile("FAST_API");
+            route.setBodyLimitProfile("AUTH");
+            route.setInternalOnly(false);
+        }
     }
 
     /**
@@ -224,6 +261,12 @@ public class GatewayRouteRegistry {
     private void registerDefaultRoutes() {
         addDefault("auth", "/api/auth/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
         addDefault("identity-v1", "/api/v1/identity/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
+        // These SSO and linked-identity APIs are implemented by the monolith today;
+        // keep their established owner while identity authentication is transitional.
+        addDefault("identity-providers", "/api/v1/identity/providers", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-provider-actions", "/api/v1/identity/providers/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-company-providers", "/api/v1/identity/companies/*/providers", "core", true, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-linked", "/api/v1/identity/linked/**", "core", true, List.of(), "auth", "FAST_API", "AUTH");
         addDefault("identity-internal", "/internal/v1/identity/**", "identity", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
         addDefault("users", "/api/users/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("profile", "/api/profile/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
@@ -315,6 +358,7 @@ public class GatewayRouteRegistry {
         addDefault("billing-refunds-v1", "/api/v1/billing/refunds/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("integrations-v1", "/api/v1/integrations/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
         addDefault("search-v1", "/api/v1/search/**", "core", false, List.of(), "api", "COMPLEX_API", "STANDARD");
+        addDefault("search-legacy", "/api/search/**", "core", false, List.of(), "search", "COMPLEX_API", "STANDARD");
         addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api", "FAST_API", "AUTH");
         addDefault("internal", "/internal/**", "local", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
         addDefault("social-internal", "/internal/v1/social/**", "social", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");

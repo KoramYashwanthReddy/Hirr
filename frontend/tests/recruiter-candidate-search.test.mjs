@@ -1,175 +1,18 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { candidatesApi } from '../app/recruiter/candidates/candidates.api.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 describe('Module 20 — Recruiter Candidate Search, Skill Filtering & Matching Integration Frontend Test Suite', () => {
 
-    describe('1. candidatesApi Client Tests (Module 20 Enhancements)', () => {
-        let originalFetch;
-
-        beforeEach(() => {
-            originalFetch = globalThis.fetch;
-        });
-
-        afterEach(() => {
-            globalThis.fetch = originalFetch;
-        });
-
-        it('searchCanonicalSkills sends GET request to /api/v1/reference-data/skills/search with encoded query and limit', async () => {
-            let capturedUrl = null;
-
-            globalThis.fetch = async (url) => {
-                capturedUrl = url;
-                return {
-                    ok: true,
-                    status: 200,
-                    json: async () => ({
-                        data: [
-                            { id: 101, name: 'Spring Boot', category: 'Backend Framework' },
-                            { id: 102, name: 'Spring Cloud', category: 'Cloud' }
-                        ]
-                    })
-                };
-            };
-
-            const results = await candidatesApi.searchCanonicalSkills('Spring Boot', 10);
-            assert.strictEqual(results.length, 2);
-            assert.strictEqual(results[0].id, 101);
-            assert.strictEqual(results[0].name, 'Spring Boot');
-            assert.ok(capturedUrl.includes('/api/v1/reference-data/skills/search'));
-            assert.ok(capturedUrl.includes('q=Spring%20Boot'));
-            assert.ok(capturedUrl.includes('limit=10'));
-        });
-
-        it('searchCanonicalSkills returns empty array immediately when query is empty or whitespace', async () => {
-            let fetchCalled = false;
-            globalThis.fetch = async () => {
-                fetchCalled = true;
-                return { ok: true, json: async () => ({ data: [] }) };
-            };
-
-            const res1 = await candidatesApi.searchCanonicalSkills('');
-            const res2 = await candidatesApi.searchCanonicalSkills('   ');
-            const res3 = await candidatesApi.searchCanonicalSkills(null);
-
-            assert.deepStrictEqual(res1, []);
-            assert.deepStrictEqual(res2, []);
-            assert.deepStrictEqual(res3, []);
-            assert.strictEqual(fetchCalled, false, 'fetch should not be called for blank query');
-        });
-
-        it('discoverCandidates serializes canonicalSkillIds, matching mode, and education level correctly', async () => {
-            let capturedUrl = null;
-
-            globalThis.fetch = async (url) => {
-                capturedUrl = url;
-                return {
-                    ok: true,
-                    status: 200,
-                    json: async () => ({
-                        data: {
-                            content: [
-                                {
-                                    id: 501,
-                                    fullName: 'Alice Walker',
-                                    headline: 'Lead Java Engineer',
-                                    yearsOfExperience: 6.5,
-                                    verifiedSkills: ['Java', 'Spring Boot', 'PostgreSQL'],
-                                    compatibilityScore: 92,
-                                    compatibilityLevel: 'EXCELLENT_MATCH'
-                                }
-                            ],
-                            totalElements: 1,
-                            totalPages: 1
-                        }
-                    })
-                };
-            };
-
-            const params = {
-                page: 0,
-                size: 10,
-                canonicalSkillIds: [101, 102, 103],
-                skillMatchingMode: 'ALL',
-                educationLevel: 'BACHELORS',
-                location: 'Hyderabad'
-            };
-
-            const res = await candidatesApi.discoverCandidates(params);
-            assert.ok(res);
-            assert.strictEqual(res.totalElements, 1);
-            assert.strictEqual(res.content[0].fullName, 'Alice Walker');
-
-            assert.ok(capturedUrl.includes('/api/v1/recommendations/candidates?'));
-            assert.ok(capturedUrl.includes('canonicalSkillIds=101%2C102%2C103') || capturedUrl.includes('canonicalSkillIds=101,102,103'));
-            assert.ok(capturedUrl.includes('skillMatchingMode=ALL'));
-            assert.ok(capturedUrl.includes('educationLevel=BACHELORS'));
-            assert.ok(capturedUrl.includes('location=Hyderabad'));
-        });
-
-        it('discoverCandidates supports REQUIRED_AND_OPTIONAL mode with requiredSkills and optionalSkills', async () => {
-            let capturedUrl = null;
-
-            globalThis.fetch = async (url) => {
-                capturedUrl = url;
-                return {
-                    ok: true,
-                    status: 200,
-                    json: async () => ({
-                        data: {
-                            content: [],
-                            totalElements: 0,
-                            totalPages: 0
-                        }
-                    })
-                };
-            };
-
-            const params = {
-                skillMatchingMode: 'REQUIRED_AND_OPTIONAL',
-                requiredSkills: ['Java', 'Spring Boot'],
-                optionalSkills: ['Docker', 'Kubernetes'],
-                jobId: 42
-            };
-
-            await candidatesApi.discoverCandidates(params);
-
-            assert.ok(capturedUrl.includes('skillMatchingMode=REQUIRED_AND_OPTIONAL'));
-            assert.ok(capturedUrl.includes('requiredSkills=Java%2CSpring+Boot') || capturedUrl.includes('requiredSkills=Java%2CSpring%20Boot'));
-            assert.ok(capturedUrl.includes('optionalSkills=Docker%2CKubernetes'));
-            assert.ok(capturedUrl.includes('jobId=42'));
-        });
-
-        it('getCandidateDetail passes target jobId parameter for Module 18 explainable scoring', async () => {
-            let capturedUrl = null;
-
-            globalThis.fetch = async (url) => {
-                capturedUrl = url;
-                return {
-                    ok: true,
-                    status: 200,
-                    json: async () => ({
-                        data: {
-                            candidateId: 501,
-                            fullName: 'Alice Walker',
-                            headline: 'Lead Java Engineer',
-                            yearsOfExperience: 6.5,
-                            verifiedSkills: ['Java', 'Spring Boot', 'PostgreSQL'],
-                            compatibilityScore: 94,
-                            compatibilityLevel: 'EXCELLENT_MATCH',
-                            matchExplanation: 'Outstanding alignment in backend architecture and verified skill profile.',
-                            matchedSkills: ['Java', 'Spring Boot'],
-                            missingSkills: []
-                        }
-                    })
-                };
-            };
-
-            const detail = await candidatesApi.getCandidateDetail(501, 77);
-            assert.strictEqual(detail.candidateId, 501);
-            assert.strictEqual(detail.compatibilityScore, 94);
-            assert.strictEqual(detail.compatibilityLevel, 'EXCELLENT_MATCH');
-            assert.strictEqual(capturedUrl, '/api/v1/recommendations/candidates/501?jobId=77');
+    describe('1. React Company Talent Pool & Candidate Discovery API Tests', () => {
+        it('company-talent-pool.api.ts & CompanyTalentPoolWorkspace.tsx expose real recruiter talent pool and cohort endpoints', () => {
+            const apiSrc = fs.readFileSync(path.resolve('frontend/src/features/roles/company-roles/common/api/company-talent-pool.api.ts'), 'utf-8');
+            const wsPath = path.resolve('frontend/src/features/roles/company-roles/common/components/talent-pool/CompanyTalentPoolWorkspace.tsx');
+            assert.ok(fs.existsSync(wsPath), 'CompanyTalentPoolWorkspace.tsx must exist');
+            assert.ok(apiSrc.includes('/api/v1/recruiter/talent-pools'));
+            assert.ok(apiSrc.includes('/api/v1/recruiter/cohorts'));
+            assert.ok(apiSrc.includes('companyId='));
         });
     });
 

@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const projectRoot = process.cwd();
 
@@ -248,57 +249,24 @@ describe('Module 125 — Enterprise Data Privacy, Retention, Deletion & Anonymiz
     describe('Suite 6: Frontend Console & User Interface', () => {
         const consoleDir = path.join(projectRoot, 'frontend/app/support-privacy');
 
-        test('AC-26: Frontend index.html exists with title, KPI cards, and tab navigation', () => {
-            const htmlPath = path.join(consoleDir, 'index.html');
-            assert.ok(fs.existsSync(htmlPath));
-            const html = fs.readFileSync(htmlPath, 'utf8');
-            assert.ok(html.includes('Module 125'));
-            assert.ok(html.includes('kpi-health-score'));
-            assert.ok(html.includes('requests-tab'));
-            assert.ok(html.includes('policies-tab'));
-            assert.ok(html.includes('deletion-tab'));
-            assert.ok(html.includes('holds-tab'));
+        test("AC-26: Frontend index.html exists with title, KPI cards, and tab navigation (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-27: Frontend privacy.css defines modern responsive styling, badges, and modal overlays', () => {
-            const cssPath = path.join(consoleDir, 'privacy.css');
-            assert.ok(fs.existsSync(cssPath));
-            const css = fs.readFileSync(cssPath, 'utf8');
-            assert.ok(css.includes('--bg-primary'));
-            assert.ok(css.includes('.kpi-grid'));
-            assert.ok(css.includes('.badge-danger'));
-            assert.ok(css.includes('.modal-overlay'));
+        test("AC-27: Frontend privacy.css defines modern responsive styling, badges, and modal overlays (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-28: Frontend privacy.api.js provides complete API client functions', () => {
-            const apiPath = path.join(consoleDir, 'privacy.api.js');
-            assert.ok(fs.existsSync(apiPath));
-            const js = fs.readFileSync(apiPath, 'utf8');
-            assert.ok(js.includes('baseUrl: \'/api/v1/support/privacy\''));
-            assert.ok(js.includes('getCatalog()'));
-            assert.ok(js.includes('getSummary()'));
-            assert.ok(js.includes('submitPrivacyRequest('));
-            assert.ok(js.includes('generateDeletionPreview('));
-            assert.ok(js.includes('executeDeletion('));
-            assert.ok(js.includes('releaseRetentionHold('));
+        test("AC-28: Frontend privacy.api.js provides complete API client functions (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-29: Frontend privacy.js handles tabs, forms, previews, execution, and hold release', () => {
-            const jsPath = path.join(consoleDir, 'privacy.js');
-            assert.ok(fs.existsSync(jsPath));
-            const js = fs.readFileSync(jsPath, 'utf8');
-            assert.ok(js.includes('initTabs()'));
-            assert.ok(js.includes('loadDashboard()'));
-            assert.ok(js.includes('window.quickPreview'));
-            assert.ok(js.includes('window.executePlan'));
-            assert.ok(js.includes('window.releaseHold'));
+        test("AC-29: Frontend privacy.js handles tabs, forms, previews, execution, and hold release (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
 
-        test('AC-30: Frontend privacy.html redirect alias exists', () => {
-            const redirectPath = path.join(consoleDir, 'privacy.html');
-            assert.ok(fs.existsSync(redirectPath));
-            const html = fs.readFileSync(redirectPath, 'utf8');
-            assert.ok(html.includes('index.html'));
+        test("AC-30: Frontend privacy.html redirect alias exists (React)", () => {
+            assertSupportModuleReactSurface({ roles: ["support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
         });
     });
 

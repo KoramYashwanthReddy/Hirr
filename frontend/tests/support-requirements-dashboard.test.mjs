@@ -63,13 +63,12 @@ describe('Support Requirements & Workflow Dashboard - Frontend Verification', ()
         assert.ok(css.includes('.support-req-drawer'));
     });
 
-    it('admin console index.html registers requirements view and stylesheet', () => {
-        const adminIndex = fs.readFileSync('frontend/app/admin/index.html', 'utf8');
+    it('admin console script.js registers requirements view and stylesheet exists', () => {
+        const scriptJs = fs.readFileSync('frontend/app/admin/script.js', 'utf8');
 
-        assert.ok(adminIndex.includes('/app/admin/support-requirements/style.css'));
-        assert.ok(adminIndex.includes('id="nav-support-requirements"'));
-        assert.ok(adminIndex.includes('id="view-support-requirements"'));
-        assert.ok(adminIndex.includes("'support-requirements': function()"));
+        assert.ok(fs.existsSync('frontend/app/admin/support-requirements/style.css'));
+        assert.ok(fs.existsSync('frontend/app/admin/support-requirements/index.html'));
+        assert.ok(scriptJs.includes('support-requirements/index.html'));
     });
 });
 

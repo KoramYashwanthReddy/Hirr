@@ -64,6 +64,12 @@ public class Module27IdentityServiceExtractionTest {
     @MockitoBean
     private StringRedisTemplate redis;
 
+    @MockitoBean
+    private com.hyrrapp.identity.service.IdentityLoginRateLimiter loginRateLimiter;
+
+    @MockitoBean
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final Map<String, String> redisValues = new ConcurrentHashMap<>();
 
     @Autowired
@@ -87,6 +93,7 @@ public class Module27IdentityServiceExtractionTest {
                 .apply(springSecurity())
                 .build();
         redisValues.clear();
+        when(compromisedPasswordChecker.isCompromised(anyString())).thenReturn(false);
         @SuppressWarnings("unchecked") ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         when(values.setIfAbsent(anyString(), anyString(), any(java.time.Duration.class)))
@@ -114,6 +121,43 @@ public class Module27IdentityServiceExtractionTest {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    @DisplayName("Phase 4: account failure counters are atomic, lock at five, and reset after expiry/success")
+    void testAccountLockoutStateTransitions() {
+        IdentityUser user = userRepository.save(IdentityUser.builder()
+                .email("lockout@example.test").firstName("Lock").lastName("Out")
+                .password(passwordEncoder.encode("initial-password-value"))
+                .role(Role.USER).active(true).status("ACTIVE").build());
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+        for (int attempt = 1; attempt <= 4; attempt++) {
+            userRepository.recordFailedAuthentication(user.getId(), now, now.plusMinutes(15));
+        }
+        IdentityUser beforeThreshold = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(beforeThreshold.getFailedAuthCount()).isEqualTo(4);
+        assertThat(beforeThreshold.getLockedUntil()).isNull();
+
+        userRepository.recordFailedAuthentication(user.getId(), now, now.plusMinutes(15));
+        IdentityUser locked = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(locked.getFailedAuthCount()).isEqualTo(5);
+        assertThat(locked.getLockedUntil()).isAfter(now);
+
+        locked.setLockedUntil(now.minusSeconds(1));
+        locked.setFailedAuthCount(5);
+        userRepository.saveAndFlush(locked);
+        userRepository.recordFailedAuthentication(user.getId(), now, now.plusMinutes(15));
+        IdentityUser afterExpiry = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(afterExpiry.getFailedAuthCount()).isEqualTo(1);
+        assertThat(afterExpiry.getLockedUntil()).isNull();
+
+        userRepository.recordSuccessfulAuthentication(user.getId(), now);
+        IdentityUser successful = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(successful.getFailedAuthCount()).isZero();
+        assertThat(successful.getLockedUntil()).isNull();
+        assertThat(successful.getLastAuthenticatedAt()).isNotNull();
     }
 
     @Test
@@ -224,6 +268,31 @@ public class Module27IdentityServiceExtractionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(wrongPass)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Phase 4: invalid login attempts commit lockout state without revealing account status")
+    void testFailedLoginsCommitLockoutAndReturnUniformUnauthorized() throws Exception {
+        IdentityUser account = userRepository.save(IdentityUser.builder()
+                .email("lockout-flow@example.test")
+                .password(passwordEncoder.encode("KnownCorrectPassword123!"))
+                .firstName("Lockout").lastName("Flow").role(Role.USER).active(true).build());
+        LoginRequest invalid = LoginRequest.builder()
+                .email("lockout-flow@example.test").password("IncorrectPassword123!").build();
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(invalid)))
+                    .andExpect(status().isUnauthorized());
+        }
+        IdentityUser locked = userRepository.findById(account.getId()).orElseThrow();
+        assertThat(locked.getFailedAuthCount()).isEqualTo(5);
+        assertThat(locked.getLockedUntil()).isAfter(java.time.LocalDateTime.now());
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalid)))
+                .andExpect(status().isUnauthorized());
+        assertThat(userRepository.findById(account.getId()).orElseThrow().getFailedAuthCount()).isEqualTo(5);
     }
 
     @Test

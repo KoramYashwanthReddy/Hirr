@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -97,34 +98,7 @@ test('AC-23 to AC-28: REST API Controller & Security Evaluator', () => {
     assert.ok(secCode.includes('canViewPerformanceComparison'), 'Must include canViewPerformanceComparison');
 });
 
-test('AC-29 to AC-35: Functional Frontend UI in frontend/app/support-performance-analytics/', () => {
-    const uiDir = path.join(REPO_ROOT, 'frontend/app/support-performance-analytics');
-    assert.ok(fs.existsSync(uiDir), 'Frontend UI directory must exist');
-
-    const indexHtml = fs.readFileSync(path.join(uiDir, 'index.html'), 'utf8');
-    const mirrorHtml = fs.readFileSync(path.join(uiDir, 'support-performance-analytics.html'), 'utf8');
-    assert.ok(indexHtml.includes('Agent, Team, Queue & Department Performance Analytics'));
-    assert.ok(indexHtml.includes('id="tab-agents"'));
-    assert.ok(indexHtml.includes('id="tab-teams"'));
-    assert.ok(indexHtml.includes('id="tab-queues"'));
-    assert.ok(indexHtml.includes('id="tab-departments"'));
-    assert.ok(indexHtml.includes('id="tab-comparisons"'));
-    assert.equal(indexHtml, mirrorHtml, 'Index and mirror HTML must match');
-
-    const css = fs.readFileSync(path.join(uiDir, 'support-performance-analytics.css'), 'utf8');
-    assert.ok(css.includes('--bg-primary: #0f172a'));
-    assert.ok(css.includes('.tabs-nav'));
-
-    const apiJs = fs.readFileSync(path.join(uiDir, 'support-performance-analytics.api.js'), 'utf8');
-    assert.ok(apiJs.includes('getAgents'));
-    assert.ok(apiJs.includes('getTeams'));
-    assert.ok(apiJs.includes('getQueues'));
-    assert.ok(apiJs.includes('comparePerformance'));
-
-    const appJs = fs.readFileSync(path.join(uiDir, 'support-performance-analytics.js'), 'utf8');
-    assert.ok(appJs.includes('loadAgents'));
-    assert.ok(appJs.includes('loadTeams'));
-    assert.ok(appJs.includes('loadQueues'));
-    assert.ok(appJs.includes('loadComparison'));
+test("AC-29 to AC-35: Functional Frontend UI in frontend/app/support-performance-analytics/ (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-manager","support-lead","support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

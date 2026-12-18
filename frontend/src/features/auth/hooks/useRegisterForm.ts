@@ -35,8 +35,8 @@ export const useRegisterForm = () => {
       return;
     }
     const passwordLength = Array.from(password).length;
-    if (passwordLength < 15 || passwordLength > 128) {
-      setErrorMessage('Password must be between 15 and 128 characters.');
+    if (passwordLength < 15 || passwordLength > 256) {
+      setErrorMessage('Password must be between 15 and 256 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -121,10 +121,6 @@ export const useRegisterForm = () => {
   const handleSsoClick = async (provider: SsoProviderId) => {
     if (isLoading || ssoLoading) return;
     setErrorMessage(null);
-    if (provider === 'apple') {
-      setErrorMessage('Apple Single Sign-On is not currently enabled for this workspace.');
-      return;
-    }
     setSsoLoading(provider);
     try {
       const res = await authApi.startOAuth(provider);

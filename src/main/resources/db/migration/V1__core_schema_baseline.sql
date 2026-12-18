@@ -11,11 +11,16 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(50) NOT NULL,
     email VARCHAR(100) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    security_profile JSONB NOT NULL DEFAULT '{}'::jsonb,
+    failed_auth_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMP WITHOUT TIME ZONE,
+    last_authenticated_at TIMESTAMP WITHOUT TIME ZONE,
     role VARCHAR(50) NOT NULL DEFAULT 'USER',
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_users_email UNIQUE (email)
+    CONSTRAINT uk_users_email UNIQUE (email),
+    CONSTRAINT chk_users_failed_auth_count_nonnegative CHECK (failed_auth_count >= 0)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (email);
@@ -625,11 +630,6 @@ CREATE TABLE IF NOT EXISTS identity_login_states (
     CONSTRAINT fk_identity_state_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_identity_state_expires ON identity_login_states(expires_at);
-
--- Existing deployments created this table from the auth entity. OIDC identity keys
--- are issuer + subject; retain legacy provider/subject uniqueness for old links.
-ALTER TABLE IF EXISTS external_identities ADD COLUMN IF NOT EXISTS issuer VARCHAR(500);
-CREATE INDEX IF NOT EXISTS idx_external_identity_issuer_subject ON external_identities(issuer, provider_subject);
 
 -- 17. INTERVIEW EVALUATIONS TABLE
 CREATE TABLE IF NOT EXISTS interview_evaluations (
@@ -1312,9 +1312,6 @@ ALTER TABLE billing_plan_versions ADD COLUMN IF NOT EXISTS scheduled_publish_at 
 ALTER TABLE billing_plan_versions ADD COLUMN IF NOT EXISTS scheduled_job_id VARCHAR(128);
 CREATE INDEX IF NOT EXISTS idx_plan_version_scheduled ON billing_plan_versions (status, scheduled_publish_at);
 
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS plan_version_id BIGINT;
-CREATE INDEX IF NOT EXISTS idx_sub_plan_version ON billing_subscriptions (plan_version_id);
-
 -- ============================================================
 -- 45.2 BILLING PLAN PRICE HISTORY TABLE (MODULE 05)
 -- ============================================================
@@ -1374,22 +1371,9 @@ CREATE INDEX IF NOT EXISTS idx_billing_account_company ON billing_accounts (comp
 CREATE INDEX IF NOT EXISTS idx_billing_account_type ON billing_accounts (account_type);
 CREATE INDEX IF NOT EXISTS idx_billing_account_status ON billing_accounts (status);
 
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
-CREATE INDEX IF NOT EXISTS idx_sub_billing_account ON billing_subscriptions (billing_account_id);
-
-ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
-CREATE INDEX IF NOT EXISTS idx_invoice_billing_account ON billing_invoices (billing_account_id);
-
 -- ============================================================
 -- 45.4 FLEXIBLE BILLING INTERVAL & SCHEDULE ENGINE (MODULE 07)
 -- ============================================================
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS interval_unit VARCHAR(30);
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS interval_count INT DEFAULT 1;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS billing_anchor_day INT;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS current_period_start TIMESTAMP WITHOUT TIME ZONE;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMP WITHOUT TIME ZONE;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS last_successful_renewal_date TIMESTAMP WITHOUT TIME ZONE;
-CREATE INDEX IF NOT EXISTS idx_sub_renewal_status ON billing_subscriptions (status, next_billing_date, auto_renew);
 
 -- ============================================================
 -- 45.5 SUBSCRIPTION TRIALS, ELIGIBILITY & CONVERSION (MODULE 08)
@@ -1421,7 +1405,6 @@ CREATE INDEX IF NOT EXISTS idx_trial_hist_company ON billing_trial_history (comp
 CREATE INDEX IF NOT EXISTS idx_trial_hist_sub ON billing_trial_history (subscription_id);
 CREATE INDEX IF NOT EXISTS idx_trial_hist_status ON billing_trial_history (status);
 CREATE INDEX IF NOT EXISTS idx_trial_hist_end_date ON billing_trial_history (trial_end_date);
-CREATE INDEX IF NOT EXISTS idx_sub_trial_expiration ON billing_subscriptions (status, trial_expiration_date);
 
 ALTER TABLE billing_trial_history ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
 ALTER TABLE billing_trial_history ADD COLUMN IF NOT EXISTS plan_version_id BIGINT;
@@ -1434,11 +1417,6 @@ ALTER TABLE billing_trial_history ADD COLUMN IF NOT EXISTS notes VARCHAR(500);
 -- ============================================================
 -- 45.6 SUBSCRIPTION PLAN CHANGE & PRORATION ENGINE (MODULE 09)
 -- ============================================================
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_id BIGINT;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_version_id BIGINT;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_change_operation_id BIGINT;
-ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_effective_date TIMESTAMP WITHOUT TIME ZONE;
-CREATE INDEX IF NOT EXISTS idx_sub_pending_plan ON billing_subscriptions (pending_plan_id);
 
 CREATE TABLE IF NOT EXISTS billing_plan_change_operations (
     id BIGSERIAL PRIMARY KEY,
@@ -1553,17 +1531,6 @@ CREATE INDEX IF NOT EXISTS idx_redemption_idempotency ON billing_coupon_redempti
 -- ============================================================
 -- 45.8 PAYMENT PROVIDER INTEGRATION & ADAPTER ARCHITECTURE (MODULE 11)
 -- ============================================================
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS subscription_id BIGINT;
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS failure_code VARCHAR(100);
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS last_status_check_at TIMESTAMP WITHOUT TIME ZONE;
-ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0;
-
-CREATE INDEX IF NOT EXISTS idx_tx_billing_account ON billing_payment_transactions (billing_account_id);
-CREATE INDEX IF NOT EXISTS idx_tx_subscription ON billing_payment_transactions (subscription_id);
-CREATE INDEX IF NOT EXISTS idx_tx_idempotency ON billing_payment_transactions (idempotency_key);
-CREATE INDEX IF NOT EXISTS idx_tx_failure_code ON billing_payment_transactions (failure_code);
 
 -- ============================================================
 -- 45.9 SECURE CHECKOUT & PAYMENT ORDER ORCHESTRATION ENGINE (MODULE 12)
@@ -1680,6 +1647,23 @@ ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS retry_count INT DEFAU
 CREATE INDEX IF NOT EXISTS idx_sub_company ON billing_subscriptions (company_id);
 CREATE INDEX IF NOT EXISTS idx_sub_user ON billing_subscriptions (user_id);
 CREATE INDEX IF NOT EXISTS idx_sub_status ON billing_subscriptions (status);
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS plan_version_id BIGINT;
+CREATE INDEX IF NOT EXISTS idx_sub_plan_version ON billing_subscriptions (plan_version_id);
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
+CREATE INDEX IF NOT EXISTS idx_sub_billing_account ON billing_subscriptions (billing_account_id);
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS interval_unit VARCHAR(30);
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS interval_count INT DEFAULT 1;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS billing_anchor_day INT;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS current_period_start TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS last_successful_renewal_date TIMESTAMP WITHOUT TIME ZONE;
+CREATE INDEX IF NOT EXISTS idx_sub_renewal_status ON billing_subscriptions (status, next_billing_date, auto_renew);
+CREATE INDEX IF NOT EXISTS idx_sub_trial_expiration ON billing_subscriptions (status, trial_expiration_date);
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_id BIGINT;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_version_id BIGINT;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_change_operation_id BIGINT;
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_effective_date TIMESTAMP WITHOUT TIME ZONE;
+CREATE INDEX IF NOT EXISTS idx_sub_pending_plan ON billing_subscriptions (pending_plan_id);
 
 -- ============================================================
 -- 48. BILLING PAYMENT TRANSACTIONS TABLE
@@ -1711,6 +1695,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_no ON billing_payment_transactions (tra
 CREATE INDEX IF NOT EXISTS idx_tx_provider_order ON billing_payment_transactions (provider_order_id);
 CREATE INDEX IF NOT EXISTS idx_tx_provider_payment ON billing_payment_transactions (provider_payment_id);
 CREATE INDEX IF NOT EXISTS idx_tx_status ON billing_payment_transactions (status);
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS subscription_id BIGINT;
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS failure_code VARCHAR(100);
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS last_status_check_at TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE billing_payment_transactions ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_tx_billing_account ON billing_payment_transactions (billing_account_id);
+CREATE INDEX IF NOT EXISTS idx_tx_subscription ON billing_payment_transactions (subscription_id);
+CREATE INDEX IF NOT EXISTS idx_tx_idempotency ON billing_payment_transactions (idempotency_key);
+CREATE INDEX IF NOT EXISTS idx_tx_failure_code ON billing_payment_transactions (failure_code);
 
 -- Ensure transaction_type check constraint includes SUBSCRIPTION_RENEWAL
 ALTER TABLE billing_payment_transactions DROP CONSTRAINT IF EXISTS billing_payment_transactions_transaction_type_check;
@@ -1795,6 +1789,7 @@ CREATE TABLE IF NOT EXISTS billing_invoices (
 );
 
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
+CREATE INDEX IF NOT EXISTS idx_invoice_billing_account ON billing_invoices (billing_account_id);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_event_type VARCHAR(100);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS business_event_id VARCHAR(128);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128);
@@ -2406,6 +2401,7 @@ CREATE INDEX IF NOT EXISTS idx_refund_approval ON billing_refunds (approval_stat
 -- 62. INVOICE GENERATION & IMMUTABLE FINANCIAL SNAPSHOT ENGINE (MODULE 22)
 -- ============================================================
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_account_id BIGINT;
+CREATE INDEX IF NOT EXISTS idx_invoice_billing_account ON billing_invoices (billing_account_id);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS billing_event_type VARCHAR(100);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS business_event_id VARCHAR(128);
 ALTER TABLE billing_invoices ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128);
@@ -3577,6 +3573,7 @@ CREATE TABLE IF NOT EXISTS automation_rules (
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS status VARCHAR(50) NOT NULL DEFAULT 'Active';
 CREATE INDEX IF NOT EXISTS idx_auto_rules_event_enabled ON automation_rules (event_type, enabled);
 CREATE INDEX IF NOT EXISTS idx_auto_rules_owner_status ON automation_rules (owner_user_id, status);
 
@@ -5086,6 +5083,7 @@ CREATE INDEX IF NOT EXISTS idx_cal_conflict_created ON calendar_sync_conflicts (
 
 ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS company_id BIGINT;
 CREATE INDEX IF NOT EXISTS idx_auto_rules_company ON automation_rules (company_id, enabled);
+ALTER TABLE automation_rules ADD COLUMN IF NOT EXISTS module VARCHAR(100);
 CREATE INDEX IF NOT EXISTS idx_auto_rules_module ON automation_rules (module, enabled);
 
 ALTER TABLE automation_executions ADD COLUMN IF NOT EXISTS company_id BIGINT;
@@ -7007,6 +7005,8 @@ ALTER TABLE outbox_consumer_inbox ALTER COLUMN processed_at DROP NOT NULL;
 -- 78.3 Outbox Performance, Tenant Scoping & Operational Indexes
 CREATE INDEX IF NOT EXISTS idx_outbox_events_tenant_status ON outbox_events (tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_outbox_events_agg_ver ON outbox_events (aggregate_type, aggregate_id, aggregate_version);
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS claim_until TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS available_at TIMESTAMP WITHOUT TIME ZONE;
 CREATE INDEX IF NOT EXISTS idx_outbox_events_claim_lease ON outbox_events (status, claim_until, available_at);
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_event ON outbox_consumer_inbox (event_id);
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_consumer_time ON outbox_consumer_inbox (consumer_name, processed_at);
@@ -8712,6 +8712,8 @@ CREATE TABLE IF NOT EXISTS external_identities (
 
 CREATE INDEX IF NOT EXISTS idx_external_identity_user_id          ON external_identities(user_id);
 CREATE INDEX IF NOT EXISTS idx_external_identity_provider_subject ON external_identities(provider, provider_subject);
+ALTER TABLE IF EXISTS external_identities ADD COLUMN IF NOT EXISTS issuer VARCHAR(500);
+CREATE INDEX IF NOT EXISTS idx_external_identity_issuer_subject   ON external_identities(issuer, provider_subject);
 
 -- 19. user_search_histories (UserSearchHistory entity — Search module)
 CREATE TABLE IF NOT EXISTS user_search_histories (
@@ -16138,7 +16140,7 @@ CREATE TABLE IF NOT EXISTS referral_emergency_controls (
     id BIGSERIAL PRIMARY KEY,
     control_type VARCHAR(64) NOT NULL,
     scope VARCHAR(32) NOT NULL DEFAULT 'GLOBAL',
-    target_campaign_id BIGINT NULL REFERENCES referral_campaigns(id) ON DELETE SET NULL,
+    target_campaign_id BIGINT NULL,
     target_campaign_title VARCHAR(255) NULL,
     active BOOLEAN NOT NULL DEFAULT FALSE,
     reason TEXT NULL,

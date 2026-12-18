@@ -70,19 +70,34 @@ jobs:
         include:
           - service: hyrrapp-common
             is_deployable: false
-            expected_tests: 0
           - service: hyrrapp-gateway
             is_deployable: true
-            expected_tests: 6
           - service: hyrrapp-notification-service
             is_deployable: true
-            expected_tests: 2
           - service: hyrrapp-billing-service
             is_deployable: true
-            expected_tests: 2
+          - service: hyrrapp-identity-service
+            is_deployable: true
+          - service: hyrrapp-profile-service
+            is_deployable: true
+          - service: hyrrapp-company-service
+            is_deployable: true
+          - service: hyrrapp-interview-service
+            is_deployable: true
+          - service: hyrrapp-social-service
+            is_deployable: true
+          - service: hyrrapp-messaging-service
+            is_deployable: true
+          - service: hyrrapp-recommendation-service
+            is_deployable: true
           - service: hyrrapp-search-service
             is_deployable: true
-            expected_tests: 712
+          - service: hyrrapp-governance-service
+            is_deployable: true
+          - service: hyrrapp-jobs-service
+            is_deployable: true
+          - service: hyrrapp-applications-service
+            is_deployable: true
 
     steps:
       - name: Checkout repository
@@ -130,7 +145,8 @@ jobs:
           scan-ref: 'services/${{ matrix.service }}'
           format: 'table'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'
+          ignore-unfixed: true
+          exit-code: '1'
 
       - name: Upload Surefire Test Reports
         uses: actions/upload-artifact@v4
@@ -165,6 +181,7 @@ jobs:
           - hyrrapp-gateway
           - hyrrapp-notification-service
           - hyrrapp-billing-service
+          - hyrrapp-search-service
 
     steps:
       - name: Checkout repository
@@ -210,4 +227,27 @@ jobs:
           image-ref: '${{ matrix.service }}:${{ github.sha }}'
           format: 'table'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'
+          ignore-unfixed: true
+          exit-code: '1'
+
+  # ============================================================================
+  # Stage 4: Mandatory Release Gate
+  # ============================================================================
+  release-gate:
+    name: 4. Microservices Release Gate
+    needs: [validate-services-config, test-and-package-services, container-build-verify]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Enforce Upstream Microservices CI Gates
+        run: |
+          if [ "${{ needs.validate-services-config.result }}" != "success" ] || \
+             [ "${{ needs.test-and-package-services.result }}" != "success" ] || \
+             [ "${{ needs.container-build-verify.result }}" != "success" ]; then
+            echo "Microservices release gate FAILED:"
+            echo "  validate-services-config: ${{ needs.validate-services-config.result }}"
+            echo "  test-and-package-services: ${{ needs.test-and-package-services.result }}"
+            echo "  container-build-verify: ${{ needs.container-build-verify.result }}"
+            exit 1
+          fi
+          echo "All microservices CI gates passed."

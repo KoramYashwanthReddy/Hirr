@@ -170,7 +170,6 @@ test('Module 34 — Frontend API Migration & Compatibility Layer Test Suite', as
                             success: true,
                             data: {
                                 accessToken: 'brand-new-rotated-access-token',
-                                refreshToken: 'brand-new-rotated-refresh-token',
                                 user: { id: 10, email: 'candidate@example.com' }
                             }
                         })
@@ -192,7 +191,8 @@ test('Module 34 — Frontend API Migration & Compatibility Layer Test Suite', as
                 assert.equal(refreshCalls, 1, 'Single-flight mutex must execute refresh only once');
                 results.forEach(res => assert.equal(res, 'brand-new-rotated-access-token'));
                 assert.equal(storage.getToken(), 'brand-new-rotated-access-token');
-                assert.equal(storage.getRefreshToken(), 'brand-new-rotated-refresh-token');
+                // Refresh credentials are sent only via the backend's HttpOnly cookie contract.
+                assert.equal(storage.getRefreshToken(), null);
             } finally {
                 global.fetch = originalFetch;
             }

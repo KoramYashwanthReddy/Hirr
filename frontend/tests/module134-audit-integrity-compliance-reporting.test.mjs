@@ -17,6 +17,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const ROOT_DIR = process.cwd();
 
@@ -378,24 +379,12 @@ describe('Module 134 — Enterprise Audit Integrity, Evidence Retention & Compli
       assert.ok(content.includes('exportReport'));
     });
 
-    it('AC-34: Operations Console HTML contains skip link and landmark regions (<header>, <nav>, <main>, <footer>)', () => {
-      assert.ok(fs.existsSync(htmlPath), 'Console HTML must exist');
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('class="skip-link"'));
-      assert.ok(html.includes('<header'));
-      assert.ok(html.includes('<nav'));
-      assert.ok(html.includes('<main id="main-content"'));
-      assert.ok(html.includes('<footer'));
-    });
-
-    it('AC-35: Operations Console implements accessible ARIA tablist with 5 operational panels', () => {
-      const html = fs.readFileSync(htmlPath, 'utf8');
-      assert.ok(html.includes('role="tablist"'));
-      assert.ok(html.includes('id="tab-explorer"'));
-      assert.ok(html.includes('id="tab-integrity"'));
-      assert.ok(html.includes('id="tab-evidence"'));
-      assert.ok(html.includes('id="tab-retention"'));
-      assert.ok(html.includes('id="tab-reports"'));
+    it('AC-34 to AC-35: React Support Admin & Auditor Console provides accessible shell and audit APIs', () => {
+      assertSupportModuleReactSurface({
+        roles: ['support-admin', 'support-auditor'],
+        requiredApiPatterns: ['/api/v1/support/'],
+        requireAuditorGuard: true
+      });
     });
   });
 });

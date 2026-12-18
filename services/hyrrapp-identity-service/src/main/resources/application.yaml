@@ -61,10 +61,32 @@ management:
           include: readinessState,db
 
 hyrrapp:
+  identity:
+    authoritative-write-enabled: ${IDENTITY_AUTH_AUTHORITATIVE_WRITE_ENABLED:false}
+    registration-outbox-enabled: ${IDENTITY_REGISTRATION_OUTBOX_ENABLED:false}
+    native-auth-persistence-enabled: ${IDENTITY_NATIVE_AUTH_PERSISTENCE_ENABLED:false}
   auth:
     password-reset-url: ${HYRRAPP_AUTH_PASSWORD_RESET_URL:http://localhost:8080/auth/reset-password/}
     mail-from: ${HYRRAPP_AUTH_MAIL_FROM:${SPRING_MAIL_USERNAME:noreply@hyrrapp.com}}
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
+  oauth:
+    google:
+      enabled: ${HYRRAPP_OAUTH_GOOGLE_ENABLED:false}
+      client-id: ${HYRRAPP_OAUTH_GOOGLE_CLIENT_ID:${OAUTH_GOOGLE_CLIENT_ID:}}
+      client-secret: ${HYRRAPP_OAUTH_GOOGLE_CLIENT_SECRET:${OAUTH_GOOGLE_CLIENT_SECRET:}}
+      redirect-uri: ${HYRRAPP_OAUTH_GOOGLE_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
+    microsoft:
+      enabled: ${HYRRAPP_OAUTH_MICROSOFT_ENABLED:false}
+      client-id: ${HYRRAPP_OAUTH_MICROSOFT_CLIENT_ID:}
+      client-secret: ${HYRRAPP_OAUTH_MICROSOFT_CLIENT_SECRET:}
+      tenant: ${HYRRAPP_OAUTH_MICROSOFT_TENANT:common}
+      redirect-uri: ${HYRRAPP_OAUTH_MICROSOFT_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
+    apple:
+      enabled: ${HYRRAPP_OAUTH_APPLE_ENABLED:false}
+      client-id: ${HYRRAPP_OAUTH_APPLE_CLIENT_ID:}
+      # Apple requires an ES256 client-secret JWT issued from deployment-owned key material.
+      client-secret: ${HYRRAPP_OAUTH_APPLE_CLIENT_SECRET:}
+      redirect-uri: ${HYRRAPP_OAUTH_APPLE_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:900000}
@@ -74,3 +96,6 @@ hyrrapp:
   services:
     local-service-name: hirrapp-identity-service
     internal-service-key: ${INTERNAL_SERVICE_KEY:${HYRRAPP_INTERNAL_SERVICE_KEY:}}
+    endpoints:
+      monolith:
+        base-url: ${HYRRAPP_CORE_SERVICE_URL:http://localhost:8080}

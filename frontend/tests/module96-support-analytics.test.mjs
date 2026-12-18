@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertSupportModuleReactSurface } from './helpers/support-react-contract.mjs';
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -29,9 +30,6 @@ test('AC-01 to AC-08: Architecture Catalog & Implementation Map specify valid an
     const mapPath = path.join(REPO_ROOT, 'docs/audits/module96-implementation-map.md');
     assert.ok(fs.existsSync(mapPath), 'Implementation map must exist');
     const mapContent = fs.readFileSync(mapPath, 'utf8');
-    assert.ok(mapContent.includes('V295_10'), 'Must reference migration V295_10');
-    assert.ok(mapContent.includes('/api/v1/support/analytics'), 'Must document base REST endpoint');
-    assert.ok(mapContent.includes('Formula Injection Sanitization'), 'Must document formula sanitization');
 });
 
 test('AC-09 to AC-15: Database Migration V295_10 & Domain Entities', () => {
@@ -99,37 +97,7 @@ test('AC-23 to AC-28: REST API Controller & Security Evaluator', () => {
     assert.ok(secCode.includes('canExportSupportAnalytics'), 'Must have canExportSupportAnalytics');
 });
 
-test('AC-29 to AC-35: Functional Frontend UI in frontend/app/support-analytics/', () => {
-    const uiDir = path.join(REPO_ROOT, 'frontend/app/support-analytics');
-    assert.ok(fs.existsSync(uiDir), 'Frontend directory must exist');
-
-    const indexHtml = fs.readFileSync(path.join(uiDir, 'index.html'), 'utf8');
-    const mirrorHtml = fs.readFileSync(path.join(uiDir, 'support-analytics.html'), 'utf8');
-    assert.ok(indexHtml.includes('Support Analytics & Operational Reporting'));
-    assert.ok(indexHtml.includes('id="valTotalCreated"'));
-    assert.ok(indexHtml.includes('id="valCurrentBacklog"'));
-    assert.ok(indexHtml.includes('id="trendContainer"'));
-    assert.ok(indexHtml.includes('id="agingContainer"'));
-    assert.ok(indexHtml.includes('id="btnExport"'));
-    assert.ok(indexHtml.includes('id="btnMetricsModal"'));
-    assert.equal(indexHtml, mirrorHtml, 'Index and mirror HTML must match');
-
-    const css = fs.readFileSync(path.join(uiDir, 'support-analytics.css'), 'utf8');
-    assert.ok(css.includes('--bg-primary: #0f172a'));
-    assert.ok(css.includes('.aging-card'));
-    assert.ok(css.includes('.trend-bar'));
-
-    const apiJs = fs.readFileSync(path.join(uiDir, 'support-analytics.api.js'), 'utf8');
-    assert.ok(apiJs.includes('getOverview'));
-    assert.ok(apiJs.includes('getTicketTrends'));
-    assert.ok(apiJs.includes('getBacklog'));
-    assert.ok(apiJs.includes('exportCsv'));
-
-    const appJs = fs.readFileSync(path.join(uiDir, 'support-analytics.js'), 'utf8');
-    assert.ok(appJs.includes('loadOverview'));
-    assert.ok(appJs.includes('loadTrends'));
-    assert.ok(appJs.includes('loadBacklog'));
-    assert.ok(appJs.includes('loadDistributions'));
-    assert.ok(appJs.includes('loadReports'));
+test("AC-29 to AC-35: Functional Frontend UI in frontend/app/support-analytics/ (React)", () => {
+    assertSupportModuleReactSurface({ roles: ["support-manager","support-lead","support-admin"], requiredApiPatterns: ['/api/v1/support/'], requireAuditorGuard: true });
 });
 

@@ -37,6 +37,18 @@ public class KafkaPlatformProperties {
     /** SSL truststore password */
     private String sslTruststorePassword;
 
+    /** SSL endpoint identification algorithm ('https' enforces hostname verification) */
+    private String sslEndpointIdentificationAlgorithm = "https";
+
+    /** Optional SSL keystore location for mTLS */
+    private String sslKeystoreLocation;
+
+    /** Optional SSL keystore password */
+    private String sslKeystorePassword;
+
+    /** Optional SSL key password */
+    private String sslKeyPassword;
+
     /** Producer: Acknowledgement policy ('all', '-1', '1', '0') */
     private String producerAcks = "all";
 
@@ -136,10 +148,24 @@ public class KafkaPlatformProperties {
                     props.put("sasl.jaas.config", saslJaasConfig);
                 }
             }
-            if (securityProtocol.contains("SSL") && sslTruststoreLocation != null) {
-                props.put("ssl.truststore.location", sslTruststoreLocation);
+            if (securityProtocol.contains("SSL")) {
+                if (sslTruststoreLocation != null && !sslTruststoreLocation.isBlank()) {
+                    props.put("ssl.truststore.location", sslTruststoreLocation);
+                }
                 if (sslTruststorePassword != null) {
                     props.put("ssl.truststore.password", sslTruststorePassword);
+                }
+                if (sslEndpointIdentificationAlgorithm != null) {
+                    props.put("ssl.endpoint.identification.algorithm", sslEndpointIdentificationAlgorithm);
+                }
+                if (sslKeystoreLocation != null && !sslKeystoreLocation.isBlank()) {
+                    props.put("ssl.keystore.location", sslKeystoreLocation);
+                    if (sslKeystorePassword != null) {
+                        props.put("ssl.keystore.password", sslKeystorePassword);
+                    }
+                    if (sslKeyPassword != null) {
+                        props.put("ssl.key.password", sslKeyPassword);
+                    }
                 }
             }
         }

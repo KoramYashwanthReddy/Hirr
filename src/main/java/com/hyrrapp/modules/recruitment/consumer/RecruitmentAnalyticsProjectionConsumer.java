@@ -173,7 +173,7 @@ public class RecruitmentAnalyticsProjectionConsumer implements RecruitmentEventC
         if (envelope.getOccurredAt() != null) {
             return LocalDate.ofInstant(envelope.getOccurredAt(), ZoneOffset.UTC);
         }
-        return LocalDate.now();
+        return LocalDate.now(ZoneOffset.UTC);
     }
 
     private EventType resolveEventType(EventEnvelope<Map<String, Object>> envelope) {

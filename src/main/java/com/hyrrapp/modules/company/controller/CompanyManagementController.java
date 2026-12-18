@@ -44,6 +44,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CompanyManagementController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final CompanyRepository companyRepository;
     private final CompanyTeamService companyTeamService;
     private final CompanyMemberRepository companyMemberRepository;
@@ -352,6 +355,25 @@ public class CompanyManagementController {
         String password = body != null ? body.get("password") : null;
         String firstName = body != null ? body.get("firstName") : null;
         String lastName = body != null ? body.get("lastName") : null;
+
+        if (password != null) {
+            if (!com.hyrrapp.common.validation.StrongPasswordValidator.isAcceptable(password)) {
+                throw new com.hyrrapp.common.exception.BadRequestException(
+                        "Password must be between 15 and 256 characters and must not be commonly used.");
+            }
+        }
+        if (password != null && compromisedPasswordChecker != null) {
+            try {
+                if (compromisedPasswordChecker.isCompromised(password)) {
+                    throw new com.hyrrapp.common.exception.BadRequestException(
+                            "Choose a password that has not appeared in known breach data.");
+                }
+            } catch (IllegalStateException unavailable) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                        "Password screening is temporarily unavailable.");
+            }
+        }
 
         Map<String, Object> response = invitationService.acceptInvitation(token, password, firstName, lastName, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Invitation accepted successfully", response));

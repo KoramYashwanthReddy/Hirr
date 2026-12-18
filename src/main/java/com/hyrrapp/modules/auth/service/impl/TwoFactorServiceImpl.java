@@ -40,6 +40,9 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private final RefreshTokenService refreshTokenService;
     private final com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.auth.service.AuthenticatorService authenticatorService;
+
     /** Holds pending 2FA sessions: tempToken → { email, expiresAt } */
     private final SecureRandom secureRandom = new SecureRandom();
     private static final long CHALLENGE_TTL_SECONDS = 600;
@@ -82,23 +85,30 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                     org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                     "Unable to start two-factor verification right now.");
         }
-        com.hyrrapp.modules.auth.dto.OtpResponse delivery;
-        try {
-            delivery = otpService.sendOtp(email, com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
-        } catch (RuntimeException failure) {
-            challengeStore.remove(tempToken);
-            throw failure;
-        }
-        if (!delivery.isSent()) {
-            challengeStore.remove(tempToken);
-            org.springframework.http.HttpStatus status = delivery.getMessage() != null
-                    && delivery.getMessage().startsWith("Please wait")
-                    ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
-                    : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
-            throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+        if (!hasActiveTotp(user.getId())) {
+            com.hyrrapp.modules.auth.dto.OtpResponse delivery;
+            try {
+                delivery = otpService.sendOtp(email, com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
+            } catch (RuntimeException failure) {
+                challengeStore.remove(tempToken);
+                throw failure;
+            }
+            if (!delivery.isSent()) {
+                challengeStore.remove(tempToken);
+                org.springframework.http.HttpStatus status = delivery.getMessage() != null
+                        && delivery.getMessage().startsWith("Please wait")
+                        ? org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+                        : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
+                throw new org.springframework.web.server.ResponseStatusException(status, delivery.getMessage());
+            }
         }
         log.info("[2FA] Verification challenge initiated.");
         return tempToken;
+    }
+
+    @Override
+    public String challengeMethod(long userId) {
+        return hasActiveTotp(userId) ? "TOTP" : "EMAIL_OTP";
     }
 
     // ── Verify & Issue JWT ─────────────────────────────────────────────────────
@@ -119,9 +129,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                     "Two-factor challenge is no longer valid.");
         }
 
-        OtpResponse result = otpService.verifyOtp(user.getEmail(), code,
-                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
-        if (!result.isVerified()) {
+        boolean totpEnabled = hasActiveTotp(user.getId());
+        boolean verified = totpEnabled
+                ? authenticatorService.verifyTotpAndConsume(user.getId(), code)
+                : otpService.verifyOtp(user.getEmail(), code,
+                    com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN).isVerified();
+        if (!verified) {
             logSecurityEvent(
                     com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_VERIFICATION_FAILED,
                     user.getEmail(),
@@ -129,10 +142,11 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                     "Two-factor verification failed",
                     request
             );
-            throw new BadRequestException(result.getMessage());
+            throw new BadRequestException("Verification failed. Check the code and try again.");
         }
 
         challengeStore.remove(tempToken);
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
 
         UserPrincipal principal = UserPrincipal.create(user);
         com.hyrrapp.modules.auth.dto.RefreshTokenResult refreshToken =
@@ -152,6 +166,28 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         return AuthResponse.of(jwt, refreshToken.getRawToken(), tokenProvider.getExpirationMs(), userResponse);
     }
 
+    @Override
+    @Transactional
+    public AuthResponse verifyRecoveryAndIssueToken(String tempToken, String recoveryCode, HttpServletRequest request) {
+        TwoFactorChallengeStore.Challenge challenge = resolveSession(tempToken);
+        User user = userRepository.findByIdForUpdate(challenge.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", challenge.userId()));
+        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+                || user.getCredentialVersion() != challenge.credentialVersion()
+                || authenticatorService == null || !authenticatorService.consumeRecoveryCode(user.getId(), recoveryCode)) {
+            throw new BadRequestException("Recovery verification failed. Check the code or restart sign-in.");
+        }
+        challengeStore.remove(tempToken);
+        userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
+        logSecurityEvent(com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_VERIFICATION_SUCCESS,
+                user.getEmail(), com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                "Single-use recovery code consumed", request);
+        UserPrincipal principal = UserPrincipal.create(user);
+        com.hyrrapp.modules.auth.dto.RefreshTokenResult refresh = refreshTokenService.createRefreshToken(user, request);
+        String jwt = tokenProvider.generateTokenFromUserDetails(principal, refresh.getSessionId());
+        return AuthResponse.of(jwt, refresh.getRawToken(), tokenProvider.getExpirationMs(), UserResponse.fromEntity(user));
+    }
+
     // ── Resend ─────────────────────────────────────────────────────────────────
 
     @Override
@@ -164,6 +200,9 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 || user.getCredentialVersion() != challenge.credentialVersion()) {
             challengeStore.remove(tempToken);
             throw new BadRequestException("Two-factor challenge is no longer valid. Please sign in again.");
+        }
+        if (hasActiveTotp(user.getId())) {
+            throw new BadRequestException("Use the code from your authenticator app.");
         }
         com.hyrrapp.modules.auth.dto.OtpResponse delivery = otpService.sendOtp(user.getEmail(),
                 com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
@@ -265,10 +304,15 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         if (!user.isTwoFactorEnabled()) {
             throw new BadRequestException("Two-factor authentication is already disabled.");
         }
-        OtpResponse verification = otpService.verifyOtp(user.getEmail(), code,
-                com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
-        if (!verification.isVerified()) {
-            throw new BadRequestException(verification.getMessage());
+        if (hasActiveTotp(user.getId())) {
+            if (authenticatorService == null || !authenticatorService.verifyTotpAndConsume(user.getId(), code)) {
+                throw new BadRequestException("A current authenticator code is required to disable authenticator protection.");
+            }
+            authenticatorService.revokeAllTotpForUser(user.getId());
+        } else {
+            OtpResponse verification = otpService.verifyOtp(user.getEmail(), code,
+                    com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
+            if (!verification.isVerified()) throw new BadRequestException(verification.getMessage());
         }
         user.setTwoFactorEnabled(false);
         userRepository.save(user);
@@ -342,6 +386,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 .email(user.getEmail())
                 .maskedEmail(maskEmail(user.getEmail()))
                 .build();
+    }
+
+    private boolean hasActiveTotp(Long userId) {
+        if (authenticatorService == null || !authenticatorService.isEnabled()) return false;
+        return authenticatorService.list(userId).stream()
+                .anyMatch(a -> "TOTP".equals(a.factorType()) && "ACTIVE".equals(a.status()));
     }
 
     public static String maskEmail(String email) {

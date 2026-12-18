@@ -24,6 +24,9 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequiredArgsConstructor
 public class CompanyRegistrationController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.common.security.CompromisedPasswordChecker compromisedPasswordChecker;
+
     private final CompanyRegistrationService registrationService;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final com.hyrrapp.modules.company.service.CompanyRegistrationOtpService registrationOtpService;
@@ -36,6 +39,9 @@ public class CompanyRegistrationController {
     @PostMapping({"/send-otp", "/email/send-otp"})
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse>> sendOtp(
             @Valid @RequestBody com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendRequest request) {
+        if (com.hyrrapp.common.security.DisposableEmailDomainPolicy.isDisposable(request.getEmail())) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Use a non-temporary email address.");
+        }
         com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse response = registrationOtpService.sendOtp(request.getEmail());
         return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
     }
@@ -59,6 +65,9 @@ public class CompanyRegistrationController {
             @Valid @RequestBody CompanyRegistrationRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             HttpServletRequest servletRequest) {
+
+        registrationOtpService.validateVerifiedSessionOrThrow(request.getVerificationSessionToken(), request.getWorkEmail());
+        preflightPassword(request.getPassword());
 
         String actorEmail = request.getWorkEmail();
         String opType = "COMPANY_REGISTRATION";
@@ -107,6 +116,9 @@ public class CompanyRegistrationController {
             @RequestParam(value = "addressDoc", required = false) MultipartFile addressDoc,
             @RequestParam(value = "logoDoc", required = false) MultipartFile logoDoc,
             HttpServletRequest servletRequest) {
+
+        registrationOtpService.validateVerifiedSessionOrThrow(request.getVerificationSessionToken(), request.getWorkEmail());
+        preflightPassword(request.getPassword());
 
         String actorEmail = request.getWorkEmail();
         String opType = "COMPANY_REGISTRATION";
@@ -175,6 +187,23 @@ public class CompanyRegistrationController {
                 idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
             }
             throw ex;
+        }
+    }
+
+    private void preflightPassword(String password) {
+        if (!com.hyrrapp.common.validation.StrongPasswordValidator.isAcceptable(password)) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Password must be between 15 and 256 characters and must not be commonly used.");
+        }
+        if (compromisedPasswordChecker == null) return;
+        try {
+            if (compromisedPasswordChecker.isCompromised(password)) {
+                throw new com.hyrrapp.common.exception.BadRequestException(
+                        "Choose a password that has not appeared in known breach data.");
+            }
+        } catch (IllegalStateException unavailable) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Password screening is temporarily unavailable.");
         }
     }
 

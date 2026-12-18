@@ -28,6 +28,7 @@ class AuthManager {
             ? new BroadcastChannel(REFRESH_CHANNEL_NAME)
             : null;
         if (this.refreshChannel) {
+            this.refreshChannel.unref?.();
             this.refreshChannel.addEventListener('message', ({ data }) => {
                 if (!data || data.sourceId === this.refreshSourceId) return;
                 if (data.type === 'refresh-start' && typeof data.sourceId === 'string') this.peerRefreshes.add(data.sourceId);

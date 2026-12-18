@@ -39,6 +39,8 @@ public class InternalServiceAuthorizer {
         allow("hirrapp-core", "GET", "/internal/billing/entitlements/**", "Query tenant subscription entitlements");
         allow("hirrapp-core", "POST", "/internal/notifications/dispatch", "Dispatch transactional notifications");
         allow("hyrrapp-core", "POST", "/internal/notifications/dispatch", "Dispatch transactional notifications");
+        allow("hirrapp-identity-service", "hirrapp-monolith", "POST", "/internal/v1/auth/policy/sso-required", "Evaluate enterprise SSO policy for OAuth authentication");
+        allow("hyrrapp-identity-service", "hyrrapp-monolith", "POST", "/internal/v1/auth/policy/sso-required", "Evaluate enterprise SSO policy for OAuth authentication");
 
         // 3. Billing Service permissions: permitted to dispatch billing-related notifications & webhooks
         allow("hyrrapp-billing-service", "POST", "/internal/notifications/dispatch", "Dispatch invoice & payment receipts");

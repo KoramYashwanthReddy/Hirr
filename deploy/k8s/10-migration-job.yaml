@@ -41,7 +41,7 @@ spec:
                 name: hirrapp-backend-secrets
           env:
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:postgresql://$(DB_HOST):$(DB_PORT)/$(DB_NAME)"
+              value: "jdbc:postgresql://$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=verify-full&sslrootcert=/etc/hyrrapp/certs/ca.crt"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -52,6 +52,16 @@ spec:
                 secretKeyRef:
                   name: hirrapp-backend-secrets
                   key: DB_PASSWORD
+            - name: SPRING_FLYWAY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: hirrapp-backend-secrets
+                  key: FLYWAY_DB_USERNAME
+            - name: SPRING_FLYWAY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hirrapp-backend-secrets
+                  key: FLYWAY_DB_PASSWORD
           resources:
             requests:
               cpu: 250m
