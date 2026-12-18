@@ -145,7 +145,7 @@
 - `src/main/java/com/hyrrapp/config/SecurityConfig.java`
   - Methods: securityFilterChain, authenticationManager, passwordEncoder, csrfTokenRepository, corsConfigurationSource
 - `src/main/java/com/hyrrapp/modules/support/audit/platform/controller/SupportAuditPlatformController.java`
-  - Endpoints: /api/v1/support/audit-platform/api/v1/support/audit-platform, /api/v1/support/audit-platform/events, /api/v1/support/audit-platform/events/{eventId}, /api/v1/support/audit-platform/sensitive-access/summary, /api/v1/support/audit-platform/alerts, /api/v1/support/audit-platform/alerts/{alertId}, /api/v1/support/audit-platform/alerts/{alertId}/status, /api/v1/support/audit-platform/integrity/verify, /api/v1/support/audit-platform/integrity/runs, /api/v1/support/audit-platform/integrity/runs/{runId}, /api/v1/support/audit-platform/rules, /api/v1/support/audit-platform/rules/{ruleId}, /api/v1/support/audit-platform/catalog
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: recordEvent, searchEvents, getEvent, getSensitiveAccessSummary, listAlerts, getAlert, updateAlertStatus, runIntegrityVerification, listIntegrityRuns, getIntegrityRun, listDetectionRules, updateDetectionRule, getCatalog
 - `src/main/java/com/hyrrapp/modules/support/audit/platform/dto/AuditDetectionRuleDto.java`
 - `src/main/java/com/hyrrapp/modules/support/audit/platform/dto/AuditEventPageResponse.java`

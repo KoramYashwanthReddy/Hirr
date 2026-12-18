@@ -1,8 +1,8 @@
-﻿# MODERATOR workflow in company
+# MODERATOR workflow in company
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L23 — @RequestMapping({"/api/admin/companies", "/api/app/admin/companies"})
+- src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L23 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L29 — @GetMapping
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L44 — @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L54 — @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -14,7 +14,7 @@ Mapping candidates:
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L115 — @DeleteMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L124 — @PostMapping("/{id}/restore")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L133 — @DeleteMapping("/{id}/purge")
-- src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L20 — @RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications", "/api/super-admin/verifications"})
+- src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L20 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L27 — @GetMapping
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L45 — @GetMapping("/{caseId}")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L52 — @PostMapping("/{caseId}/stages/{stageType}/approve")
@@ -24,9 +24,9 @@ Mapping candidates:
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L93 — @PostMapping("/{caseId}/assign")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L103 — @PostMapping("/{caseId}/escalate")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L113 — @GetMapping("/{caseId}/documents/{docType}/versions")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L35 — @PostMapping(value = "/api/company/{companyId}/branding/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L45 — @DeleteMapping("/api/company/{companyId}/branding/logo")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L54 — @PostMapping(value = "/api/company/{companyId}/branding/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L35 — @PostMapping(value = "[api-route-redacted]", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L45 — @DeleteMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L54 — @PostMapping(value = "[api-route-redacted]", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 
 Full workflow and failure/recovery paths are unverified.
 

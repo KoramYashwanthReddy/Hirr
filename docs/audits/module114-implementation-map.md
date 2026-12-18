@@ -108,7 +108,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/migration/controller/SupportDataMigrationController.java`
-  - Endpoints: /api/v1/support/data-migration/api/v1/support/data-migration, /api/v1/support/data-migration/catalog, /api/v1/support/data-migration/dashboard/summary, /api/v1/support/data-migration/definitions, /api/v1/support/data-migration/definitions/{migrationId}, /api/v1/support/data-migration/definitions/{migrationId}/execute, /api/v1/support/data-migration/definitions/{migrationId}/batches, /api/v1/support/data-migration/definitions/{migrationId}/checkpoints, /api/v1/support/data-migration/definitions/{migrationId}/records, /api/v1/support/data-migration/reconciliations, /api/v1/support/data-migration/reconciliations/trigger, /api/v1/support/data-migration/cutovers, /api/v1/support/data-migration/cutovers/verify/{migrationId}, /api/v1/support/data-migration/cutovers/{cutoverId}/approve
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllDefinitions, getDefinition, createDefinition, executeMigration, getBatches, getCheckpoint, getRecords, getAllReconciliations, triggerReconciliation, getAllCutovers, verifyCutoverReadiness, approveCutover
 - `src/main/java/com/hyrrapp/common/migration/dto/ApproveCutoverRequest.java`
 - `src/main/java/com/hyrrapp/common/migration/dto/CreateMigrationRequest.java`

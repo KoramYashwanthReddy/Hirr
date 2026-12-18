@@ -1,8 +1,8 @@
-﻿# Functional entry-point evidence: hiringmanager
+# Functional entry-point evidence: hiringmanager
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/hiringmanager/controller/HiringManagerController.java:L44 — @RequestMapping("/api/hiring-manager")
+- src/main/java/com/hyrrapp/modules/hiringmanager/controller/HiringManagerController.java:L44 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/hiringmanager/controller/HiringManagerController.java:L104 — @GetMapping("/dashboard")
 - src/main/java/com/hyrrapp/modules/hiringmanager/controller/HiringManagerController.java:L118 — @GetMapping("/positions")
 - src/main/java/com/hyrrapp/modules/hiringmanager/controller/HiringManagerController.java:L141 — @GetMapping("/requisitions")

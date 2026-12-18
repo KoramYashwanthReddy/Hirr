@@ -94,7 +94,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/recovery/controller/SupportBackupRecoveryController.java`
-  - Endpoints: /api/v1/support/recovery/api/v1/support/recovery, /api/v1/support/recovery/catalog, /api/v1/support/recovery/readiness/summary, /api/v1/support/recovery/policies, /api/v1/support/recovery/policies/{policyId}, /api/v1/support/recovery/executions, /api/v1/support/recovery/executions/trigger, /api/v1/support/recovery/objectives, /api/v1/support/recovery/objectives/{objectiveId}, /api/v1/support/recovery/plans, /api/v1/support/recovery/plans/{planId}, /api/v1/support/recovery/plans/{planId}/approve, /api/v1/support/recovery/drills, /api/v1/support/recovery/drills/execute
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getReadinessSummary, listPolicies, getPolicy, createPolicy, updatePolicy, listExecutions, triggerBackup, listObjectives, updateObjective, listRecoveryPlans, getRecoveryPlan, createRecoveryPlan, approveRecoveryPlan, listRecoveryDrills, executeRecoveryDrill
 - `src/main/java/com/hyrrapp/common/recovery/dto/ApproveRecoveryPlanRequest.java`
 - `src/main/java/com/hyrrapp/common/recovery/dto/BackupExecutionDto.java`

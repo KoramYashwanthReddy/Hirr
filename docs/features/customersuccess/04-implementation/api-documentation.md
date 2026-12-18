@@ -1,8 +1,8 @@
-﻿# customersuccess mapping source index
+# customersuccess mapping source index
 
 Mapping source lines 60, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L23 — @RequestMapping("/api/v1/customer-success")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L23 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L37 — @GetMapping("/onboarding/dashboard")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L47 — @GetMapping("/onboarding/templates")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L53 — @GetMapping("/onboarding/templates/{id}")
@@ -35,7 +35,7 @@ Mapping source lines 60, not unique endpoint count.
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L278 — @GetMapping("/proactive/recommendations")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L295 — @GetMapping("/proactive/recommendations/{id}")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CompanyOnboardingController.java:L301 — @PutMapping("/proactive/recommendations/{id}")
-- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L24 — @RequestMapping("/api/v1/customer-success")
+- src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L24 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L41 — @GetMapping("/dashboard")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L51 — @PostMapping("/relationships")
 - src/main/java/com/hyrrapp/modules/customersuccess/controller/CustomerSuccessController.java:L60 — @GetMapping("/relationships")

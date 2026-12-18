@@ -211,6 +211,8 @@ public class SecurityConfig {
                                 "/api/v1/identity/providers/*/authorize",
                                 "/api/v1/identity/providers/*/callback",
                                 "/api/auth/2fa/verify",
+                                "/api/auth/2fa/passkey/options",
+                                "/api/auth/2fa/passkey/verify",
                                 "/api/auth/2fa/resend",
                                 "/api/auth/2fa/recovery/verify",
                                 "/api/company/register/**",

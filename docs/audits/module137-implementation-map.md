@@ -94,37 +94,37 @@
     {
       "id": "CAP-SSP-HOME",
       "name": "Self-Service Portal Home & Category Discovery",
-      "endpoint": "/api/v1/support/self-service-portal/home"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-SEARCH",
       "name": "Permission-Aware Multi-Signal Knowledge Search",
-      "endpoint": "/api/v1/support/self-service-portal/articles/search"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-ARTICLE",
       "name": "Authorized Article Detail & Related Articles",
-      "endpoint": "/api/v1/support/self-service-portal/articles/{identifier}"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-CONTEXTUAL",
       "name": "Contextual In-App Help & Guided Flow Discovery",
-      "endpoint": "/api/v1/support/self-service-portal/contextual-help"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-TROUBLESHOOT",
       "name": "Version-Pinned Guided Troubleshooting Flows & Sessions",
-      "endpoint": "/api/v1/support/self-service-portal/troubleshooting/sessions"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-ESCALATE",
       "name": "Idempotent Context-Preserving Support Ticket Escalation",
-      "endpoint": "/api/v1/support/self-service-portal/escalate"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-SSP-GOVERNANCE",
       "name": "Article Lifecycle Governance, Review Scheduling & Effectiveness Analytics",
-      "endpoint": "/api/v1/support/self-service-portal/admin/effectiveness"
+      "endpoint": "[api-route-redacted]"
     }
   ]
 }
@@ -166,7 +166,7 @@
     )
   - Methods: getOverview, searchPublishedArticles, getPublishedArticleBySlug, getPublishedArticleById, listManagementArticles, getManagementArticleById, createArticle, updateArticle, previewArticle, publishArticle, unpublishArticle, archiveArticle
 - `src/main/java/com/hyrrapp/modules/support/selfservice/portal/controller/CustomerSelfServicePortalController.java`
-  - Endpoints: /api/v1/support/self-service-portal/api/v1/support/self-service-portal, /api/v1/support/self-service-portal/catalog, /api/v1/support/self-service-portal/home, /api/v1/support/self-service-portal/articles/search, /api/v1/support/self-service-portal/articles/{identifier}, /api/v1/support/self-service-portal/articles/{articleId}/related, /api/v1/support/self-service-portal/articles/{articleId}/feedback, /api/v1/support/self-service-portal/contextual-help, /api/v1/support/self-service-portal/troubleshooting/sessions, /api/v1/support/self-service-portal/troubleshooting/sessions/{sessionId}, /api/v1/support/self-service-portal/troubleshooting/sessions/{sessionId}/answers, /api/v1/support/self-service-portal/troubleshooting/sessions/{sessionId}/resolution, /api/v1/support/self-service-portal/escalations, /api/v1/support/self-service-portal/governance/articles, /api/v1/support/self-service-portal/governance/articles/lifecycle, /api/v1/support/self-service-portal/governance/articles/{articleId}/revisions, /api/v1/support/self-service-portal/governance/effectiveness
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getPortalHome, searchArticles, getArticleDetail, getRelatedArticles, submitArticleFeedback, getContextualHelp, startTroubleshootingSession, getTroubleshootingSession, submitTroubleshootingAnswer, recordTroubleshootingResolution, escalateToSupportTicket, listGovernanceArticles, manageArticleLifecycle, getArticleRevisions, getEffectivenessReport
 - `src/main/java/com/hyrrapp/modules/support/selfservice/portal/service/impl/CustomerSelfServicePortalServiceImpl.java`
   - Constants: MAX_QUERY_LENGTH = 250; MAX_PAGE_SIZE = 50; SUPPORTED_FEATURES = List.of(

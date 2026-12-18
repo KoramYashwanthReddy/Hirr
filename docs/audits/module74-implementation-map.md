@@ -88,16 +88,16 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/controller/AuthorizedEnforcementController.java`
-  - Endpoints: /api/v1/support/trust-safety/enforcement/api/v1/support/trust-safety/enforcement, /api/v1/support/trust-safety/enforcement/investigations/{investigationId}/recommendations, /api/v1/support/trust-safety/enforcement/recommendations, /api/v1/support/trust-safety/enforcement/recommendations/{actionId}, /api/v1/support/trust-safety/enforcement/recommendations/{actionId}/review, /api/v1/support/trust-safety/enforcement/recommendations/{actionId}/execute
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createRecommendation, getRecommendationsByInvestigation, getRecommendationsByStatus, getRecommendationById, reviewRecommendation, executeAction
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/controller/ConfidentialityAccessController.java`
-  - Endpoints: /api/v1/support/trust-safety/access-grants/api/v1/support/trust-safety/access-grants, /api/v1/support/trust-safety/access-grants/investigations/{investigationId}, /api/v1/support/trust-safety/access-grants/{grantId}/revoke
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createAccessGrant, getGrantsByInvestigation, revokeAccessGrant
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/controller/EvidenceIntegrityController.java`
-  - Endpoints: /api/v1/support/trust-safety/evidence-integrity/api/v1/support/trust-safety/evidence-integrity, /api/v1/support/trust-safety/evidence-integrity/{evidenceId}/verify, /api/v1/support/trust-safety/evidence-integrity/{evidenceId}/history
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: verifyIntegrity, getIntegrityHistory
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/controller/InvestigationEvidenceController.java`
-  - Endpoints: /api/v1/support/trust-safety/evidence/api/v1/support/trust-safety/evidence, /api/v1/support/trust-safety/evidence/investigations/{investigationId}, /api/v1/support/trust-safety/evidence/{evidenceId}, /api/v1/support/trust-safety/evidence/{evidenceId}/sensitivity, /api/v1/support/trust-safety/evidence/{evidenceId}/history, /api/v1/support/trust-safety/evidence/{evidenceId}/download, /api/v1/support/trust-safety/evidence/dashboard-stats
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: registerEvidence, getEvidenceByInvestigation, getEvidenceById, updateMetadata, changeSensitivity, getEvidenceHistory, downloadEvidence, getDashboardStats
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/dto/AccessGrantResponse.java`
 - `src/main/java/com/hyrrapp/modules/support/trustsafety/evidence/dto/ChangeSensitivityRequest.java`

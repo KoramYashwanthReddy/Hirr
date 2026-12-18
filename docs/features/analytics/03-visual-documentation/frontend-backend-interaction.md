@@ -1,8 +1,8 @@
-﻿# analytics frontend/backend evidence
+# analytics frontend/backend evidence
 
 Mapping declarations:
 
-- src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L15 — @RequestMapping("/api/analytics")
+- src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L15 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L22 — @GetMapping("/overview")
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L30 — @GetMapping("/funnel")
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L38 — @GetMapping("/conversions")
@@ -15,7 +15,7 @@ Mapping declarations:
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L98 — @GetMapping("/interviews")
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L106 — @GetMapping("/time-to-stage")
 - src/main/java/com/hyrrapp/modules/analytics/controller/AnalyticsController.java:L114 — @GetMapping("/advanced-v2")
-- src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L47 — @RequestMapping("/api/v1/analytics")
+- src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L47 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L181 — @GetMapping("/recruitment/overview")
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L211 — @GetMapping("/company/dashboard")
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L231 — @GetMapping("/recruitment/jobs/{jobId}")
@@ -27,7 +27,7 @@ Mapping declarations:
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L324 — @GetMapping("/superadmin/usage/aggregate")
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L338 — @GetMapping("/company/reports/export")
 - src/main/java/com/hyrrapp/modules/analytics/controller/CanonicalAnalyticsController.java:L392 — @PostMapping("/export/csv")
-- src/main/java/com/hyrrapp/modules/analytics/controller/ReportController.java:L17 — @RequestMapping("/api/reports")
+- src/main/java/com/hyrrapp/modules/analytics/controller/ReportController.java:L17 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/analytics/controller/ReportController.java:L23 — @GetMapping("/monthly")
 - src/main/java/com/hyrrapp/modules/analytics/controller/ReportController.java:L33 — @GetMapping("/performance")
 - src/main/java/com/hyrrapp/modules/analytics/controller/ReportController.java:L42 — @GetMapping("/export")

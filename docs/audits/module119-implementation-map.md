@@ -152,7 +152,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/loadrecovery/controller/SupportLoadRecoveryController.java`
-  - Endpoints: /api/v1/support/load-recovery/api/v1/support/load-recovery, /api/v1/support/load-recovery/catalog, /api/v1/support/load-recovery/dashboard/summary, /api/v1/support/load-recovery/experiments, /api/v1/support/load-recovery/experiments/{experimentId}, /api/v1/support/load-recovery/experiments/trigger, /api/v1/support/load-recovery/chaos/injections, /api/v1/support/load-recovery/chaos/inject, /api/v1/support/load-recovery/dr/drills, /api/v1/support/load-recovery/dr/trigger, /api/v1/support/load-recovery/profiles/scorecards, /api/v1/support/load-recovery/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllExperiments, getExperiment, triggerExperiment, getAllChaosInjections, injectChaos, getAllDrills, triggerDrill, getProfileScorecards, getAuditEvents
 - `src/main/java/com/hyrrapp/common/loadrecovery/entity/SupportChaosInjectionEntity.java`
 - `src/main/java/com/hyrrapp/common/loadrecovery/entity/SupportDisasterRecoveryDrillEntity.java`

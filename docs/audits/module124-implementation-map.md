@@ -134,7 +134,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/supplychain/controller/SupplyChainSecurityController.java`
-  - Endpoints: /api/v1/support/supply-chain/api/v1/support/supply-chain, /api/v1/support/supply-chain/catalog, /api/v1/support/supply-chain/summary, /api/v1/support/supply-chain/dependencies, /api/v1/support/supply-chain/vulnerabilities, /api/v1/support/supply-chain/vulnerabilities/triage, /api/v1/support/supply-chain/exceptions, /api/v1/support/supply-chain/sbom, /api/v1/support/supply-chain/scan, /api/v1/support/supply-chain/audit-ledger
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getSummary, getDependencies, getVulnerabilities, triageVulnerability, registerException, getSbom, runScan, getAuditLedger
 - `src/main/java/com/hyrrapp/common/supplychain/dto/AutomatedScanResultDto.java`
 - `src/main/java/com/hyrrapp/common/supplychain/dto/CreateExceptionRequest.java`

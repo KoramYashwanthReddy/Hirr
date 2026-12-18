@@ -77,3 +77,5 @@ export type {
   ResetPasswordPayload,
   AuthHeaderMode,
 } from './types/auth.types';
+
+export { AuthenticatorManagementPanel } from './components/AuthenticatorManagementPanel';

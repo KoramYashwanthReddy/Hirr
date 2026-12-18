@@ -460,7 +460,7 @@ class Module122IdentitySecurityTest {
         assertNotNull(token.getAuthToken());
         assertTrue(token.getAuthToken().startsWith("STEPUP-VERIFIED-"));
         assertEquals("OP_MODIFY_SECURITY_CONFIG", token.getOperationScope());
-        assertEquals(900, token.getValiditySeconds());
+        assertEquals(300, token.getValiditySeconds());
     }
 
     @Test
@@ -551,5 +551,29 @@ class Module122IdentitySecurityTest {
         assertEquals("superadmin@hyrrapp.com", approved.getApproverEmail());
         assertEquals("APPROVED", approved.getApprovalDecision());
     }
-}
 
+    @Test
+    void initiatingStepUpDoesNotAuthorizeAnOperation() {
+        var challenge = iamSecurityService.initiateStepUpReauth("OP_ASSIGN_ADMIN_ROLE", superAdmin);
+        assertFalse(challenge.getAuthToken().startsWith("STEPUP-VERIFIED-"));
+        verify(stepUpAuthorizationRepository, never()).save(any(StepUpAuthorizationEntity.class));
+    }
+
+    @Test
+    void verifiedKeyIsBoundToTenantAndSession() {
+        var servlet = org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletRequest.class);
+        var factors = org.mockito.Mockito.mock(com.hyrrapp.mfa.JdbcFactors.class);
+        var binding = new com.hyrrapp.common.iam.service.StepUpBinding(factors, servlet);
+        when(servlet.getHeader("Authorization")).thenReturn("Bearer fixture");
+        when(servlet.getHeader("X-Company-ID")).thenReturn("1");
+        assertThrows(AccessDeniedException.class, () -> binding.storageKey("STEPUP-challenge"));
+        String token = "STEPUP-VERIFIED-fixture";
+        String key = binding.storageKey(token);
+        assertNotEquals(token, key);
+        when(servlet.getHeader("X-Company-ID")).thenReturn("2");
+        assertNotEquals(key, binding.storageKey(token));
+        when(servlet.getHeader("X-Company-ID")).thenReturn("1");
+        when(servlet.getHeader("Authorization")).thenReturn("Bearer other");
+        assertNotEquals(key, binding.storageKey(token));
+    }
+}

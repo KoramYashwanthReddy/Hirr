@@ -26,6 +26,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("Module 07: Externalized Configuration and Secret Hygiene Verification")
 public class ExternalizedConfigurationAndSecretHygieneTest {
 
+    private static Path repositoryRoot() {
+        for (Path candidate = Paths.get("").toAbsolutePath().normalize(); candidate != null;
+             candidate = candidate.getParent()) {
+            if (Files.isRegularFile(candidate.resolve("AGENTS.md"))
+                    && Files.isRegularFile(candidate.resolve("services/pom.xml"))) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Cannot locate the HirrApp repository root");
+    }
+
     private static final Pattern SENSITIVE_KEYWORD_PATTERN = Pattern.compile(
             "(?i)(password|secret|private[_-]?key|token)\\s*:\\s*(?!\\$\\{|'\\$\\{|\"\\$\\{|sa|\"\"|''|null)[A-Za-z0-9_!@#$%^&*()+\\-=\\[\\]{};':\",.<>/?]{8,}"
     );
@@ -37,7 +48,7 @@ public class ExternalizedConfigurationAndSecretHygieneTest {
         @Test
         @DisplayName("Committed application.yaml and profile YAMLs do not contain hardcoded production secrets")
         void testCommittedYamlFilesHaveNoHardcodedProductionSecrets() throws IOException {
-            Path rootDir = Paths.get("").toAbsolutePath();
+            Path rootDir = repositoryRoot();
             // Search inside services and src/main/resources
             List<Path> searchDirs = List.of(
                     rootDir.resolve("src/main/resources"),
@@ -79,10 +90,7 @@ public class ExternalizedConfigurationAndSecretHygieneTest {
         @Test
         @DisplayName(".env.example template exists and contains only safe placeholders")
         void testEnvExampleContainsOnlyPlaceholders() throws IOException {
-            Path envExamplePath = Paths.get("..", ".env.example").toAbsolutePath().normalize();
-            if (!Files.exists(envExamplePath)) {
-                envExamplePath = Paths.get(".env.example").toAbsolutePath();
-            }
+            Path envExamplePath = repositoryRoot().resolve(".env.example");
 
             assertThat(Files.exists(envExamplePath))
                     .withFailMessage(".env.example file must exist in project root")
@@ -121,10 +129,7 @@ public class ExternalizedConfigurationAndSecretHygieneTest {
         @Test
         @DisplayName(".gitignore strictly ignores .env and private key files")
         void testGitIgnoreCoversSensitiveFiles() throws IOException {
-            Path gitIgnorePath = Paths.get("..", ".gitignore").toAbsolutePath().normalize();
-            if (!Files.exists(gitIgnorePath)) {
-                gitIgnorePath = Paths.get(".gitignore").toAbsolutePath();
-            }
+            Path gitIgnorePath = repositoryRoot().resolve(".gitignore");
 
             assertThat(Files.exists(gitIgnorePath))
                     .withFailMessage(".gitignore file must exist in repository")

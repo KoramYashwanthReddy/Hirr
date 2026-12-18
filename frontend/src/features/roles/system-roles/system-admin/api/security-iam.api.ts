@@ -1,3 +1,4 @@
+import { passwordProof } from '../../../../auth/api/passkeys';
 import { ensureAdminAuthHeaders, adminFetch } from './system-admin.api';
 import {
   IamSecuritySummary,
@@ -60,7 +61,7 @@ export const securityIamApi = {
     const headers = await ensureAdminAuthHeaders();
     const operationScope = payload.newRole === 'USER' ? 'OP_DEMOTE_ADMIN_ROLE' : 'OP_ASSIGN_ADMIN_ROLE';
     const verification = await adminFetch('/api/v1/support/iam-security/step-up/verify', headers, {
-      method: 'POST', body: JSON.stringify({ operationScope, credential: payload.credential }),
+      method: 'POST', body: JSON.stringify({ operationScope, credential: payload.credential, proof: await passwordProof('iam:' + operationScope) }),
     });
     if (!verification?.ok) throw new Error('Step-up verification failed');
     const verified = await verification.json();

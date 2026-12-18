@@ -56,8 +56,17 @@ export const settingsApi = {
         });
     },
 
-    async beginTotpEnrollment(password, displayName = 'Authenticator app') {
-        return apiClient.request('/api/auth/2fa/authenticators/totp/enroll', { method: 'POST', body: { password, displayName } });
+    async passkeyOptions(password, proof) {
+        return apiClient.request('/api/auth/2fa/authenticators/passkey/options', { method: 'POST', body: { password, proof } });
+    },
+    async registerKey(body) {
+        return apiClient.request('/api/auth/2fa/authenticators/passkey/verify', { method: 'POST', body });
+    },
+    async stepOptions(action) {
+        return apiClient.request('/api/auth/2fa/step-up/options?action=' + encodeURIComponent(action), { method: 'POST', body: {} });
+    },
+    async beginTotpEnrollment(password, proof, displayName = 'Authenticator app') {
+        return apiClient.request('/api/auth/2fa/authenticators/totp/enroll', { method: 'POST', body: { password, displayName, proof } });
     },
     async confirmTotpEnrollment(code) {
         return apiClient.request('/api/auth/2fa/authenticators/totp/verify', { method: 'POST', body: { code } });
@@ -65,11 +74,11 @@ export const settingsApi = {
     async getAuthenticators() {
         return apiClient.request('/api/auth/2fa/authenticators', { method: 'GET' });
     },
-    async revokeAuthenticator(credentialRef, password) {
-        return apiClient.request(`/api/auth/2fa/authenticators/${encodeURIComponent(credentialRef)}`, { method: 'DELETE', body: { password } });
+    async revokeAuthenticator(credentialRef, password, proof) {
+        return apiClient.request(`/api/auth/2fa/authenticators/${encodeURIComponent(credentialRef)}`, { method: 'DELETE', body: { password, proof } });
     },
-    async regenerateRecoveryCodes(password) {
-        return apiClient.request('/api/auth/2fa/recovery-codes', { method: 'POST', body: { password } });
+    async regenerateRecoveryCodes(password, proof) {
+        return apiClient.request('/api/auth/2fa/recovery-codes', { method: 'POST', body: { password, proof } });
     },
 
     async hibernateAccount(hibernateData) {

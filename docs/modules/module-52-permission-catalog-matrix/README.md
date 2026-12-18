@@ -12,7 +12,7 @@ Module 52 (`com.hyrrapp.common.iam.matrix`) provides a centralized permission ca
 - `iam_m52_mapping_change_requests`: Governed bulk mapping, permission metadata, and hierarchy change requests enforcing `chk_iam_m52_no_self_approve` and `chk_iam_m52_no_self_execute`.
 - `iam_m52_audit_history`: Append-only audit trail protected by `trg_iam_m52_audit_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/matrix`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /catalog/summary`, `GET /catalog/permissions`, `GET /catalog/permissions/{permissionKey}`, `GET /catalog/bundles`, `POST /catalog/metadata-requests`
 - `GET /hierarchy/graph`, `GET /hierarchy/compare`, `POST /hierarchy/requests`

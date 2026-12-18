@@ -11,7 +11,7 @@ Module 54 (`com.hyrrapp.common.iam.company`) provides tenant-isolated company ac
 - `iam_m54_company_governance_requests`: Tracks governed custom role, membership lifecycle, ownership transfer, and org restructure requests with `chk_iam_m54_no_self_approve` and `chk_iam_m54_no_self_execute`.
 - `iam_m54_audit_history`: Append-only company governance audit ledger protected by `trg_iam_m54_audit_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/company`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /authorized-companies`, `GET /{tenantId}/dashboard`, `GET /{tenantId}/members`, `POST /{tenantId}/members/lifecycle-requests`, `POST /{tenantId}/ownership-transfer-requests`
 - `GET /{tenantId}/custom-roles`, `POST /{tenantId}/custom-roles/requests`

@@ -1,0 +1,72 @@
+@startuml
+title HirrApp Core Multi-Tenant Domain ER Overview (Source-Defined, 2026-12-19)
+hide circle
+skinparam linetype ortho
+
+entity "users" as users {
+  * id : BIGINT <<PK>>
+  --
+  email : VARCHAR
+  role : VARCHAR (Role enum)
+}
+
+entity "companies" as companies {
+  * id : BIGINT <<PK>>
+  --
+  name : VARCHAR
+  slug : VARCHAR
+}
+
+entity "company_members" as members {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * company_id : BIGINT <<FK>>
+  role : VARCHAR (CompanyRole)
+  status : VARCHAR
+}
+
+entity "jobs" as jobs {
+  * id : BIGINT <<PK>>
+  --
+  * company_id : BIGINT <<FK>>
+  status : VARCHAR
+}
+
+entity "applications" as apps {
+  * id : BIGINT <<PK>>
+  --
+  * job_id : BIGINT <<FK>>
+  * candidate_id : BIGINT <<FK>>
+}
+
+entity "interviews" as interviews {
+  * id : BIGINT <<PK>>
+  --
+  * application_id : BIGINT <<FK>>
+}
+
+entity "referrals" as referrals {
+  * id : BIGINT <<PK>>
+  --
+  * company_id : BIGINT <<FK>>
+  * referrer_id : BIGINT <<FK>>
+}
+
+entity "support_tickets" as tickets {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  status : VARCHAR
+}
+
+users ||--o{ members : "has memberships"
+companies ||--o{ members : "contains"
+companies ||--o{ jobs : "owns"
+jobs ||--o{ apps : "receives"
+users ||--o{ apps : "submits"
+apps ||--o{ interviews : "schedules"
+companies ||--o{ referrals : "scopes"
+users ||--o{ tickets : "opens"
+
+@enduml

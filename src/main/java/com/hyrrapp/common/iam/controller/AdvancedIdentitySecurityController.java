@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.hyrrapp.modules.auth.service.AuthenticatorService;
 
 @Slf4j
 @RestController
@@ -23,6 +24,7 @@ import java.util.List;
 public class AdvancedIdentitySecurityController {
 
     private final AdvancedIdentitySecurityService iamSecurityService;
+    private final AuthenticatorService authenticatorService;
 
     @GetMapping("/catalog")
     @PreAuthorize("@supportSecurityEvaluator.canViewIamSecurityDashboard()")
@@ -93,6 +95,19 @@ public class AdvancedIdentitySecurityController {
                 requestId, principal != null ? principal.getUsername() : "system");
         PrivilegedAccessRequestDto dto = iamSecurityService.approvePrivilegedAccess(requestId, principal);
         return ResponseEntity.ok(ApiResponse.success("Privileged access request approved successfully", dto));
+    }
+
+    @PostMapping("/privileged-access/recover-lost-authenticator/{requestId}/{targetUserId}")
+    @PreAuthorize("@supportSecurityEvaluator.canApprovePrivilegedAccess()")
+    public ResponseEntity<ApiResponse<Void>> recoverLostAuthenticator(
+            @PathVariable String requestId,
+            @PathVariable Long targetUserId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        // Approval is deliberately performed immediately before the destructive action; the
+        // existing IAM request row supplies dual-control scope, optimistic versioning and audit.
+        iamSecurityService.approvePrivilegedAccess(requestId, principal);
+        authenticatorService.recoverLostFactor(targetUserId, requestId);
+        return ResponseEntity.ok(ApiResponse.success("Lost authenticator revoked; re-enrollment is required", null));
     }
 
     @PostMapping("/roles/assign-privileged")

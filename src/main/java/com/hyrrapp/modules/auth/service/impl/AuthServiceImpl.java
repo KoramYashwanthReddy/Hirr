@@ -45,6 +45,8 @@ import java.util.Optional;
 @Slf4j
 @Service
 public class AuthServiceImpl implements AuthService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy mfaPolicy;
+
 
     private final UserRepository userRepository;
     private final RedisPasswordResetStore passwordResetStore;
@@ -254,7 +256,9 @@ public class AuthServiceImpl implements AuthService {
             log.info("Upgraded password hash for user id {}", user.getId());
         }
 
-        boolean trustedDevice = user.isTwoFactorEnabled()
+        boolean forceChallenge = mfaPolicy != null && mfaPolicy.challenge(user.getId(), user.getRole(),
+                user.isTwoFactorEnabled(), user.getFailedAuthCount());
+        boolean trustedDevice = user.isTwoFactorEnabled() && !forceChallenge
                 && deviceTrustService != null
                 && deviceTrustService.isTrustedDevice(user.getId(), getCurrentHttpRequest());
         if (user.isTwoFactorEnabled() && !trustedDevice) {

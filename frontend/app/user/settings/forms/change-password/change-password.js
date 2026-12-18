@@ -14,6 +14,24 @@ export function initChangePasswordForm(onBackCallback) {
 
     if (!form || !currInput || !newInput || !retypeInput || !submitBtn || !status) return;
 
+    const step = document.getElementById('password-step-code');
+    const factors = settingsApi.getAuthenticators().then(result => {
+        const active = (result.data || []).filter(item => item.status === 'ACTIVE');
+        const key = active.some(item => item.factorType === 'WEBAUTHN');
+        step.hidden = key || !active.length;
+        return key;
+    }).catch(() => false);
+
+    async function proof() {
+        if (!await factors) return { code: step.querySelector('input').value };
+        const { data } = await settingsApi.stepOptions('password');
+        const key = await navigator.credentials.get({
+            publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(data.publicKey)
+        });
+        if (!key) throw new Error('Verification cancelled.');
+        return { id: data.id, credential: key.toJSON() };
+    }
+
     backBtn?.addEventListener('click', () => onBackCallback?.());
 
     [[showCurrBtn, currInput], [showRetypeBtn, retypeInput]].forEach(([button, input]) => {
@@ -61,6 +79,7 @@ export function initChangePasswordForm(onBackCallback) {
         status.textContent = '';
         try {
             await settingsApi.changePassword({
+                proof: await proof(),
                 currentPassword: currInput.value,
                 newPassword: newInput.value
             });

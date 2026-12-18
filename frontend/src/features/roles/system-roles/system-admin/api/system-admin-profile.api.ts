@@ -1,3 +1,4 @@
+import { passwordProof } from '../../../../auth/api/passkeys';
 import {
   AdminProfileData, UpdateAdminProfilePayload, ChangePasswordPayload,
   TwoFactorStatusData, DeviceTrustData, AdminActivityLogItem,
@@ -72,7 +73,7 @@ export const systemAdminProfileApi = {
 
   async changePassword(payload: ChangePasswordPayload): Promise<{ success: boolean; message: string }> {
     const h = await ensureAdminAuthHeaders();
-    const res = await adminFetch('/api/users/me/password', h, { method: 'PUT', body: JSON.stringify(payload) });
+    const res = await adminFetch('/api/users/me/password', h, { method: 'PUT', body: JSON.stringify({ ...payload, proof: await passwordProof() }) });
     return res?.ok
       ? { success: true, message: 'Password updated. Your other sessions were revoked; sign in again with the new password.' }
       : { success: false, message: 'Current password verification failed. Please check credentials.' };

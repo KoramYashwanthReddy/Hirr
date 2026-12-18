@@ -107,14 +107,14 @@
       "name": "Operational Investigation & Diagnostic Telemetry",
       "description": "Interactive operator investigation tools, span waterfall inspection, trace-to-log correlation, dynamic log level overrides, and simulated diagnostic traces.",
       "endpoints": [
-        "GET /api/v1/support/observability/catalog",
-        "GET /api/v1/support/observability/health",
-        "GET /api/v1/support/observability/config",
-        "POST /api/v1/support/observability/config/log-level",
-        "GET /api/v1/support/observability/traces",
-        "GET /api/v1/support/observability/traces/{traceId}",
-        "POST /api/v1/support/observability/traces/simulate",
-        "POST /api/v1/support/observability/redaction/test"
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "POST [api-route-redacted]"
       ]
     }
   ],
@@ -152,7 +152,7 @@
     {
       "id": "INV-OBS-07",
       "name": "Low Cardinality Instrumentation Principle",
-      "description": "Span names and structured log tags must use normalized route patterns (e.g. /api/v1/jobs/{id}) rather than high-cardinality raw identifiers, sensitive user data, or query parameters."
+      "description": "Span names and structured log tags must use normalized route patterns (e.g. [api-route-redacted]) rather than high-cardinality raw identifiers, sensitive user data, or query parameters."
     },
     {
       "id": "INV-OBS-08",

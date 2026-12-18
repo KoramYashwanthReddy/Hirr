@@ -1,8 +1,8 @@
-﻿# Functional entry-point evidence: search
+# Functional entry-point evidence: search
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L23 — @RequestMapping({"/api/v1/search/abuse", "/api/v1/search/admin/abuse", "/api/v1/search/governance/abuse"})
+- src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L23 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L29 — @GetMapping("/overview")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L39 — @GetMapping("/incidents")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L51 — @GetMapping("/restrictions")
@@ -11,9 +11,9 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L82 — @PostMapping("/validate-query")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L95 — @GetMapping("/config")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L104 — @PutMapping("/config")
-- src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L18 — @RequestMapping("/api/applications/search")
+- src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L18 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L24 — @GetMapping
-- src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L16 — @RequestMapping("/api/v1/search")
+- src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L16 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L93 — @GetMapping("/suggestions")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L103 — @GetMapping("/autocomplete")
@@ -31,11 +31,11 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L291 — @DeleteMapping("/saved-queries/{id}")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L300 — @PostMapping("/saved-queries/{id}/duplicate")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L324 — @PostMapping("/saved-queries/{id}/execute")
-- src/main/java/com/hyrrapp/modules/search/controller/GlobalSearchController.java:L12 — @RequestMapping("/api/search")
+- src/main/java/com/hyrrapp/modules/search/controller/GlobalSearchController.java:L12 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/GlobalSearchController.java:L19 — @GetMapping({"/global", "/admin", "/query"})
-- src/main/java/com/hyrrapp/modules/search/controller/InterviewSearchController.java:L18 — @RequestMapping("/api/interviews/search")
+- src/main/java/com/hyrrapp/modules/search/controller/InterviewSearchController.java:L18 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/InterviewSearchController.java:L24 — @GetMapping
-- src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L23 — @RequestMapping("/api/v1/jobs")
+- src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L23 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L102 — @GetMapping({"", "/search"})
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L198 — @GetMapping("/search/filters")
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L205 — @GetMapping("/search/suggestions")
@@ -50,7 +50,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L355 — @GetMapping("/{jobId:[0-9]+}/match")
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L374 — @GetMapping("/{jobId:[0-9]+}/skills-gap")
 - src/main/java/com/hyrrapp/modules/search/controller/JobSearchController.java:L393 — @GetMapping("/{jobId:[0-9]+}/recommended-candidates")
-- src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L20 — @RequestMapping("/api/v1/search/saved")
+- src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L20 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L26 — @GetMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L43 — @PostMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L53 — @GetMapping("/{id}")
@@ -61,24 +61,24 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L107 — @PatchMapping("/{id}/alert")
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L117 — @GetMapping("/{id}/history")
 - src/main/java/com/hyrrapp/modules/search/controller/SavedSearchController.java:L132 — @PostMapping("/{id}/evaluate-now")
-- src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L20 — @RequestMapping("/api/v1/search/filters")
+- src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L20 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L26 — @GetMapping("/definitions")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L81 — @PostMapping("/validate")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L90 — @PostMapping("/preview")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L99 — @PostMapping("/execute")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchDynamicFilterController.java:L125 — @PostMapping("/facets")
-- src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L25 — @RequestMapping("/api/v1/search/exports")
+- src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L25 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L32 — @GetMapping("/fields")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L41 — @PostMapping("/preview")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L51 — @PostMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L61 — @GetMapping("/{jobId}")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L71 — @GetMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SearchExportController.java:L82 — @PostMapping("/{jobId}/cancel")
-- src/main/java/com/hyrrapp/modules/search/controller/SearchHighlightController.java:L18 — @RequestMapping("/api/v1/search/highlighting")
+- src/main/java/com/hyrrapp/modules/search/controller/SearchHighlightController.java:L18 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHighlightController.java:L24 — @PostMapping("/snippets")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHighlightController.java:L37 — @PostMapping("/batch")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHighlightController.java:L49 — @GetMapping("/config")
-- src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L23 — @RequestMapping("/api/v1/search/history")
+- src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L23 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L29 — @GetMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L57 — @PostMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L67 — @GetMapping("/{executionId}")
@@ -86,7 +86,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L91 — @DeleteMapping("/{executionId}")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L100 — @DeleteMapping
 - src/main/java/com/hyrrapp/modules/search/controller/SearchHistoryController.java:L108 — @PostMapping("/prune")
-- src/main/java/com/hyrrapp/modules/search/controller/SearchIntelligenceController.java:L27 — @RequestMapping("/api/v1/search")
+- src/main/java/com/hyrrapp/modules/search/controller/SearchIntelligenceController.java:L27 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchIntelligenceController.java:L37 — @PostMapping("/skill-matching/evaluate")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchIntelligenceController.java:L62 — @PostMapping("/skill-matching/batch")
 - src/main/java/com/hyrrapp/modules/search/controller/SearchIntelligenceController.java:L74 — @GetMapping("/skill-matching/synonyms")

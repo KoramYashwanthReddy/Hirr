@@ -1,8 +1,8 @@
-﻿# Functional entry-point evidence: communications
+# Functional entry-point evidence: communications
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L19 — @RequestMapping({"/api/admin/communications", "/api/app/admin/communications"})
+- src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L19 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L25 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L31 — @GetMapping("/messages")
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L40 — @GetMapping("/messages/{id}")

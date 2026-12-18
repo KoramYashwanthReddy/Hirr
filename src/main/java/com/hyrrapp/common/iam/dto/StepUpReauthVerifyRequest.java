@@ -12,6 +12,13 @@ public class StepUpReauthVerifyRequest {
     private String operationScope;
 
     @NotBlank(message = "Password or OTP credential verification is required")
-    private String credential; // Password or 6-digit OTP
+    private String credential;
+
+    private com.hyrrapp.mfa.JdbcFactors.Proof proof;
+
+    public StepUpReauthVerifyRequest(String operationScope, String credential) {
+        this.operationScope = operationScope;
+        this.credential = credential;
+    }
 }
 

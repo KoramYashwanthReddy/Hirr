@@ -90,9 +90,9 @@ export function usePrivilegedAccess() {
   const verifyStepUpForSession = useCallback(async (session: PamSession, credential: string) => {
     const scope = `PAM_SESSION:${session.id}:${session.intentDigest}`;
     const res = await runMutation(`Verified bound step-up token for session #${session.id}`, () =>
-      privilegedAccessApi.verifyStepUp(scope, credential));
+      privilegedAccessApi.verifyStepUp(scope, credential, tenantFilter));
     if (res) setIssuedStepUp({ sessionId: session.id, token: res.authToken });
-  }, [runMutation]);
+  }, [runMutation, tenantFilter]);
 
   const activateSession = useCallback((id: number, token: string, ver: number) =>
     runMutation(`Processed activation for session #${id}`, () => privilegedAccessApi.activateSession(id, token, ver, tenantFilter)), [runMutation, tenantFilter]);

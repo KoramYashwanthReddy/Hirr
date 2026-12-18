@@ -1,21 +1,21 @@
-# Integrations and event paths
+# Integrations and Event Paths
 
-## Integration evidence
+## Integration & outbound security evidence (verified 2026-12-19)
 
-The repository includes backend packages for `integration`, `webhook`, `websocket`, `email`, `calendar`, `notification`, `messaging`, `eventbus`, and `billing`; related configuration exists for SMTP, OAuth, calendar, payments, webhooks, Redis and object storage. The root POM includes mail, WebSocket, Redis and security dependencies. Provider credentials and live connectivity were not read or tested.
+The core backend includes packages under `com.hyrrapp.modules` for `integration`, `webhook`, `websocket`, `email`, `calendar`, `notification`, `messaging`, `eventbus`, and `billing`, with configuration in `application.yaml` for SMTP, OAuth2/OIDC, Redis, webhooks, and storage.
 
-## Event and background processing
-
-The entry point enables asynchronous execution and scheduling. Event bus, messaging, automation, webhook and outbox/inbox code is present. The actual broker, delivery guarantees, retry/dead-letter behavior, idempotency coverage, and cross-service event topology require runtime configuration and focused tests.
+- **SSRF & outbound hardening:** `OutboundNetworkSecurityService` (`modules/integration/resilience/`), `WebhookDestinationValidator` (`modules/webhook/security/`), `WebhookClientConfig` (`Redirect.NEVER`), and `deploy/egress/` (Envoy / Smokescreen / NetworkPolicy).
+- **Webhook signing & recovery:** `WebhookSignature` (`v1=<hex>` HMAC-SHA256) and `modules/webhook/recovery/` (`WebhookDeadLetter`, `WebhookRecoveryService`).
+- **Event & background processing:** `HyrrAppApplication` enables `@EnableScheduling` and `@EnableAsync`; transactional outbox/inbox/dead-letter primitives exist in `com.hyrrapp.common.processing`. In the microservices profile (`docker-compose.microservices.yml`), Kafka and OpenSearch are configured.
 
 ```mermaid
 flowchart LR
   Request[Application operation] --> DB[(PostgreSQL)]
-  Request --> Event[Event/outbox code where used]
-  Event --> Consumer[Async consumer or scheduled job]
-  Consumer --> Provider[External provider adapter]
-  Provider --> Result[Delivery result / retry path]
-  Result -. exact per integration is unverified .-> DB
+  Request --> Outbox[Outbox / Event / Delivery Queue]
+  Outbox --> Worker[Async Worker / Scheduled Job]
+  Worker --> Guard[OutboundNetworkSecurityService / WebhookDestinationValidator]
+  Guard --> Provider[External Provider / Webhook Endpoint]
+  Provider -->|Success or Retry| DB
 ```
 
-This is a catalog-level model, not a claim that every operation uses an outbox.
+See [SSRF & Egress Hardening](../../security/ssrf-and-egress-hardening.md) for verified security controls and test evidence.

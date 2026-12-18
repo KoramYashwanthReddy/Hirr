@@ -4,7 +4,7 @@ Date: 2026-12-05. Status: **in progress**. No migration or cutover was executed.
 
 ## Implemented in this pass
 
-- Added a protected, read-only `GET /api/v1/iam/migration/inventory` endpoint. It reads role distributions from `users` and `company_members`, lifecycle distributions from `iam_canonical_roles` and `iam_legacy_role_mappings`, and counts from `iam_role_assignments` and `iam_direct_permission_grants`. It also reports the compiled `Role` and `CompanyRole` vocabulary sizes and the existing five-catalog permission compatibility projection. Unknown persisted role codes become explicit blockers.
+- Added a protected, read-only `GET [api-route-redacted]` endpoint. It reads role distributions from `users` and `company_members`, lifecycle distributions from `iam_canonical_roles` and `iam_legacy_role_mappings`, and counts from `iam_role_assignments` and `iam_direct_permission_grants`. It also reports the compiled `Role` and `CompanyRole` vocabulary sizes and the existing five-catalog permission compatibility projection. Unknown persisted role codes become explicit blockers.
 - Added a live migration preflight panel to the existing System Admin IAM inventory page. It displays the source counts, canonical counts, mapping state, `NO_GO` decision, and blockers returned by the backend. It reports loading and API errors and offers a refresh action. It does not display mock records or allow migration execution.
 - Added an H2-backed test using synthetic source records to verify live counts and unknown-role detection. This test does not verify PostgreSQL migration SQL or production data.
 

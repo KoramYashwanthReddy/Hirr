@@ -33,6 +33,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class DeviceTrustServiceImpl implements DeviceTrustService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy mfaPolicy;
 
     static final String COOKIE_NAME = "HYRR_TRUSTED_DEVICE";
     private static final int MAX_REMEMBER_DAYS = 30;
@@ -77,7 +78,8 @@ public class DeviceTrustServiceImpl implements DeviceTrustService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
         revokeCurrentCookie(userId, servletRequest);
 
-        boolean trust = "TRUST".equals(request.getTrustChoice());
+        boolean trust = "TRUST".equals(request.getTrustChoice())
+                && (mfaPolicy == null || mfaPolicy.allowTrust(userId, user.getRole()));
         if (!trust) {
             clearCookie(servletRequest, servletResponse);
             return TrustDeviceResponse.builder()

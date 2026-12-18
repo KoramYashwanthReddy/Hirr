@@ -263,7 +263,7 @@ for this follow-up.
 
 ### Recruiter job assignment boundary follow-up (2026-12-04)
 
-The `/api/recruiter/jobs` list now applies a database predicate that includes only unassigned
+The `[api-route-redacted]` list now applies a database predicate that includes only unassigned
 company jobs and jobs assigned to the authenticated recruiter when the active company role is
 `RECRUITER`. A recruiter cannot request another recruiter's ID through the assignment filter.
 Job detail, editing, lifecycle, duplication, and activity routes reject jobs assigned to a

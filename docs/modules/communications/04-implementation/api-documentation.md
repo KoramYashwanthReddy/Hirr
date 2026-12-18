@@ -1,8 +1,8 @@
-﻿# communications mapping source index
+# communications mapping source index
 
 Mapping source lines 12, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L19 — @RequestMapping({"/api/admin/communications", "/api/app/admin/communications"})
+- src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L19 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L25 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L31 — @GetMapping("/messages")
 - src/main/java/com/hyrrapp/modules/communications/controller/AdminCommunicationsController.java:L40 — @GetMapping("/messages/{id}")

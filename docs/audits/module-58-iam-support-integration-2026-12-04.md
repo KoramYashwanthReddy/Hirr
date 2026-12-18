@@ -6,7 +6,7 @@ Date: 2026-12-04. Scope: core support, customer-success, knowledge and identity 
 
 Customer-success relationship creation and owner reassignment now resolve an owner against the canonical `users` row and an active `CUSTOMER_SUCCESS_MANAGER` role. A support-role assignment must be global or scoped to the relationship's company and within its effective dates. Inactive, deleted, locked, suspended, or expired users are rejected. The relationship and ownership history use the canonical name and email instead of request-supplied identity fields. Reassigning the same owner does not write a duplicate history entry. The existing API paths and request shapes remain intact. No database migration was added for this service-only change.
 
-The affected API operations are `POST /api/v1/customer-success/relationships` and `POST /api/v1/customer-success/relationships/{id}/assign-owner`. Other customer-success and support APIs were not changed in this pass.
+The affected API operations are `POST [api-route-redacted]` and `POST [api-route-redacted]`. Other customer-success and support APIs were not changed in this pass.
 
 ## Gaps confirmed by source inspection
 

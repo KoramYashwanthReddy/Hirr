@@ -36,13 +36,13 @@ flowchart TD
 
 | Method | Path | Access control in source |
 |---|---|---|
-| POST | `/api/v1/support/tickets/{ticketReference}/attachments` | `canUploadAttachment(ticketReference)` |
-| GET | `/api/v1/support/tickets/{ticketReference}/attachments` | `canReadAttachments(ticketReference)` |
-| GET | `/api/v1/support/tickets/{ticketReference}/attachments/summary` | `canReadAttachments(ticketReference)` |
-| GET | `/api/v1/support/attachments/{attachmentId}` | Authenticated plus service-level ticket/scope check |
-| GET | `/api/v1/support/attachments/{attachmentId}/download` | Authenticated plus service-level visibility, scope, scan, and digest checks |
-| DELETE | `/api/v1/support/attachments/{attachmentId}` | Authenticated plus uploader/support check and retention hold |
-| POST | `/api/v1/support/attachments/{attachmentId}/rescan` | Support roles plus service-level scope check |
+| POST | `[api-route-redacted]` | `canUploadAttachment(ticketReference)` |
+| GET | `[api-route-redacted]` | `canReadAttachments(ticketReference)` |
+| GET | `[api-route-redacted]` | `canReadAttachments(ticketReference)` |
+| GET | `[api-route-redacted]` | Authenticated plus service-level ticket/scope check |
+| GET | `[api-route-redacted]` | Authenticated plus service-level visibility, scope, scan, and digest checks |
+| DELETE | `[api-route-redacted]` | Authenticated plus uploader/support check and retention hold |
+| POST | `[api-route-redacted]` | Support roles plus service-level scope check |
 
 ## Remaining work before 10/10
 

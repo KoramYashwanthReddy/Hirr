@@ -84,7 +84,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/analytics/executive/controller/SupportExecutiveDashboardExportController.java`
-  - Endpoints: /api/v1/support/analytics/executive/api/v1/support/analytics/executive, /api/v1/support/analytics/executive/overview, /api/v1/support/analytics/executive/company-health, /api/v1/support/analytics/executive/reports, /api/v1/support/analytics/executive/exports, /api/v1/support/analytics/executive/exports/{exportId}, /api/v1/support/analytics/executive/exports/{exportId}/download, /api/v1/support/analytics/executive/exports/audit, /api/v1/support/analytics/executive/metric-definitions
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getExecutiveOverview, getCompanyHealthCards, getCompanyReport, createExportRequest, listExportRequests, getExportStatus, downloadExport, listExportAuditLogs, getMetricDefinitions
 - `src/main/java/com/hyrrapp/modules/support/analytics/executive/dto/CompanySupportHealthDto.java`
 - `src/main/java/com/hyrrapp/modules/support/analytics/executive/dto/CompanySupportReportRequest.java`

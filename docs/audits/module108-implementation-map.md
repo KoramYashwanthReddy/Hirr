@@ -94,7 +94,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/resilience/controller/SupportResilienceController.java`
-  - Endpoints: /api/v1/support/resilience/api/v1/support/resilience, /api/v1/support/resilience/catalog, /api/v1/support/resilience/dashboard/summary, /api/v1/support/resilience/circuits, /api/v1/support/resilience/circuits/{dependencyId}, /api/v1/support/resilience/circuits/{dependencyId}/trip, /api/v1/support/resilience/circuits/{dependencyId}/reset, /api/v1/support/resilience/policies, /api/v1/support/resilience/policies/{policyId}, /api/v1/support/resilience/events, /api/v1/support/resilience/policies/{policyId}/simulate
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getCircuits, getCircuit, tripCircuit, resetCircuit, getPolicies, getPolicy, createPolicy, updatePolicy, getEvents, simulate
 - `src/main/java/com/hyrrapp/common/resilience/entity/SupportResilienceCircuitStateEntity.java`
 - `src/main/java/com/hyrrapp/common/resilience/entity/SupportResilienceEventEntity.java`

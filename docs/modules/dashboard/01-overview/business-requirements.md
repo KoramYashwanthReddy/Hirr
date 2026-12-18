@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: dashboard
+# Business requirement evidence: dashboard
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("/api/dashboard")
+- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L41 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L48 — @GetMapping("/applications")

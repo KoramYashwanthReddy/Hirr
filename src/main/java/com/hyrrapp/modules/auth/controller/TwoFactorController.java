@@ -59,6 +59,48 @@ public class TwoFactorController {
         return ResponseEntity.ok(ApiResponse.success("Verification code resent successfully", null));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hyrrapp.mfa.JdbcFactors factors;
+
+    public record CeremonyRequest(@jakarta.validation.constraints.Size(max=128) String tempToken,
+                                  @jakarta.validation.constraints.Size(max=128) String id,
+                                  tools.jackson.databind.JsonNode credential) {}
+
+    @PostMapping("/passkey/options")
+    public ApiResponse<com.hyrrapp.mfa.Passkeys.Ceremony> options(@Valid @RequestBody TwoFactorResendRequest body,
+            @RequestHeader("Origin") String origin) {
+        return ApiResponse.success("Verify passkey", twoFactorService.beginPasskey(body.getTempToken(), origin));
+    }
+
+    @PostMapping("/passkey/verify")
+    public ApiResponse<AuthResponse> assertion(@Valid @RequestBody CeremonyRequest body,
+            @RequestHeader("Origin") String origin, HttpServletRequest request) {
+        return ApiResponse.success("Passkey verified", twoFactorService.verifyPasskey(body.tempToken(), origin,
+                body.id(), body.credential(), request));
+    }
+
+    @PostMapping("/step-up/options")
+    public ApiResponse<com.hyrrapp.mfa.Passkeys.Ceremony> step(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader("Origin") String origin, @RequestParam @jakarta.validation.constraints.Size(max=160) String action) {
+        return ApiResponse.success("Confirm security change", factors.stepOptions(requirePrincipal(principal).getId(), origin, action));
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    @PostMapping("/authenticators/passkey/options")
+    public ApiResponse<com.hyrrapp.mfa.Passkeys.Ceremony> registration(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader("Origin") String origin, @Valid @RequestBody ReauthRequest body) {
+        long id = requirePrincipal(principal).getId();
+        factors.authorize(id, origin, "register", body.proof());
+        return ApiResponse.success("Create passkey", factors.beginRegistration(id, body.password(), origin));
+    }
+
+    @PostMapping("/authenticators/passkey/verify")
+    public ApiResponse<Void> register(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader("Origin") String origin, @Valid @RequestBody CeremonyRequest body) {
+        factors.register(requirePrincipal(principal).getId(), origin, body.id(), body.credential());
+        return ApiResponse.success("Passkey enrolled. Sign in again.", null);
+    }
+
     @PostMapping("/recovery/verify")
     public ResponseEntity<ApiResponse<AuthResponse>> verifyRecovery(
             @Valid @RequestBody RecoveryVerifyRequest request, HttpServletRequest httpRequest) {
@@ -75,10 +117,13 @@ public class TwoFactorController {
                 "Authenticators retrieved", authenticatorService.list(requirePrincipal(principal).getId())));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/authenticators/totp/enroll")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.service.AuthenticatorService.TotpEnrollment>> enrollTotp(
-            @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody TotpEnrollmentRequest request) {
-        UserPrincipal user = requirePrincipal(principal);
+            @AuthenticationPrincipal UserPrincipal principal, @RequestHeader(value="Origin", required=false) String origin, @Valid @RequestBody TotpEnrollmentRequest request) {
+        requirePrincipal(principal);
+        factors.authorize(principal.getId(), origin, "totp", request.proof());
+        UserPrincipal user = principal;
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(
                 "Scan the authenticator QR URI and confirm a current code to finish enrollment",
                 authenticatorService.beginTotp(user.getId(), user.getUsername(), request.displayName(), request.password())));
@@ -92,19 +137,23 @@ public class TwoFactorController {
                 .body(ApiResponse.success("Authenticator enabled", null));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/authenticators/{credentialRef}")
     public ResponseEntity<ApiResponse<Void>> revokeAuthenticator(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable @jakarta.validation.constraints.Pattern(regexp = "^[0-9a-fA-F-]{36}$") String credentialRef,
-            @Valid @RequestBody ReauthRequest request) {
+            @RequestHeader(value="Origin", required=false) String origin, @Valid @RequestBody ReauthRequest request) {
+        factors.authorize(requirePrincipal(principal).getId(), origin, "remove:" + credentialRef, request.proof());
         authenticatorService.revoke(requirePrincipal(principal).getId(), credentialRef, request.password());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Authenticator revoked", null));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/recovery-codes")
     public ResponseEntity<ApiResponse<java.util.List<String>>> regenerateRecoveryCodes(
-            @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody ReauthRequest request) {
+            @AuthenticationPrincipal UserPrincipal principal, @RequestHeader(value="Origin", required=false) String origin, @Valid @RequestBody ReauthRequest request) {
+        factors.authorize(requirePrincipal(principal).getId(), origin, "codes", request.proof());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(
                 "Store these single-use recovery codes securely. They will not be shown again.",
                 authenticatorService.regenerateRecoveryCodes(requirePrincipal(principal).getId(), request.password())));
@@ -178,9 +227,9 @@ public class TwoFactorController {
         return principal;
     }
 
-    public record ReauthRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password) { }
+    public record ReauthRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password, com.hyrrapp.mfa.JdbcFactors.Proof proof) { }
     public record TotpEnrollmentRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String displayName,
-                                        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password) { }
+                                        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 512) String password, com.hyrrapp.mfa.JdbcFactors.Proof proof) { }
     public record TotpCodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "^[0-9]{6}$") String code) { }
     public record RecoveryVerifyRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 128) String tempToken,
                                         @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 20, max = 64) String recoveryCode) { }

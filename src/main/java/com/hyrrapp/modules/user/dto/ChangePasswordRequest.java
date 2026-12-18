@@ -21,4 +21,11 @@ public class ChangePasswordRequest {
     @Size(max = 512, message = "Password is too long")
     @StrongPassword(message = "New password must be 15 to 256 characters and must not be a commonly used password")
     private String newPassword;
+
+    private com.hyrrapp.mfa.JdbcFactors.Proof proof;
+
+    public ChangePasswordRequest(String currentPassword, String newPassword) {
+        this.currentPassword = currentPassword;
+        this.newPassword = newPassword;
+    }
 }

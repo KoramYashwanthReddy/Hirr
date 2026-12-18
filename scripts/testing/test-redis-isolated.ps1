@@ -27,7 +27,7 @@ try {
     # Invoke the batch wrapper through cmd.exe. Direct invocation from pwsh can
     # return before Maven's child process has finished, which would otherwise
     # remove the disposable Redis container while its tests are still running.
-    & cmd.exe /d /c "call `"$PSScriptRoot\..\mvnw.cmd`" test `"-Dtest=$Tests`" `"-DTEST_REDIS_PORT=$publishedPort`" `"-DTEST_REDIS_PASSWORD=$testPassword`" -q"
+    & cmd.exe /d /c "call `"$PSScriptRoot\..\..\mvnw.cmd`" test `"-Dtest=$Tests`" `"-DTEST_REDIS_PORT=$publishedPort`" `"-DTEST_REDIS_PASSWORD=$testPassword`" -q"
     if ($LASTEXITCODE -ne 0) { throw "Maven Redis tests failed with exit code $LASTEXITCODE." }
 } finally {
     Remove-Item Env:TEST_REDIS_PORT,Env:TEST_REDIS_PASSWORD -ErrorAction SilentlyContinue

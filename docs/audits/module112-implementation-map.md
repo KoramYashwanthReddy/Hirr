@@ -94,7 +94,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/orchestration/controller/SupportContainerOrchestrationController.java`
-  - Endpoints: /api/v1/support/orchestration/api/v1/support/orchestration, /api/v1/support/orchestration/catalog, /api/v1/support/orchestration/dashboard/summary, /api/v1/support/orchestration/clusters, /api/v1/support/orchestration/clusters/{clusterId}, /api/v1/support/orchestration/services, /api/v1/support/orchestration/services/{serviceId}, /api/v1/support/orchestration/network-policies, /api/v1/support/orchestration/network-policies/{policyId}, /api/v1/support/orchestration/promotions, /api/v1/support/orchestration/promotions/trigger, /api/v1/support/orchestration/promotions/{promotionId}/approve, /api/v1/support/orchestration/promotions/rollback
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, listClusters, getCluster, listServices, getService, createService, updateService, listNetworkPolicies, getNetworkPolicy, createNetworkPolicy, updateNetworkPolicy, listPromotions, triggerPromotion, approvePromotion, rollbackPromotion
 - `src/main/java/com/hyrrapp/common/orchestration/dto/ApprovePromotionRequest.java`
 - `src/main/java/com/hyrrapp/common/orchestration/dto/ContainerServiceDto.java`

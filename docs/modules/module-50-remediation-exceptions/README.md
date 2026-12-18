@@ -11,7 +11,7 @@ Module 50 (`com.hyrrapp.common.iam.remediation`) completes Phase 10 by providing
 - `iam_risk_acceptances`: Tracks residual risk acceptances (`PENDING_APPROVAL` → `ACCEPTED` / `REJECTED`) with independent approval (`chk_risk_acceptance_no_self_approval`); never grants permissions or overrides mandatory controls.
 - `iam_remediation_history`: Append-only audit trail protected by `trg_iam_remediation_history_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/remediation`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /dashboard`, `GET /cases`, `POST /cases`, `POST /cases/from-finding/{findingId}`
 - `POST /cases/{id}/{submit-plan|approve-plan|execute|verify|reopen}`, `GET /cases/{id}/history`

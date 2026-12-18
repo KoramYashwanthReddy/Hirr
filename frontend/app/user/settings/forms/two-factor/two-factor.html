@@ -45,6 +45,14 @@
         <p class="st-subview-desc">Authenticator codes are time-based. Email codes remain a separate recovery option and are not phishing-resistant.</p>
         <label class="st-field-label" for="authenticator-password">Confirm current password</label>
         <input type="password" class="st-field-input" id="authenticator-password" autocomplete="current-password" maxlength="512">
+        <details><summary>Lost your authenticator?</summary>
+            <p>Use another unused recovery code to enroll a replacement. For mandatory MFA, contact your security administrator.</p>
+            <label>Unused recovery code <input type="password" autocomplete="off" maxlength="64" id="replacement-code"></label>
+        </details>
+        <label id="active-totp-label" hidden>Current authenticator code
+            <input id="active-totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        </label>
+        <button type="button" class="st-btn-blue-pill" id="btn-key-enroll">Add passkey or security key</button>
         <button type="button" class="st-btn-blue-pill" id="btn-totp-enroll">Add authenticator app</button>
         <div id="totp-enrollment-panel" hidden>
             <p>Enter this setup key in your authenticator app. This secret is shown only during enrollment.</p>

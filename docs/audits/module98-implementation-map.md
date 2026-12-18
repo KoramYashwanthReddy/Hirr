@@ -98,7 +98,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/analytics/intelligence/controller/SupportIntelligenceAnalyticsController.java`
-  - Endpoints: /api/v1/support/analytics/api/v1/support/analytics, /api/v1/support/analytics/sla/overview, /api/v1/support/analytics/sla/trends, /api/v1/support/analytics/sla/breakdown, /api/v1/support/analytics/resolution/intelligence, /api/v1/support/analytics/escalations, /api/v1/support/analytics/customer-experience/overview, /api/v1/support/analytics/customer-experience/trends, /api/v1/support/analytics/experience-resolution, /api/v1/support/analytics/intelligence/metric-definitions
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getSlaOverview, getSlaTrends, getSlaBreakdown, getResolutionIntelligence, getEscalationIntelligence, getCustomerExperienceOverview, getCustomerExperienceTrends, getCrossDomainAnalysis, getMetricDefinitions
 - `src/main/java/com/hyrrapp/modules/support/analytics/intelligence/dto/CrossDomainIntelligenceDto.java`
 - `src/main/java/com/hyrrapp/modules/support/analytics/intelligence/dto/CustomerExperienceOverviewDto.java`

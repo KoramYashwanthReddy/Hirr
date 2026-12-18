@@ -1,8 +1,8 @@
-﻿# SUPER_ADMIN workflow in messaging
+# SUPER_ADMIN workflow in messaging
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L32 — @RequestMapping({"/api/v1/admin/messaging", "/api/super-admin/messaging"})
+- src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L32 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L45 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L53 — @GetMapping("/dlq")
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L65 — @GetMapping("/dlq/{id}")

@@ -1,16 +1,16 @@
-﻿# Business requirement evidence: featureflag
+# Business requirement evidence: featureflag
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAnalyticsController.java:L23 — @RequestMapping("/api/company/feature-analytics")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAnalyticsController.java:L23 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAnalyticsController.java:L31 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAnalyticsController.java:L43 — @GetMapping("/timeseries")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAnalyticsController.java:L57 — @GetMapping("/top-features")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAuditController.java:L24 — @RequestMapping("/api/company/feature-audit")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAuditController.java:L24 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/CompanyFeatureAuditController.java:L32 — @GetMapping
-- src/main/java/com/hyrrapp/modules/featureflag/controller/FeatureEvaluationController.java:L14 — @RequestMapping("/api/features")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/FeatureEvaluationController.java:L14 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/FeatureEvaluationController.java:L21 — @GetMapping("/evaluate/{featureKey}")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L26 — @RequestMapping("/api/super-admin/company-overrides")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L26 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L33 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L80 — @PostMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L91 — @GetMapping("/summary")
@@ -20,7 +20,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L128 — @GetMapping("/{overrideId}/history")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L136 — @GetMapping("/companies/{companyId}")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminCompanyOverrideController.java:L144 — @GetMapping("/companies/{companyId}/features/{featureKey}/effective")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L27 — @RequestMapping("/api/super-admin/environments")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L27 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L62 — @GetMapping("/active")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L68 — @GetMapping("/stats")
@@ -33,7 +33,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L143 — @GetMapping("/{id}/features")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L159 — @GetMapping("/{id}/features/{featureId}")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminEnvironmentController.java:L168 — @PatchMapping("/{id}/features/{featureId}")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L18 — @RequestMapping("/api/super-admin/feature-analytics")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L18 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L25 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L36 — @GetMapping("/features/{featureId}")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L47 — @GetMapping("/timeseries")
@@ -45,7 +45,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L111 — @GetMapping("/top-features")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L123 — @GetMapping("/health")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAnalyticsController.java:L129 — @PostMapping("/cleanup")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L24 — @RequestMapping("/api/super-admin/feature-audit")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L24 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L31 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L60 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L66 — @GetMapping("/{id}")
@@ -53,7 +53,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L87 — @GetMapping("/feature/{featureKey}")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L100 — @PostMapping("/verify-integrity")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureAuditController.java:L119 — @GetMapping("/export")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L25 — @RequestMapping("/api/super-admin/feature-dependencies")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L25 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L32 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L68 — @PostMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L79 — @GetMapping({"/summary", "/stats"})
@@ -66,9 +66,9 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L151 — @GetMapping("/features/{featureId}/dependents")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L159 — @GetMapping("/features/{featureId}/preview")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureDependencyController.java:L167 — @GetMapping("/{dependencyId}/history")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureEvaluationController.java:L16 — @RequestMapping("/api/super-admin/features/evaluation")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureEvaluationController.java:L16 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureEvaluationController.java:L23 — @PostMapping("/diagnostics")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L22 — @RequestMapping({"/api/super-admin/features", "/api/admin/features", "/api/app/admin/features"})
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L22 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L29 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L47 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L53 — @GetMapping("/{id}")
@@ -79,7 +79,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L104 — @PutMapping("/{id}/toggle")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L122 — @PostMapping("/{id}/archive")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureFlagController.java:L136 — @GetMapping("/{id}/history")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L26 — @RequestMapping("/api/super-admin/feature-schedules")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L26 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L33 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L78 — @PostMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L91 — @GetMapping("/summary")
@@ -88,7 +88,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L116 — @PostMapping("/{scheduleId}/cancel")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L128 — @PostMapping("/{scheduleId}/retry")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminFeatureScheduleController.java:L140 — @GetMapping("/{scheduleId}/history")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L25 — @RequestMapping("/api/super-admin/rollouts")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L25 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L32 — @GetMapping
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L86 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L92 — @GetMapping("/{id}")
@@ -100,5 +100,5 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L160 — @PostMapping("/{id}/stop")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L172 — @PostMapping("/{id}/archive")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminRolloutController.java:L184 — @PostMapping("/{id}/preview")
-- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminTargetingRuleController.java:L28 — @RequestMapping("/api/super-admin")
+- src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminTargetingRuleController.java:L28 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/featureflag/controller/SuperAdminTargetingRuleController.java:L35 — @GetMapping("/features/{featureId}/environments/{environmentId}/targeting-rules")

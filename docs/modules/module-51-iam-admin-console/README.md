@@ -9,7 +9,7 @@ Module 51 (`com.hyrrapp.common.iam.admin`) provides a centralized IAM administra
 - `iam_admin_role_change_requests`: Tracks governed `CREATE_ROLE`, `CLONE_ROLE`, `UPDATE_METADATA`, and `TRANSITION_LIFECYCLE` requests with explicit `requested_state`, `approved_state`, `published_state`, and `effective_state` separation, optimistic locking (`version`), and database-enforced `chk_iam_m51_no_self_approve` and `chk_iam_m51_no_self_execute`.
 - `iam_admin_activity_history`: Append-only administrative audit ledger protected by `trg_iam_m51_activity_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/admin`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /capabilities`, `GET /dashboard`, `GET /activity`
 - `GET /roles`, `GET /roles/{roleId}`, `GET /roles/{roleId}/impact`, `GET /roles/{roleId}/versions/compare`, `GET /roles/{roleId}/identities`

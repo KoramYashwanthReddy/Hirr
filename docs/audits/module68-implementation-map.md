@@ -116,16 +116,16 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/SupportPaymentDisputeController.java`
-  - Endpoints: /api/v1/support/billing/disputes/api/v1/support/billing/disputes, /api/v1/support/billing/disputes, /api/v1/support/billing/disputes/{id}, /api/v1/support/billing/disputes/reference/{reference}, /api/v1/support/billing/disputes/{id}/resolve, /api/v1/support/billing/disputes/{id}/evidence, /api/v1/support/billing/disputes/{id}/notes, /api/v1/support/billing/disputes/{id}/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createDispute, searchDisputes, getDisputeById, getDisputeByReference, updateDispute, resolveDispute, addEvidence, getDisputeEvidence, addNote, getDisputeNotes, getDisputeAuditEvents
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundApprovalController.java`
-  - Endpoints: /api/v1/support/billing/refund-approvals/api/v1/support/billing/refund-approvals, /api/v1/support/billing/refund-approvals/{refundRequestId}, /api/v1/support/billing/refund-approvals/policies
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: submitApproval, getApprovalsForRequest, getApprovalPolicies
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundExecutionController.java`
-  - Endpoints: /api/v1/support/billing/refund-executions/api/v1/support/billing/refund-executions, /api/v1/support/billing/refund-executions/{refundRequestId}
+  - Endpoints: [api-route-redacted], [api-route-redacted]
   - Methods: executeRefund
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/SupportRefundRequestController.java`
-  - Endpoints: /api/v1/support/billing/refund-requests/api/v1/support/billing/refund-requests, /api/v1/support/billing/refund-requests, /api/v1/support/billing/refund-requests/stats, /api/v1/support/billing/refund-requests/{id}, /api/v1/support/billing/refund-requests/reference/{reference}, /api/v1/support/billing/refund-requests/eligibility/{transactionId}, /api/v1/support/billing/refund-requests/{id}/cancel, /api/v1/support/billing/refund-requests/{id}/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createRefundRequest, searchRefundRequests, getStats, getRefundRequestById, getRefundRequestByReference, assessEligibility, cancelRefundRequest, getRefundAuditEvents
 - `src/main/java/com/hyrrapp/modules/support/billing/dto/CreateSupportRefundRequest.java`
 - `src/main/java/com/hyrrapp/modules/support/billing/dto/PaymentDisputeResponse.java`

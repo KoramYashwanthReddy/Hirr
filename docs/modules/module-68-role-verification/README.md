@@ -6,7 +6,7 @@ Static inspection on 2026-12-05 found 33 `Role` enum values and 5 `CompanyRole` 
 
 The IAM command center's **Role inventory** tab now displays definitions from both enums and live counts from `users`, `company_members`, `iam_canonical_roles`, and `iam_m54_company_custom_roles`. Operators can filter the displayed records and export the visible rows as CSV. The endpoint also returns mapping states and explicit migration blockers. Its counts represent source records, not verified permission, page, API, or workflow coverage.
 
-The existing canonical role version snapshots now have a tenant-authorized paginated read at `GET /api/v1/support/role-registry/definitions/{roleId}/versions`. The service checks the role's tenant before querying snapshots. This closes a read path that previously rejected every request despite snapshots being persisted by governed role changes.
+The existing canonical role version snapshots now have a tenant-authorized paginated read at `GET [api-route-redacted]`. The service checks the role's tenant before querying snapshots. This closes a read path that previously rejected every request despite snapshots being persisted by governed role changes.
 
 ## Evidence and limits
 

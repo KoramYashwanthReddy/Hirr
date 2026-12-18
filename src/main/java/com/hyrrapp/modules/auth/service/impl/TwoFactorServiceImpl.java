@@ -1,5 +1,7 @@
 package com.hyrrapp.modules.auth.service.impl;
 
+import com.hyrrapp.mfa.Passkeys;
+
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.dto.AuthResponse;
@@ -28,6 +30,35 @@ import jakarta.servlet.http.HttpServletRequest;
 @Slf4j
 @Service
 public class TwoFactorServiceImpl implements TwoFactorService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy mfaPolicy;
+    @Autowired private Passkeys passkeys;
+
+    @Override @Transactional
+    public Passkeys.Ceremony beginPasskey(String tempToken, String origin) {
+        User user = pending(tempToken);
+        return passkeys.begin(new Passkeys.Account(user.getId(), user.getCredentialVersion()), "login:" + tempToken, origin);
+    }
+
+    private User pending(String tempToken) {
+        var challenge = resolveSession(tempToken);
+        var user = userRepository.findByIdForUpdate(challenge.userId()).orElseThrow();
+        if (unavailable(user) || !user.isTwoFactorEnabled()
+                || user.getCredentialVersion() != challenge.credentialVersion()
+                || !challenge.equals(resolveSession(tempToken))) throw new BadRequestException("Sign in again.");
+        return user;
+    }
+
+    @Override @Transactional
+    public AuthResponse verifyPasskey(String tempToken, String origin, String id,
+                                       tools.jackson.databind.JsonNode credential, HttpServletRequest request) {
+        User user = pending(tempToken);
+        passkeys.finish(new Passkeys.Account(user.getId(), user.getCredentialVersion()), "login:" + tempToken,
+                origin, id, credential);
+        if (challengeStore.consume(tempToken).isEmpty()) throw new BadRequestException("Sign in again.");
+        return issueAfterMfa(user, request);
+    }
+
+
 
     @Autowired(required = false)
     private DeviceTrustService deviceTrustService;
@@ -85,7 +116,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                     org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                     "Unable to start two-factor verification right now.");
         }
-        if (!hasActiveTotp(user.getId())) {
+        if ("EMAIL_OTP".equals(challengeMethod(user.getId()))) {
             com.hyrrapp.modules.auth.dto.OtpResponse delivery;
             try {
                 delivery = otpService.sendOtp(email, com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_LOGIN);
@@ -108,6 +139,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     public String challengeMethod(long userId) {
+        if (mfaPolicy != null && mfaPolicy.active(userId, "WEBAUTHN")) return "WEBAUTHN";
         return hasActiveTotp(userId) ? "TOTP" : "EMAIL_OTP";
     }
 
@@ -122,13 +154,15 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         // confirmDisable() takes the same row lock before changing MFA state and revoking sessions.
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
-        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+        if (unavailable(user) || !user.isTwoFactorEnabled()
                 || user.getCredentialVersion() != challenge.credentialVersion()) {
             challengeStore.remove(tempToken);
             throw new org.springframework.security.authentication.DisabledException(
                     "Two-factor challenge is no longer valid.");
         }
 
+        if (!challenge.equals(resolveSession(tempToken))) throw new BadRequestException("Sign in again.");
+        if (mfaPolicy != null) mfaPolicy.guardFallback(userId, user.getRole(), false);
         boolean totpEnabled = hasActiveTotp(user.getId());
         boolean verified = totpEnabled
                 ? authenticatorService.verifyTotpAndConsume(user.getId(), code)
@@ -145,7 +179,11 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             throw new BadRequestException("Verification failed. Check the code and try again.");
         }
 
-        challengeStore.remove(tempToken);
+        if (challengeStore.consume(tempToken).isEmpty()) throw new BadRequestException("Sign in again.");
+        return issueAfterMfa(user, request);
+    }
+
+    private AuthResponse issueAfterMfa(User user, HttpServletRequest request) {
         userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
 
         UserPrincipal principal = UserPrincipal.create(user);
@@ -172,12 +210,14 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         TwoFactorChallengeStore.Challenge challenge = resolveSession(tempToken);
         User user = userRepository.findByIdForUpdate(challenge.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", challenge.userId()));
-        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+        if (!challenge.equals(resolveSession(tempToken))) throw new BadRequestException("Sign in again.");
+        if (mfaPolicy != null) mfaPolicy.guardFallback(user.getId(), user.getRole(), true);
+        if (unavailable(user) || !user.isTwoFactorEnabled()
                 || user.getCredentialVersion() != challenge.credentialVersion()
                 || authenticatorService == null || !authenticatorService.consumeRecoveryCode(user.getId(), recoveryCode)) {
             throw new BadRequestException("Recovery verification failed. Check the code or restart sign-in.");
         }
-        challengeStore.remove(tempToken);
+        if (challengeStore.consume(tempToken).isEmpty()) throw new BadRequestException("Sign in again.");
         userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
         logSecurityEvent(com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.TWO_FACTOR_VERIFICATION_SUCCESS,
                 user.getEmail(), com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
@@ -196,12 +236,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         Long userId = challenge.userId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
-        if (!user.isActive() || user.isDeleted() || !user.isTwoFactorEnabled()
+        if (unavailable(user) || !user.isTwoFactorEnabled()
                 || user.getCredentialVersion() != challenge.credentialVersion()) {
             challengeStore.remove(tempToken);
             throw new BadRequestException("Two-factor challenge is no longer valid. Please sign in again.");
         }
-        if (hasActiveTotp(user.getId())) {
+        if (!"EMAIL_OTP".equals(challengeMethod(user.getId()))) {
             throw new BadRequestException("Use the code from your authenticator app.");
         }
         com.hyrrapp.modules.auth.dto.OtpResponse delivery = otpService.sendOtp(user.getEmail(),
@@ -279,11 +319,13 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public TwoFactorStatusResponse beginDisable(String email, String password) {
         User user = requireUserForUpdate(email);
+        if (mfaPolicy != null) mfaPolicy.guardDisable(user.getId(), user.getRole());
         requireManageableAccount(user);
         if (!user.isTwoFactorEnabled()) {
             throw new BadRequestException("Two-factor authentication is already disabled.");
         }
         verifyCurrentPassword(user, password);
+        if (hasActiveTotp(user.getId())) return buildStatus(user);
         OtpResponse delivery = otpService.sendOtp(user.getEmail(),
                 com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
         if (!delivery.isSent()) {
@@ -300,6 +342,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public TwoFactorStatusResponse confirmDisable(String email, String code) {
         User user = requireUserForUpdate(email);
+        if (mfaPolicy != null) mfaPolicy.guardDisable(user.getId(), user.getRole());
         requireManageableAccount(user);
         if (!user.isTwoFactorEnabled()) {
             throw new BadRequestException("Two-factor authentication is already disabled.");
@@ -314,6 +357,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                     com.hyrrapp.modules.auth.service.OtpPurpose.TWO_FACTOR_DISABLE);
             if (!verification.isVerified()) throw new BadRequestException(verification.getMessage());
         }
+        if (authenticatorService instanceof com.hyrrapp.mfa.JdbcFactors factors) factors.clearRecovery(user.getId());
         user.setTwoFactorEnabled(false);
         userRepository.save(user);
         invalidateExistingSessions(user, "TWO_FACTOR_DISABLED");
@@ -359,8 +403,14 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
     }
 
+    private boolean unavailable(User user) {
+        return !user.isActive() || user.isDeleted() || !user.isEnabled()
+                || (user.getLockedUntil() != null && user.getLockedUntil().isAfter(java.time.LocalDateTime.now()))
+                || (user.getAccountExpiryDate() != null && user.getAccountExpiryDate().isBefore(java.time.LocalDate.now()));
+    }
+
     private void requireManageableAccount(User user) {
-        if (!user.isActive() || user.isDeleted()) {
+        if (unavailable(user)) {
             throw new org.springframework.security.authentication.DisabledException(
                     "Two-factor settings are unavailable for an inactive account.");
         }

@@ -1,3 +1,4 @@
+import { passwordProof } from '../../../../auth/api/passkeys';
 import { fetchIamJson } from './permissions-governance.api';
 import type {
   AccessMode,
@@ -75,9 +76,9 @@ export const privilegedAccessApi = {
     fetchIamJson<PamDecision>(`/api/v1/iam/pam/sessions/${id}/evaluate`, {}, tenantId),
   sessionHistory: (id: number, tenantId?: number | null) =>
     fetchIamJson<PamHistoryEntry[]>(`/api/v1/iam/pam/sessions/${id}/history`, {}, tenantId),
-  verifyStepUp: (operationScope: string, credential: string) =>
+  verifyStepUp: async (operationScope: string, credential: string, tenantId?: number | null) =>
     fetchIamJson<{ authToken: string; operationScope: string; expiresAt: string }>(
       '/api/v1/support/iam-security/step-up/verify',
-      { method: 'POST', body: JSON.stringify({ operationScope, credential }) },
+      { method: 'POST', body: JSON.stringify({ operationScope, credential, proof: await passwordProof('iam:' + operationScope) }) }, tenantId,
     ),
 };

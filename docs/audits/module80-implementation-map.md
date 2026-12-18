@@ -111,22 +111,22 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/CorrectiveActionController.java`
-  - Endpoints: /api/v1/support/corrective-actions/api/v1/support/corrective-actions, /api/v1/support/corrective-actions, /api/v1/support/corrective-actions/{actionId}, /api/v1/support/corrective-actions/{actionId}/submit-verification, /api/v1/support/corrective-actions/{actionId}/verify
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: listActions, getActionById, updateAction, submitForVerification, verifyAction, deleteAction
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/PostIncidentReviewController.java`
-  - Endpoints: /api/v1/support/incident-reviews/api/v1/support/incident-reviews, /api/v1/support/incident-reviews, /api/v1/support/incident-reviews/{id}, /api/v1/support/incident-reviews/reference/{reference}, /api/v1/support/incident-reviews/incident/{incidentId}, /api/v1/support/incident-reviews/{id}/lead, /api/v1/support/incident-reviews/{id}/status, /api/v1/support/incident-reviews/{id}/close, /api/v1/support/incident-reviews/{id}/closure-eligibility, /api/v1/support/incident-reviews/metrics, /api/v1/support/incident-reviews/{id}/participants, /api/v1/support/incident-reviews/{id}/participants/{participantId}, /api/v1/support/incident-reviews/{id}/audit-logs
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createReview, getReviewById, getReviewByReference, getReviewByIncidentId, listReviews, updateReview, assignReviewLead, updateReviewStatus, closeReview, evaluateClosureEligibility, getWorkspaceMetrics, listParticipants, addParticipant, removeParticipant, getReviewAuditLogs
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/ReviewActionController.java`
-  - Endpoints: /api/v1/support/incident-reviews/{reviewId}/actions/api/v1/support/incident-reviews/{reviewId}/actions, /api/v1/support/incident-reviews/{reviewId}/actions
+  - Endpoints: [api-route-redacted], [api-route-redacted]
   - Methods: createAction, listActionsForReview
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/ReviewFindingController.java`
-  - Endpoints: /api/v1/support/incident-reviews/{reviewId}/findings/api/v1/support/incident-reviews/{reviewId}/findings, /api/v1/support/incident-reviews/{reviewId}/findings, /api/v1/support/incident-reviews/{reviewId}/findings/{findingId}
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: createFinding, listFindings, getFindingById, updateFinding, deleteFinding
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/ReviewReportController.java`
-  - Endpoints: /api/v1/support/incident-reviews/{reviewId}/reports/api/v1/support/incident-reviews/{reviewId}/reports, /api/v1/support/incident-reviews/{reviewId}/reports/draft, /api/v1/support/incident-reviews/{reviewId}/reports/submit, /api/v1/support/incident-reviews/{reviewId}/reports/approval, /api/v1/support/incident-reviews/{reviewId}/reports/latest, /api/v1/support/incident-reviews/{reviewId}/reports/history, /api/v1/support/incident-reviews/{reviewId}/reports/version/{versionNumber}
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: saveReportDraft, submitReportForApproval, processReportApproval, getLatestReport, getReportVersionHistory, getReportByVersion
 - `src/main/java/com/hyrrapp/modules/support/incident/review/controller/ReviewTimelineController.java`
-  - Endpoints: /api/v1/support/incident-reviews/{reviewId}/timeline/api/v1/support/incident-reviews/{reviewId}/timeline, /api/v1/support/incident-reviews/{reviewId}/timeline, /api/v1/support/incident-reviews/{reviewId}/timeline/annotations, /api/v1/support/incident-reviews/{reviewId}/timeline/annotations/{annotationId}, /api/v1/support/incident-reviews/{reviewId}/timeline/evidence, /api/v1/support/incident-reviews/{reviewId}/timeline/evidence/{evidenceId}
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getConsolidatedTimeline, addTimelineAnnotation, deleteTimelineAnnotation, listEvidence, attachEvidence, removeEvidence
 - `src/main/java/com/hyrrapp/modules/support/incident/review/dto/AddReviewParticipantRequest.java`
 - `src/main/java/com/hyrrapp/modules/support/incident/review/dto/AddTimelineAnnotationRequest.java`

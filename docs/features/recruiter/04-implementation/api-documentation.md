@@ -1,8 +1,8 @@
-﻿# recruiter mapping source index
+# recruiter mapping source index
 
 Mapping source lines 32, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L60 — @RequestMapping("/api/recruiter")
+- src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L60 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L152 — @GetMapping("/dashboard")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L188 — @GetMapping("/jobs")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L215 — @PostMapping("/jobs")

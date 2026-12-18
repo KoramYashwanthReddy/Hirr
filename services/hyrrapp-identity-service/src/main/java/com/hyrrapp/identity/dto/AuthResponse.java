@@ -25,6 +25,7 @@ public class AuthResponse {
     private boolean requiresTwoFactor;
     private String tempToken;
     private String twoFactorEmail;
+    private String twoFactorMethod;
 
     public static AuthResponse of(String accessToken, Long expiresIn, UserResponse user) {
         return AuthResponse.builder()

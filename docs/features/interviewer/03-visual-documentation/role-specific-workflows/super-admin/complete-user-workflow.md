@@ -1,8 +1,8 @@
-﻿# SUPER_ADMIN workflow in interviewer
+# SUPER_ADMIN workflow in interviewer
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/interviewer/controller/InterviewerController.java:L47 — @RequestMapping("/api/interviewer")
+- src/main/java/com/hyrrapp/modules/interviewer/controller/InterviewerController.java:L47 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/interviewer/controller/InterviewerController.java:L85 — @GetMapping("/dashboard")
 - src/main/java/com/hyrrapp/modules/interviewer/controller/InterviewerController.java:L194 — @GetMapping("/sidebar-summary")
 - src/main/java/com/hyrrapp/modules/interviewer/controller/InterviewerController.java:L231 — @GetMapping("/interviews")

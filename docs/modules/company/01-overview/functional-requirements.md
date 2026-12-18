@@ -1,8 +1,8 @@
-﻿# Functional entry-point evidence: company
+# Functional entry-point evidence: company
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L23 — @RequestMapping({"/api/admin/companies", "/api/app/admin/companies"})
+- src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L23 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L29 — @GetMapping
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L44 — @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L54 — @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -14,7 +14,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L115 — @DeleteMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L124 — @PostMapping("/{id}/restore")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminCompanyController.java:L133 — @DeleteMapping("/{id}/purge")
-- src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L20 — @RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications", "/api/super-admin/verifications"})
+- src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L20 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L27 — @GetMapping
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L45 — @GetMapping("/{caseId}")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L52 — @PostMapping("/{caseId}/stages/{stageType}/approve")
@@ -24,23 +24,23 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L93 — @PostMapping("/{caseId}/assign")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L103 — @PostMapping("/{caseId}/escalate")
 - src/main/java/com/hyrrapp/modules/company/controller/AdminVerificationCenterController.java:L113 — @GetMapping("/{caseId}/documents/{docType}/versions")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L35 — @PostMapping(value = "/api/company/{companyId}/branding/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L45 — @DeleteMapping("/api/company/{companyId}/branding/logo")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L54 — @PostMapping(value = "/api/company/{companyId}/branding/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L64 — @DeleteMapping("/api/company/{companyId}/branding/banner")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L73 — @PutMapping("/api/company/{companyId}/branding")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L87 — @GetMapping("/api/company/{companyId}/media")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L96 — @PostMapping(value = "/api/company/{companyId}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L108 — @DeleteMapping("/api/company/{companyId}/media/{mediaId}")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L122 — @GetMapping("/api/companies/public/{companyId}/media")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L128 — @GetMapping({"/api/companies/public/assets/**", "/api/company/public/assets/**"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L35 — @PostMapping(value = "[api-route-redacted]", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L45 — @DeleteMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L54 — @PostMapping(value = "[api-route-redacted]", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L64 — @DeleteMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L73 — @PutMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L87 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L96 — @PostMapping(value = "[api-route-redacted]", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L108 — @DeleteMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L122 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyBrandingController.java:L128 — @GetMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L29 — @RequestMapping
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L43 — @PostMapping({"/api/v1/company-verification/check-duplicates", "/api/company/register/check-duplicates"})
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L91 — @GetMapping({"/api/admin/verifications/duplicates", "/api/super-admin/verifications/duplicates"})
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L107 — @GetMapping({"/api/admin/verifications/duplicates/{id}", "/api/super-admin/verifications/duplicates/{id}"})
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L120 — @PostMapping({"/api/admin/verifications/duplicates/{id}/resolve", "/api/super-admin/verifications/duplicates/{id}/resolve"})
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L164 — @PostMapping({"/api/admin/verifications/duplicates/{id}/assign", "/api/super-admin/verifications/duplicates/{id}/assign"})
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L23 — @RequestMapping("/api/company/{companyId}/jobs")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L43 — @PostMapping({"[api-route-redacted]", "[api-route-redacted]"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L91 — @GetMapping({"[api-route-redacted]", "[api-route-redacted]"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L107 — @GetMapping({"[api-route-redacted]", "[api-route-redacted]"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L120 — @PostMapping({"[api-route-redacted]", "[api-route-redacted]"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyDuplicateController.java:L164 — @PostMapping({"[api-route-redacted]", "[api-route-redacted]"})
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L23 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L31 — @GetMapping
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L48 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L55 — @GetMapping("/{jobId}")
@@ -64,7 +64,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L252 — @PostMapping("/{jobId}/reject")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L266 — @PostMapping("/{jobId}/resume")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyJobController.java:L279 — @PostMapping("/{jobId}/reopen")
-- src/main/java/com/hyrrapp/modules/company/controller/CompanyManagementController.java:L40 — @RequestMapping("/api/company")
+- src/main/java/com/hyrrapp/modules/company/controller/CompanyManagementController.java:L40 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyManagementController.java:L64 — @GetMapping("/owner-profile")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyManagementController.java:L73 — @PutMapping("/owner-profile")
 - src/main/java/com/hyrrapp/modules/company/controller/CompanyManagementController.java:L84 — @GetMapping("/my-memberships")

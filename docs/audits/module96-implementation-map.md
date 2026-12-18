@@ -163,7 +163,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/analytics/controller/SupportAnalyticsController.java`
-  - Endpoints: /api/v1/support/analytics/api/v1/support/analytics, /api/v1/support/analytics/overview, /api/v1/support/analytics/ticket-trends, /api/v1/support/analytics/backlog, /api/v1/support/analytics/resolution, /api/v1/support/analytics/distributions, /api/v1/support/analytics/reports/tickets, /api/v1/support/analytics/metric-definitions, /api/v1/support/analytics/metadata, /api/v1/support/analytics/export/csv
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getOperationalOverview, getTicketTrends, getBacklogAnalytics, getResolutionAnalytics, getDistributions, getDetailedTicketReport, getMetricDefinitions, getReportingMetadata, exportOperationalReportCsv
 - `src/main/java/com/hyrrapp/modules/support/analytics/dto/AnalyticsFilterRequest.java`
   - Methods: resolveZoneId, resolveTimeRange

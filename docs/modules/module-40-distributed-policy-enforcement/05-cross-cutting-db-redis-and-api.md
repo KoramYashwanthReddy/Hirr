@@ -26,9 +26,9 @@ flowchart LR
 
 ## Administrative & Internal API Namespaces
 
-- `/api/v1/iam/enforcement/**` (`EnforcementController`)
-- `/api/v1/iam/domain-adapters/**` (`DomainAdapterController`)
-- `/api/v1/iam/policy-consumers/**` (`PolicyConsumerController`)
-- `/api/v1/iam/decision-parity/**` (`DecisionParityController`)
-- `/api/v1/iam/enforcement-discrepancies/**` (`EnforcementDiscrepancyController`)
+- `[api-route-redacted]` (`EnforcementController`)
+- `[api-route-redacted]` (`DomainAdapterController`)
+- `[api-route-redacted]` (`PolicyConsumerController`)
+- `[api-route-redacted]` (`DecisionParityController`)
+- `[api-route-redacted]` (`EnforcementDiscrepancyController`)
 - `/internal/v1/iam/enforcement/**` (`InternalEnforcementController`)

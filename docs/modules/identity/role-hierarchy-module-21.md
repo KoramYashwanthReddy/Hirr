@@ -21,11 +21,11 @@ Definitions are tenant-scoped or global, and only `PUBLISHED` definitions partic
 
 ## API
 
-- `POST /api/v1/role-hierarchies`
-- `POST /api/v1/role-hierarchies/{definitionId}/relationships`
-- `POST /api/v1/role-hierarchies/{definitionId}/validate`
-- `POST /api/v1/role-hierarchies/{definitionId}/publish`
-- `GET /api/v1/role-hierarchies/resolution?tenantId={id}&role={role}`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
+- `GET [api-route-redacted]?tenantId={id}&role={role}`
 
 All responses use `ApiResponse`. Authorization and tenant checks are server-side; no frontend control is treated as security.
 

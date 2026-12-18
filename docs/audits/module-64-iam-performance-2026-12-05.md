@@ -4,7 +4,7 @@ Date: 2026-12-05. Status: **in progress**.
 
 ## Implemented in this pass
 
-- The canonical policy decision point records an instance-local Micrometer timer for every returned decision and propagated failure. It exposes active evaluations and separate P50, P95, and P99 latency estimates by outcome. A combined mean and decision/error counts are derived from actual timer samples. The new `GET /api/v1/iam/performance/summary` endpoint is limited to platform and security administrators at the HTTP route and method boundaries.
+- The canonical policy decision point records an instance-local Micrometer timer for every returned decision and propagated failure. It exposes active evaluations and separate P50, P95, and P99 latency estimates by outcome. A combined mean and decision/error counts are derived from actual timer samples. The new `GET [api-route-redacted]` endpoint is limited to platform and security administrators at the HTTP route and method boundaries.
 - The System Admin diagnostics page reads the endpoint and shows observed counts, active evaluations, mean latency, and per-outcome percentiles with loading, empty, failure, and retry states. It labels the scope as the current instance since startup; no cluster total or persistent history is implied.
 - The existing observability summary's HTTP P95 field now reads a percentile from a combined HTTP timer. Previously it contained the mean of the first tagged request series, which was incorrectly labeled P95. The new combined series begins collecting at process start.
 

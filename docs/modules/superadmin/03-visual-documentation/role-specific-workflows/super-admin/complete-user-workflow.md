@@ -1,14 +1,14 @@
-﻿# SUPER_ADMIN workflow in superadmin
+# SUPER_ADMIN workflow in superadmin
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L18 — @RequestMapping({"/api/super-admin/docs", "/api/super-admin/api-docs"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L18 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L24 — @GetMapping
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L36 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L42 — @GetMapping("/activity")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L48 — @GetMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L54 — @GetMapping("/openapi")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L17 — @RequestMapping({"/api/super-admin/integrations", "/api/admin/integrations", "/api/app/admin/integrations"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L17 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L24 — @GetMapping
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L30 — @PutMapping("/google-oauth")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L38 — @PostMapping("/google-oauth/toggle")
@@ -26,7 +26,7 @@ Mapping candidates:
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L127 — @GetMapping("/system-health")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L133 — @GetMapping("/docs")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L139 — @GetMapping("/docs/{topicKey}")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L38 — @RequestMapping({"/api/v1/audit/canonical-events", "/api/super-admin/audit-events"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L38 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 
 Full workflow and failure/recovery paths are unverified.
 

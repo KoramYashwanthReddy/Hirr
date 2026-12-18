@@ -57,7 +57,10 @@ Treat configuration files as authoritative for what is enabled in a particular r
 | `frontend/app/`, `frontend/auth/`, `frontend/js/` | Role workspaces, authentication pages, and shared browser utilities |
 | `frontend/src/` | Vite, React, and TypeScript application |
 | `deploy/`, `Dockerfile`, `docker-compose*.yml` | Container and deployment configuration |
-| `docs/` | Architecture, operations, quality, and feature documentation |
+| [scripts/](scripts/README.md) | Database maintenance, testing, verification, and recovery utilities |
+| `performance-tests/` | Performance test scenarios |
+| [docs/](docs/README.md) | Architecture, operations, quality, and feature documentation |
+| `rules/` | Frontend, backend, and database engineering standards |
 
 ## Prerequisites
 

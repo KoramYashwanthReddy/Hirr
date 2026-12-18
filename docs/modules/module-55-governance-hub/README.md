@@ -12,7 +12,7 @@ Centralized enterprise IAM governance workspace uniting policy lifecycle managem
 ## Backend (`com.hyrrapp.common.iam.governance`)
 - `IamPolicyGovernanceService`: Policy registry queries, version comparison, isolated policy simulation (`isolatedFromLiveRuntime = true`), governed request submission, independent dual-control decision, and fail-closed `publishPolicyRequest` (`EXECUTION_BLOCKED` under `IAM-R1`..`IAM-R6` `NO-GO`).
 - `IamGovernanceHubService`: Aggregates `GovernanceHubDashboard`, unified approval inbox across `M51_ROLE`, `M52_MATRIX`, `M53_ASSIGNMENT`, and `M55_POLICY`, and `bulkDecide` delegating per-item validation to each owning service.
-- `IamGovernanceController` (`/api/v1/iam/governance`):
+- `IamGovernanceController` (`[api-route-redacted]`):
   - `GET /dashboard`, `GET /inbox`, `POST /inbox/bulk-decision`
   - `GET /policies`, `GET /policies/compare`, `POST /policies/simulate`
   - `GET /policies/requests`, `POST /policies/requests`, `POST /policies/requests/{requestId}/decision`, `POST /policies/requests/{requestId}/publish`

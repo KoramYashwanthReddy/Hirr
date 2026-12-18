@@ -26,11 +26,11 @@ Revocation now requires a nonnegative `expectedVersion`. Tenant inspection requi
 
 Endpoints:
 
-- `POST /api/v1/access-assignments/roles`
-- `POST /api/v1/access-assignments/permissions`
-- `GET /api/v1/access-assignments/principals/{principalId}?tenantId={id}`
-- `POST /api/v1/access-assignments/roles/{assignmentId}/revoke`
-- `POST /api/v1/access-assignments/permissions/{grantId}/revoke`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
+- `GET [api-route-redacted]?tenantId={id}`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
 
 These records are contribution inputs for the future effective permission engine. They do not by themselves alter existing JWT authorities or authorize resource access.
 

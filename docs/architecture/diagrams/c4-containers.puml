@@ -1,0 +1,43 @@
+@startuml
+title HirrApp System Context & Container Architecture (2026-12-19)
+skinparam componentStyle rectangle
+
+actor "Candidate / Employer / Recruiter / Operator" as User
+
+package "Browser Surfaces (frontend/)" {
+  component "React 19 + Vite 6 SPA\n(frontend/src/ - 6 feature areas)" as ReactUI
+  component "Static Auth & Workspaces\n(frontend/auth/, frontend/app/ - 6 areas)" as LegacyUI
+}
+
+package "Edge & Routing" {
+  component "Nginx / K8s Ingress\n(frontend/nginx.conf, 09-ingress.yaml)" as Ingress
+  component "hyrrapp-gateway\n(services/hyrrapp-gateway)" as Gateway
+}
+
+package "Core Modular Monolith (pom.xml)" {
+  component "HyrrAppApplication\n47 com.hyrrapp.modules + shared/mfa" as CoreApp
+}
+
+package "Optional Service Reactor (services/pom.xml)" {
+  component "13 Domain Services + hyrrapp-common" as ReactorServices
+}
+
+database "PostgreSQL 16\n(67 Flyway + 385 Manual SQL)" as Postgres
+database "Redis 7\n(Optional Cache / Rate Limit / Blacklist)" as Redis
+queue "Kafka & OpenSearch\n(Microservices Profile)" as Infra
+component "Egress Proxy\n(Envoy / Smokescreen - deploy/egress/)" as Egress
+
+User --> ReactUI
+User --> LegacyUI
+ReactUI --> Ingress
+LegacyUI --> Ingress
+Ingress --> CoreApp
+Ingress ..> Gateway : microservices profile
+Gateway ..> ReactorServices : microservices profile
+CoreApp --> Postgres
+CoreApp ..> Redis : when REDIS_ENABLED=true
+CoreApp ..> Egress : when EGRESS_PROXY_ENABLED=true
+ReactorServices ..> Postgres
+ReactorServices ..> Infra
+
+@enduml

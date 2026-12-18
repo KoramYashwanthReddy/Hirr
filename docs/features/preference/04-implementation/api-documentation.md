@@ -1,8 +1,8 @@
-﻿# preference mapping source index
+# preference mapping source index
 
 Mapping source lines 5, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/preference/controller/UserPreferenceController.java:L15 — @RequestMapping("/api/preferences")
+- src/main/java/com/hyrrapp/modules/preference/controller/UserPreferenceController.java:L15 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/preference/controller/UserPreferenceController.java:L21 — @GetMapping
 - src/main/java/com/hyrrapp/modules/preference/controller/UserPreferenceController.java:L29 — @PutMapping
 - src/main/java/com/hyrrapp/modules/preference/controller/UserPreferenceController.java:L38 — @PatchMapping

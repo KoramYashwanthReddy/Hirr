@@ -118,7 +118,7 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/job/controller/SupportJobOperationsController.java`
-  - Endpoints: /api/v1/support/jobs/api/v1/support/jobs, /api/v1/support/jobs, /api/v1/support/jobs/{jobId}, /api/v1/support/jobs/enqueue, /api/v1/support/jobs/{jobId}/cancel, /api/v1/support/jobs/dead-letter, /api/v1/support/jobs/dead-letter/{jobId}/requeue, /api/v1/support/jobs/retry-policies, /api/v1/support/jobs/retry-policies/{policyId}, /api/v1/support/jobs/types, /api/v1/support/jobs/dashboard, /api/v1/support/jobs/recover-stale
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getJobs, getJobById, enqueueJob, cancelJob, getDeadLetterJobs, requeueJob, getRetryPolicies, createRetryPolicy, updateRetryPolicy, getJobTypes, getDashboardMetrics, recoverStaleLeases
 - `src/main/java/com/hyrrapp/modules/support/job/entity/BackgroundJobEntity.java`
   - Methods: onPrePersist, onPreUpdate

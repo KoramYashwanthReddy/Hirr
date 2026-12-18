@@ -57,9 +57,9 @@
     ],
     "scimVersion": "2.0",
     "scimEndpoints": [
-      "/api/v1/scim/v2/ServiceProviderConfig",
-      "/api/v1/scim/v2/Users",
-      "/api/v1/scim/v2/Users/{id}"
+      "[api-route-redacted]",
+      "[api-route-redacted]",
+      "[api-route-redacted]"
     ],
     "invariants": [
       {
@@ -120,10 +120,10 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/sso/controller/EnterpriseSsoController.java`
-  - Endpoints: /api/v1/company/{companyId}/sso/config, /api/v1/company/{companyId}/sso/config/{configId}, /api/v1/company/{companyId}/sso/config/{configId}/validate, /api/v1/company/{companyId}/sso/config/{configId}/activate, /api/v1/company/{companyId}/sso/config/{configId}/enforce, /api/v1/sso/initiate, /api/v1/sso/callback, /api/v1/company/{companyId}/sso/identities, /api/v1/company/{companyId}/sso/identities/{identityId}/unlink, /api/v1/company/{companyId}/sso/role-mappings, /api/v1/company/{companyId}/sso/role-mappings/{mappingId}, /api/v1/company/{companyId}/sso/scim-credentials, /api/v1/company/{companyId}/sso/scim-credentials/{credentialId}/revoke
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getSummary, getAuditLedger, getConfig, createConfig, updateConfig, validateConfig, activateConfig, updateEnforcement, initiateSso, processCallback, listIdentities, unlinkIdentity, listRoleMappings, createRoleMapping, deleteRoleMapping, listScimCredentials, generateScimCredential, revokeScimCredential
 - `src/main/java/com/hyrrapp/common/sso/controller/ScimProvisioningController.java`
-  - Endpoints: /api/v1/scim/v2/api/v1/scim/v2, /api/v1/scim/v2/ServiceProviderConfig, /api/v1/scim/v2/Users, /api/v1/scim/v2/Users/{id}
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getServiceProviderConfig, getUsers, getUser, createUser, patchUser
 - `src/main/java/com/hyrrapp/common/sso/dto/ScimServiceProviderConfigDto.java`
 - `src/main/java/com/hyrrapp/common/sso/entity/SsoAuditLedgerEntity.java`

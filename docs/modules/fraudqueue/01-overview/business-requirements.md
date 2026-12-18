@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: fraudqueue
+# Business requirement evidence: fraudqueue
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L24 — @RequestMapping("/api/v1/admin/referral-fraud-queue")
+- src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L24 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L35 — @PostMapping("/cases")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L45 — @GetMapping("/cases")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L57 — @GetMapping("/cases/{caseRef}")

@@ -19,7 +19,7 @@ Module 48 (`com.hyrrapp.common.iam.risk`) provides centralized, evidence-backed 
 4. **Read-Only Oversight**: `AUDIT_ADMIN` and `COMPLIANCE_ADMIN` are blocked on all mutating endpoints via `@PreAuthorize("!hasAnyRole('AUDIT_ADMIN','COMPLIANCE_ADMIN')")` and rendered in `readOnly` mode in `SystemAdminAccessRiskPage`.
 5. **Preserved Controls**: `Policy V1.0.0` delegation disabled, `REDIS_ENABLED=false`, and existing `NO-GO` controls remain unchanged.
 
-## API Endpoints (`/api/v1/iam/risk`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /dashboard`, `GET /policies`, `POST /policies`
 - `GET /scans`, `POST /scans`

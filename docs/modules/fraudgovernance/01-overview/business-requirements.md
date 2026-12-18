@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: fraudgovernance
+# Business requirement evidence: fraudgovernance
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L21 — @RequestMapping("/api/v1/admin/referral-fraud-governance")
+- src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L21 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L32 — @GetMapping("/rules")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L43 — @GetMapping("/rules/{ruleCode}")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L52 — @PostMapping("/rules")

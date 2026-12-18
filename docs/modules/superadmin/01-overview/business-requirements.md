@@ -1,14 +1,14 @@
-﻿# Business requirement evidence: superadmin
+# Business requirement evidence: superadmin
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L18 — @RequestMapping({"/api/super-admin/docs", "/api/super-admin/api-docs"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L18 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L24 — @GetMapping
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L36 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L42 — @GetMapping("/activity")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L48 — @GetMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiDocsController.java:L54 — @GetMapping("/openapi")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L17 — @RequestMapping({"/api/super-admin/integrations", "/api/admin/integrations", "/api/app/admin/integrations"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L17 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L24 — @GetMapping
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L30 — @PutMapping("/google-oauth")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L38 — @PostMapping("/google-oauth/toggle")
@@ -26,7 +26,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L127 — @GetMapping("/system-health")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L133 — @GetMapping("/docs")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ApiIntegrationsController.java:L139 — @GetMapping("/docs/{topicKey}")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L38 — @RequestMapping({"/api/v1/audit/canonical-events", "/api/super-admin/audit-events"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L38 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L46 — @GetMapping
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L70 — @GetMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L84 — @GetMapping("/ref/{eventRef}")
@@ -34,7 +34,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L105 — @GetMapping("/integrity/verify")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L119 — @PostMapping("/export")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalAuditController.java:L146 — @GetMapping("/correlations/{correlationId}")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L31 — @RequestMapping({"/api/v1/admin/platform", "/api/super-admin/governance"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L31 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L38 — @GetMapping("/settings")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L44 — @PutMapping("/settings")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L53 — @PostMapping("/settings")
@@ -48,7 +48,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L118 — @PostMapping("/assets")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L128 — @PostMapping("/reset/request")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/CanonicalPlatformGovernanceController.java:L138 — @GetMapping("/reset/requests")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L17 — @RequestMapping("/api/super-admin/billing/publishing")
+- src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L17 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L24 — @GetMapping("/overview")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L30 — @PostMapping("/plans/{versionId}/validate")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L36 — @GetMapping("/plans/{draftVersionId}/diff")
@@ -64,7 +64,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L132 — @GetMapping("/configuration")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L138 — @PutMapping("/configuration")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/ControlledPlanPublishingController.java:L147 — @PostMapping("/scheduled-jobs/execute-due")
-- src/main/java/com/hyrrapp/modules/superadmin/controller/SuperAdminBillingController.java:L24 — @RequestMapping({"/api/super-admin/billing", "/api/admin/billing", "/api/app/admin/billing"})
+- src/main/java/com/hyrrapp/modules/superadmin/controller/SuperAdminBillingController.java:L24 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/superadmin/controller/SuperAdminBillingController.java:L56 — @GetMapping("/monitoring/metrics")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/SuperAdminBillingController.java:L65 — @GetMapping("/architecture-status")
 - src/main/java/com/hyrrapp/modules/superadmin/controller/SuperAdminBillingController.java:L71 — @GetMapping({"/overview", "/stats"})

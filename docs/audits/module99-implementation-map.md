@@ -111,7 +111,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/analytics/forecasting/controller/SupportDemandForecastingController.java`
-  - Endpoints: /api/v1/support/analytics/api/v1/support/analytics, /api/v1/support/analytics/forecast/demand, /api/v1/support/analytics/forecast/evaluation, /api/v1/support/analytics/capacity/overview, /api/v1/support/analytics/capacity/scenarios, /api/v1/support/analytics/capacity/imbalance, /api/v1/support/analytics/recurring-issues, /api/v1/support/analytics/recurring-issues/candidates, /api/v1/support/analytics/recurring-issues/candidates/review, /api/v1/support/analytics/forecast/metric-definitions
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getDemandForecast, evaluateForecast, getCapacityOverview, simulateCapacityScenario, getWorkloadImbalance, getRecurringIssues, getCandidateIssueGroups, reviewCandidateGroup, getMetricDefinitions
 - `src/main/java/com/hyrrapp/modules/support/analytics/forecasting/dto/CandidateGroupReviewRequest.java`
 - `src/main/java/com/hyrrapp/modules/support/analytics/forecasting/dto/CandidateGroupReviewResponse.java`

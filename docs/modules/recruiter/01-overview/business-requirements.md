@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: recruiter
+# Business requirement evidence: recruiter
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L60 — @RequestMapping("/api/recruiter")
+- src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L60 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L152 — @GetMapping("/dashboard")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L188 — @GetMapping("/jobs")
 - src/main/java/com/hyrrapp/modules/recruiter/controller/RecruiterController.java:L215 — @PostMapping("/jobs")

@@ -10,5 +10,12 @@ public interface TwoFactorChallengeStore {
 
     Optional<Challenge> find(String tempToken);
 
+    /** Atomically reads and consumes a challenge. Redis implementations must use GETDEL. */
+    default Optional<Challenge> consume(String tempToken) {
+        Optional<Challenge> challenge = find(tempToken);
+        challenge.ifPresent(value -> remove(tempToken));
+        return challenge;
+    }
+
     void remove(String tempToken);
 }

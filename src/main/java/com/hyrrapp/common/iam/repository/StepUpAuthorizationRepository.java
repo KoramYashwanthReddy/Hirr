@@ -9,6 +9,11 @@ import java.util.Optional;
 
 @Repository
 public interface StepUpAuthorizationRepository extends JpaRepository<StepUpAuthorizationEntity, String> {
+    @Override
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<StepUpAuthorizationEntity> findById(String token);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<StepUpAuthorizationEntity> findByAuthToken(String authToken);
     List<StepUpAuthorizationEntity> findByUserIdAndOperationScope(Long userId, String operationScope);
 }

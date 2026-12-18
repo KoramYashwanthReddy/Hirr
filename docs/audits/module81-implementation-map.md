@@ -95,10 +95,10 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/ai/controller/AiConfigurationAdminController.java`
-  - Endpoints: /api/v1/support/ai/admin/api/v1/support/ai/admin, /api/v1/support/ai/admin/providers, /api/v1/support/ai/admin/providers/{providerId}, /api/v1/support/ai/admin/providers/{providerId}/diagnostic, /api/v1/support/ai/admin/privacy-policies, /api/v1/support/ai/admin/privacy-policies/{policyCode}, /api/v1/support/ai/admin/usage, /api/v1/support/ai/admin/metrics
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: listProviderConfigs, getProviderConfig, updateProviderConfig, triggerDiagnostic, listPrivacyPolicies, getPrivacyPolicy, updatePrivacyPolicy, listUsageRecords, getWorkspaceMetrics
 - `src/main/java/com/hyrrapp/modules/support/ai/controller/AiExecutionController.java`
-  - Endpoints: /api/v1/support/ai/api/v1/support/ai, /api/v1/support/ai/execute
+  - Endpoints: [api-route-redacted], [api-route-redacted]
   - Methods: executeOperation
 - `src/main/java/com/hyrrapp/modules/support/ai/entity/AiAuditLogEntity.java`
 - `src/main/java/com/hyrrapp/modules/support/ai/entity/AiPrivacyPolicyEntity.java`

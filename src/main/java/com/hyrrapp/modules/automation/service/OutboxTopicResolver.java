@@ -63,6 +63,8 @@ public class OutboxTopicResolver {
         map.put("company_created", "hyrrapp.company.lifecycle.v1");
 
         // 5. Identity & Profiles (hyrrapp-identity-service)
+        map.put("auth_security_account_changed", "hyrrapp.identity.lifecycle.v1");
+        map.put("auth.security.account.changed", "hyrrapp.identity.lifecycle.v1");
         map.put("user.registered", "hyrrapp.identity.lifecycle.v1");
         map.put("user.email.verified", "hyrrapp.identity.lifecycle.v1");
         map.put("user_registered", "hyrrapp.identity.lifecycle.v1");

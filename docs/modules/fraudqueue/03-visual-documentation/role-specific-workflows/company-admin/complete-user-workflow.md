@@ -1,8 +1,8 @@
-﻿# COMPANY_ADMIN workflow in fraudqueue
+# COMPANY_ADMIN workflow in fraudqueue
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L24 — @RequestMapping("/api/v1/admin/referral-fraud-queue")
+- src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L24 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L35 — @PostMapping("/cases")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L45 — @GetMapping("/cases")
 - src/main/java/com/hyrrapp/modules/fraudqueue/controller/FraudReviewQueueController.java:L57 — @GetMapping("/cases/{caseRef}")

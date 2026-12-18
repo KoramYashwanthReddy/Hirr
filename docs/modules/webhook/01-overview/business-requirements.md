@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: webhook
+# Business requirement evidence: webhook
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L15 — @RequestMapping("/api/webhooks")
+- src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L15 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L20 — @GetMapping("/events")
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L22 — @PostMapping
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L24 — @GetMapping

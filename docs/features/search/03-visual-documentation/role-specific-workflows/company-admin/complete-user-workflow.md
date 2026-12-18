@@ -1,8 +1,8 @@
-﻿# COMPANY_ADMIN workflow in search
+# COMPANY_ADMIN workflow in search
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L23 — @RequestMapping({"/api/v1/search/abuse", "/api/v1/search/admin/abuse", "/api/v1/search/governance/abuse"})
+- src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L23 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L29 — @GetMapping("/overview")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L39 — @GetMapping("/incidents")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L51 — @GetMapping("/restrictions")
@@ -11,9 +11,9 @@ Mapping candidates:
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L82 — @PostMapping("/validate-query")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L95 — @GetMapping("/config")
 - src/main/java/com/hyrrapp/modules/search/abuse/controller/SearchAbuseProtectionController.java:L104 — @PutMapping("/config")
-- src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L18 — @RequestMapping("/api/applications/search")
+- src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L18 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/ApplicationSearchController.java:L24 — @GetMapping
-- src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L16 — @RequestMapping("/api/v1/search")
+- src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L16 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L93 — @GetMapping("/suggestions")
 - src/main/java/com/hyrrapp/modules/search/controller/CandidateSearchController.java:L103 — @GetMapping("/autocomplete")

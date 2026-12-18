@@ -5,6 +5,8 @@ import com.hyrrapp.modules.auth.dto.TwoFactorStatusResponse;
 import jakarta.servlet.http.HttpServletRequest;
 
 public interface TwoFactorService {
+    com.hyrrapp.mfa.Passkeys.Ceremony beginPasskey(String tempToken, String origin);
+    AuthResponse verifyPasskey(String tempToken, String origin, String id, tools.jackson.databind.JsonNode credential, HttpServletRequest request);
 
     /**
      * Initiates a 2FA session for the given email.

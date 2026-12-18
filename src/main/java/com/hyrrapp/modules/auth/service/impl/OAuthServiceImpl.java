@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class OAuthServiceImpl implements OAuthService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy mfaPolicy;
+
 
     private final OAuthStateService oAuthStateService;
     private final UserRepository userRepository;
@@ -158,7 +160,9 @@ public class OAuthServiceImpl implements OAuthService {
             throw new DisabledException("User account is inactive or disabled.");
         }
 
-        boolean trustedDevice = user.isTwoFactorEnabled()
+        boolean forceChallenge = mfaPolicy != null && mfaPolicy.challenge(user.getId(), user.getRole(),
+                user.isTwoFactorEnabled(), user.getFailedAuthCount());
+        boolean trustedDevice = user.isTwoFactorEnabled() && !forceChallenge
                 && deviceTrustService != null
                 && deviceTrustService.isTrustedDevice(user.getId(), request);
         if (user.isTwoFactorEnabled() && !trustedDevice) {

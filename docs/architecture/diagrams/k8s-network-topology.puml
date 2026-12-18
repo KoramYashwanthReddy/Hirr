@@ -1,0 +1,24 @@
+@startuml
+title HirrApp Kubernetes & Zero-Trust Egress Topology (deploy/k8s & deploy/egress)
+
+node "Kubernetes Namespace: hirrapp (00-namespace.yaml)" {
+  component "09-ingress.yaml\n(TLS Ingress)" as Ingress
+  component "04-frontend-deployment.yaml\n(05-frontend-service.yaml)" as FE
+  component "04-backend-deployment.yaml\n(05-backend-service.yaml, HPA 06, PDB 07)" as BE
+  component "10-migration-job.yaml\n(Flyway Job)" as MigJob
+  component "11-backup-cronjob.yaml\n(Scheduled Backup)" as BackupJob
+  component "08-network-policy.yaml &\ndeploy/egress/k8s-network-policy.yaml" as NetPol
+}
+
+component "Egress Proxy\n(deploy/egress/envoy.yaml &\nsmokescreen.config.yaml)" as EgressProxy
+database "PostgreSQL 16" as PG
+
+Ingress --> FE
+Ingress --> BE
+BE ..> NetPol : enforced egress
+NetPol --> EgressProxy : allowed outbound HTTP/HTTPS
+BE --> PG
+MigJob --> PG
+BackupJob --> PG
+
+@enduml

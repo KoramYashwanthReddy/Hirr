@@ -94,7 +94,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/delivery/controller/SupportDeliveryPipelineController.java`
-  - Endpoints: /api/v1/support/delivery/api/v1/support/delivery, /api/v1/support/delivery/catalog, /api/v1/support/delivery/dashboard/summary, /api/v1/support/delivery/pipelines, /api/v1/support/delivery/pipelines/{pipelineId}, /api/v1/support/delivery/artifacts, /api/v1/support/delivery/deployments, /api/v1/support/delivery/deployments/trigger, /api/v1/support/delivery/deployments/{deploymentId}/approve, /api/v1/support/delivery/deployments/rollback, /api/v1/support/delivery/deployments/{deploymentId}/verifications
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, listPipelines, getPipeline, createPipeline, updatePipeline, listArtifacts, registerArtifact, listDeployments, triggerDeployment, approveDeployment, triggerRollback, listVerifications
 - `src/main/java/com/hyrrapp/common/delivery/dto/ApproveDeploymentRequest.java`
 - `src/main/java/com/hyrrapp/common/delivery/dto/BuildArtifactDto.java`

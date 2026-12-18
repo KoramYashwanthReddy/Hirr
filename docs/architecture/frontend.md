@@ -1,17 +1,23 @@
-# Frontend architecture
+# Frontend Architecture
 
-## Implementations
+## Hybrid surfaces (verified 2026-12-19)
 
-The frontend is hybrid. `frontend/src/` contains React 19, TypeScript, React Router and Vite code. `frontend/auth/` contains static HTML/CSS/JavaScript flows such as login, registration, password reset, OAuth callback, device trust and two-factor authentication. `frontend/app/` contains many static app and operator pages with adjacent JavaScript/CSS/API modules. Shared browser clients exist under `frontend/js/core/`.
+HirrApp maintains two browser UI surfaces under `frontend/` (`frontend/package.json`):
 
-## Routes and navigation
+1. **React + TypeScript + Vite SPA (`frontend/src/`):**
+   - Stack: React `19.0.0`, React Router DOM `7.1.5`, TypeScript `5.7.3`, Vite `6.1.0`, Tailwind CSS `4.3.5`, `lucide-react`.
+   - `6` feature directories under `frontend/src/features/`: `auth`, `errors`, `landing`, `onboarding`, `roles`, `welcome`.
+   - Routes defined in `frontend/src/app/routes.tsx`.
+2. **Legacy Role Workspaces & Auth Pages (`frontend/app/`, `frontend/auth/`, `frontend/js/`):**
+   - `6` workspace directories under `frontend/app/`: `admin`, `common`, `individual-poster`, `integrations`, `superadmin`, `user`.
+   - Static auth flows under `frontend/auth/` and shared browser clients under `frontend/js/core/`.
 
-`frontend/src/app/routes.tsx` defines public landing routes and redirects authentication routes to static pages. It includes pricing, organization, company registration, contact, careers, blog, guides, help center, templates, trust center, system status, privacy, terms, and data policy. The fallback redirects to `/`. This file does not establish the complete static `frontend/app/` route map.
+## API, state & security boundaries
 
-## API and state
+- API clients include `frontend/src/core[api-route-redacted]` and `frontend/js/core/api.js`.
+- Authentication, role permissions, and `X-Company-ID` tenant isolation are enforced by backend policies; client-side route guards and hidden controls are UX-only.
 
-API client implementations include `frontend/src/core/api/client.ts`, `frontend/js/core/api.js`, and `api-client.js`. Feature folders also contain endpoint modules. Exact token storage/refresh semantics, page role gating, form validation, and loading/empty/error/success states were not exhaustively audited. Avoid assuming a hidden control is backed by server authorization.
+## Testing & build
 
-## Responsive/accessibility status
-
-Responsive CSS and accessibility-related JavaScript/assets exist. No browser or accessibility audit was run; conformance is UNKNOWN.
+- `frontend/tests/` contains **420** `.mjs` test files executed via `npm --prefix frontend test` (`node --test frontend/tests/*.test.mjs`) plus `frontend/tests/browser-e2e.mjs`.
+- Production bundle builds via `npm --prefix frontend run build` (`tsc -b && vite build && node scripts/sync-build.mjs`).

@@ -131,9 +131,12 @@ test('Suite 5: Step-Up Reauthentication Assurance (AC-21 to AC-25)', async (t) =
     const serviceImplPath = path.join(REPO_ROOT, 'src/main/java/com/hyrrapp/common/iam/service/impl/AdvancedIdentitySecurityServiceImpl.java');
     const serviceContent = fs.readFileSync(serviceImplPath, 'utf-8');
 
-    // AC-21: initiateStepUpReauth generates 15-minute validity token (INV-IAM-05)
+    // AC-21: Initiation cannot authorize access and step-up expires in five minutes (INV-IAM-05)
     assert.match(serviceContent, /public StepUpAuthTokenDto initiateStepUpReauth\(/);
-    assert.match(serviceContent, /plus\(15,\s*ChronoUnit\.MINUTES\)/);
+    const initiation = serviceContent.split('public StepUpAuthTokenDto initiateStepUpReauth(')[1]
+        .split('public StepUpAuthTokenDto verifyStepUpReauth(')[0];
+    assert.doesNotMatch(initiation, /stepUpAuthorizationRepository\.save/);
+    assert.match(serviceContent, /plus\(5,\s*ChronoUnit\.MINUTES\)/);
 
     // AC-22: verifyStepUpReauth verifies credentials and issues verified token
     assert.match(serviceContent, /public StepUpAuthTokenDto verifyStepUpReauth\(/);

@@ -9,7 +9,7 @@ Module 53 (`com.hyrrapp.common.iam.explorer`) provides centralized identity acce
 - `iam_m53_assignment_requests`: Tracks governed `ROLE_ASSIGNMENT`, `PERMISSION_GRANT`, `BULK_ASSIGNMENT`, `RENEWAL`, and `REVOCATION` requests with explicit `requested_state`, `approved_state`, `provisioning_state`, and `effective_state` separation, optimistic locking (`version`), and database-enforced `chk_iam_m53_no_self_approve` and `chk_iam_m53_no_self_execute`.
 - `iam_m53_audit_history`: Append-only audit trail protected by `trg_iam_m53_audit_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/explorer`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /identities`, `GET /identities/{principalId}`, `GET /identities/compare`
 - `GET /identities/{principalId}/effective-access`, `POST /effective-access/simulate`, `GET /identities/{principalId}/effective-access/export`

@@ -1,3 +1,4 @@
+import { passwordProof } from '../../auth/api/passkeys';
 /**
  * Post-Verification Enterprise Activation API
  * Manages dynamic Plan retrieval, Role selection & seat assignment,
@@ -250,6 +251,7 @@ export const postVerificationApi = {
         body: JSON.stringify({
           currentPassword,
           newPassword,
+          proof: await passwordProof(),
         }),
       });
 

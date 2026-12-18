@@ -1,0 +1,27 @@
+@startuml
+title HirrApp Authentication, MFA & Tenant Isolation Flow (2026-12-19)
+
+actor Client
+participant "RateLimitingFilter /\nCorrelationFilter" as PreFilter
+participant "JwtAuthenticationFilter\n(JJWT 0.12.6)" as JwtFilter
+participant "TenantContextFilter" as TenantFilter
+participant "TenantAuthorizationService" as TenantAuth
+participant "SecurityConfig / @PreAuthorize" as Sec
+participant "Controller / Service\n(+ shared/mfa)" as App
+database "PostgreSQL\n(users, company_members, authenticators)" as DB
+
+Client -> PreFilter : HTTPS Request + Authorization: Bearer + X-Company-ID
+PreFilter -> JwtFilter : Validated headers & correlation MDC
+JwtFilter -> DB : Verify token claims / blacklist
+JwtFilter -> TenantFilter : Authenticated UserPrincipal (global Role)
+TenantFilter -> TenantFilter : Clear prior TenantContextHolder & strip cross-company roles
+alt X-Company-ID header present
+  TenantFilter -> TenantAuth : Verify active membership in company_members
+  TenantAuth -> DB : SELECT role FROM company_members WHERE active
+  TenantAuth --> TenantFilter : CompanyRole authority (if active)
+end
+TenantFilter -> Sec : Request-scoped authorities
+Sec -> App : Execute if route & @PreAuthorize pass
+App --> Client : ApiResponse<T> / ErrorResponse
+
+@enduml

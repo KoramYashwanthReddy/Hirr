@@ -41,19 +41,19 @@ sequenceDiagram
   Note over Svc,DB: Reads and transition validation reload persisted rules
 ```
 
-The source exposes `GET /api/v1/support/lifecycle/statuses`, `GET /transitions`, admin-gated `POST /statuses` and `POST /transitions`, and paged admin-only `GET /configuration-audits`. Mutation requests require a change reason; the controller resolves the actor through `TicketActorResolver`. Each config row has an optimistic version, database uniqueness constraints reject duplicate keys across instances, and the service writes an append-only application audit row in the same transaction as the configuration insert. Later rule reads refresh persisted configuration across instances. The application provides no audit update/delete route.
+The source exposes `GET [api-route-redacted]`, `GET /transitions`, admin-gated `POST /statuses` and `POST /transitions`, and paged admin-only `GET /configuration-audits`. Mutation requests require a change reason; the controller resolves the actor through `TicketActorResolver`. Each config row has an optimistic version, database uniqueness constraints reject duplicate keys across instances, and the service writes an append-only application audit row in the same transaction as the configuration insert. Later rule reads refresh persisted configuration across instances. The application provides no audit update/delete route.
 
 ## HTTP surface observed in controllers
 
 | Route group | Purpose |
 |---|---|
-| `/api/v1/support/tickets` | Create tickets, requester/agent lists, ticket lookup, classification update, transitions, and ticket audit reads. |
-| `/api/v1/support/tickets/audits/page` | Tenant-scoped ticket audit search with page metadata; page sizes are capped at 100. The legacy `/audits` list remains compatible and returns at most the first 100 newest events. |
-| `/api/v1/support/ticket-requests` | Guided form configuration, dynamic fields, and guided submission with idempotency key support. |
-| `/api/v1/support/lifecycle` | Status/transition definitions and ticket transition operations. |
-| `/api/v1/support/priority-classification` | Priority options/recommendations, ticket reclassification, and admin-managed definitions. |
-| `/api/v1/support/tickets/{reference}` | Customer lifecycle options, reopen/cancel/follow-up, and resolution confirmations. |
-| `/api/v1/support/tickets/{reference}/history` and `/resolution` | Ticket history and resolution records. |
+| `[api-route-redacted]` | Create tickets, requester/agent lists, ticket lookup, classification update, transitions, and ticket audit reads. |
+| `[api-route-redacted]` | Tenant-scoped ticket audit search with page metadata; page sizes are capped at 100. The legacy `/audits` list remains compatible and returns at most the first 100 newest events. |
+| `[api-route-redacted]` | Guided form configuration, dynamic fields, and guided submission with idempotency key support. |
+| `[api-route-redacted]` | Status/transition definitions and ticket transition operations. |
+| `[api-route-redacted]` | Priority options/recommendations, ticket reclassification, and admin-managed definitions. |
+| `[api-route-redacted]` | Customer lifecycle options, reopen/cancel/follow-up, and resolution confirmations. |
+| `[api-route-redacted]` and `/resolution` | Ticket history and resolution records. |
 
 Exact methods, DTOs, role policies, and response/error schemas are defined by the controller method declarations; they were not exhaustively contract-tested in this change.
 

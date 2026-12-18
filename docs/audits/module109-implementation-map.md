@@ -94,7 +94,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/performance/controller/SupportPerformanceController.java`
-  - Endpoints: /api/v1/support/performance/api/v1/support/performance, /api/v1/support/performance/catalog, /api/v1/support/performance/dashboard/summary, /api/v1/support/performance/slos, /api/v1/support/performance/slos/{sloId}, /api/v1/support/performance/benchmarks, /api/v1/support/performance/benchmarks/run, /api/v1/support/performance/concurrency/simulate, /api/v1/support/performance/concurrency/locks
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, listSlos, getSlo, createSlo, updateSlo, listBenchmarks, runBenchmark, simulateConcurrency, listConcurrencyLocks
 - `src/main/java/com/hyrrapp/common/performance/dto/BenchmarkResultDto.java`
 - `src/main/java/com/hyrrapp/common/performance/dto/ConcurrencyExecutionResultDto.java`

@@ -107,20 +107,20 @@
       "name": "SRE Operational Dashboard & Investigation Workspace",
       "description": "Comprehensive operations console featuring aggregated health cards, filterable service tables, active alert lists, acknowledgement actions, and rule configuration.",
       "endpoints": [
-        "GET /api/v1/support/health-monitoring/catalog",
-        "GET /api/v1/support/health-monitoring/dashboard/summary",
-        "GET /api/v1/support/health-monitoring/services",
-        "GET /api/v1/support/health-monitoring/services/{serviceId}",
-        "POST /api/v1/support/health-monitoring/services/probe",
-        "POST /api/v1/support/health-monitoring/services",
-        "GET /api/v1/support/health-monitoring/alerts",
-        "GET /api/v1/support/health-monitoring/alerts/{alertId}",
-        "POST /api/v1/support/health-monitoring/alerts/{alertId}/acknowledge",
-        "POST /api/v1/support/health-monitoring/alerts/{alertId}/resolve",
-        "POST /api/v1/support/health-monitoring/alerts/{alertId}/suppress",
-        "GET /api/v1/support/health-monitoring/rules",
-        "POST /api/v1/support/health-monitoring/rules",
-        "PUT /api/v1/support/health-monitoring/rules/{ruleId}"
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "GET [api-route-redacted]",
+        "POST [api-route-redacted]",
+        "PUT [api-route-redacted]"
       ]
     }
   ],
@@ -174,7 +174,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/observability/controller/SupportHealthMonitoringController.java`
-  - Endpoints: /api/v1/support/health-monitoring/api/v1/support/health-monitoring, /api/v1/support/health-monitoring/catalog, /api/v1/support/health-monitoring/dashboard/summary, /api/v1/support/health-monitoring/services, /api/v1/support/health-monitoring/services/{serviceId}, /api/v1/support/health-monitoring/services/probe, /api/v1/support/health-monitoring/alerts, /api/v1/support/health-monitoring/alerts/{alertId}, /api/v1/support/health-monitoring/alerts/{alertId}/acknowledge, /api/v1/support/health-monitoring/alerts/{alertId}/resolve, /api/v1/support/health-monitoring/alerts/{alertId}/suppress, /api/v1/support/health-monitoring/alerts/{alertId}/events, /api/v1/support/health-monitoring/rules, /api/v1/support/health-monitoring/rules/{ruleId}, /api/v1/support/health-monitoring/rules/{ruleId}/evaluate
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getServices, getService, probeService, registerService, getAlerts, getAlert, acknowledgeAlert, resolveAlert, suppressAlert, getAlertEvents, getRules, getRule, createRule, updateRule, evaluateRule
 - `src/main/java/com/hyrrapp/common/observability/entity/SupportAlertLifecycleEventEntity.java`
 - `src/main/java/com/hyrrapp/common/observability/entity/SupportAlertOccurrenceEntity.java`

@@ -49,6 +49,73 @@ import jakarta.annotation.PostConstruct;
 @Service
 @RequiredArgsConstructor
 public class IdentityAuthService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy policy;
+    @org.springframework.beans.factory.annotation.Autowired private IdentityFactors factors;
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.Passkeys passkeys;
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<org.springframework.data.redis.core.StringRedisTemplate> redisProvider;
+
+    private boolean forceChallenge(IdentityUser user) {
+        return policy != null && policy.challenge(user.getId(), user.getRole(), user.isTwoFactorEnabled(), user.getFailedAuthCount());
+    }
+
+    private String method(IdentityUser user) {
+        if (policy != null && policy.active(user.getId(), "WEBAUTHN")) return "WEBAUTHN";
+        if (policy != null && policy.active(user.getId(), "TOTP")) return "TOTP";
+        return "EMAIL_OTP";
+    }
+
+    private String loginKey(String token) {
+        if (token == null || !token.matches("(?:mfa_)?[A-Za-z0-9_-]{43}")) throw new BadRequestException("Sign in again.");
+        return "hirr:auth:identity:challenge:" + com.hyrrapp.mfa.Passkeys.digest(token);
+    }
+
+    private AuthResponse strongChallenge(IdentityUser user) {
+        String token = "mfa_" + org.springframework.security.web.webauthn.api.Bytes.random().toBase64UrlString();
+        rememberChallenge(user, token);
+        return AuthResponse.builder().requiresTwoFactor(true).tempToken(token).twoFactorEmail(maskEmail(user.getEmail()))
+                .twoFactorMethod(method(user)).build();
+    }
+
+    private void rememberChallenge(IdentityUser user, String token) {
+        String value = user.getId() + ":" + user.getCredentialVersion();
+        if (!Boolean.TRUE.equals(redisProvider.getObject().opsForValue().setIfAbsent(loginKey(token), value,
+                java.time.Duration.ofMinutes(5)))) throw new BadRequestException("Sign in again.");
+    }
+
+    private IdentityUser pending(String token, boolean consume) {
+        var values = redisProvider.getObject().opsForValue();
+        String key = loginKey(token);
+        String value = consume ? values.getAndDelete(key) : values.get(key);
+        if (value == null) throw new BadRequestException("Sign in again.");
+        var user = userRepository.findByIdForUpdate(Long.parseLong(value.split(":")[0])).orElseThrow();
+        if (!user.isEnabled() || !user.isTwoFactorEnabled() || (user.getLockedUntil() != null
+                && user.getLockedUntil().isAfter(java.time.LocalDateTime.now())) || !value.equals(user.getId() + ":" + user.getCredentialVersion()))
+            throw new BadRequestException("Sign in again.");
+        return user;
+    }
+
+    @Transactional
+    public com.hyrrapp.mfa.Passkeys.Ceremony beginPasskey(String token, String origin) {
+        if (token == null || !token.startsWith("mfa_")) throw new BadRequestException("Sign in again.");
+        var user = pending(token, false);
+        return passkeys.begin(new com.hyrrapp.mfa.Passkeys.Account(user.getId(), user.getCredentialVersion()), "login:" + token, origin);
+    }
+
+    @Transactional
+    public AuthResponse verifyPasskey(String token, String origin, String id, tools.jackson.databind.JsonNode credential, HttpServletRequest request) {
+        var user = pending(token, true);
+        passkeys.finish(new com.hyrrapp.mfa.Passkeys.Account(user.getId(), user.getCredentialVersion()), "login:" + token, origin, id, credential);
+        return issueAfterMfa(user, request);
+    }
+
+    @Transactional
+    public AuthResponse verifyRecoveryAndIssueToken(String token, String code, HttpServletRequest request) {
+        var user = pending(token, true);
+        policy.guardFallback(user.getId(), user.getRole(), true);
+        if (!factors.consumeRecoveryCode(user.getId(), code)) throw new BadRequestException("Sign in again.");
+        return issueAfterMfa(user, request);
+    }
+
 
     private final IdentityUserRepository userRepository;
     private final IdentityAuditRecorder auditRecorder;
@@ -201,8 +268,10 @@ public class IdentityAuthService {
             throw new UnauthorizedException("User account is disabled or expired");
         }
 
-        if (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), httpRequest)) {
+        if (forceChallenge(user) || (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), httpRequest))) {
+            if (!"EMAIL_OTP".equals(method(user))) return strongChallenge(user);
             IdentityOtpService.LoginChallenge challenge = otpService.issueLoginChallenge(user);
+            if (factors != null && factors.isEnabled()) rememberChallenge(user, challenge.tempToken());
             recordAudit("2FA_INITIATED", identifier, "SUCCESS", "2FA challenge required", getClientIp(httpRequest));
             return AuthResponse.twoFactorRequired(challenge.tempToken(), challenge.maskedEmail());
         }
@@ -223,8 +292,10 @@ public class IdentityAuthService {
     @Transactional
     public AuthResponse loginWithExternalIdentity(IdentityUser user, HttpServletRequest request) {
         if (user == null || !user.isEnabled()) throw new UnauthorizedException("User account is disabled or expired");
-        if (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), request)) {
+        if (forceChallenge(user) || (user.isTwoFactorEnabled() && !trustedDeviceService.isTrusted(user.getId(), request))) {
+            if (!"EMAIL_OTP".equals(method(user))) return strongChallenge(user);
             IdentityOtpService.LoginChallenge challenge = otpService.issueLoginChallenge(user);
+            if (factors != null && factors.isEnabled()) rememberChallenge(user, challenge.tempToken());
             recordAudit("2FA_INITIATED", user.getEmail(), "SUCCESS", "2FA challenge required", getClientIp(request));
             return AuthResponse.twoFactorRequired(challenge.tempToken(), maskEmail(user.getEmail()));
         }
@@ -241,7 +312,17 @@ public class IdentityAuthService {
 
     @Transactional(noRollbackFor = BadRequestException.class)
     public AuthResponse verifyTwoFactor(String tempToken, String code, HttpServletRequest httpRequest) {
-        IdentityUser user = otpService.verifyLoginChallenge(tempToken, code);
+        boolean strong = tempToken != null && tempToken.startsWith("mfa_");
+        IdentityUser user = strong ? pending(tempToken, true) : otpService.verifyLoginChallenge(tempToken, code);
+        if (!strong && factors != null && factors.isEnabled() && !pending(tempToken, true).getId().equals(user.getId()))
+            throw new BadRequestException("Sign in again.");
+        if (policy != null) policy.guardFallback(user.getId(), user.getRole(), false);
+        if (strong ? !"TOTP".equals(method(user)) || !factors.verifyTotpAndConsume(user.getId(), code)
+                : !"EMAIL_OTP".equals(method(user))) throw new BadRequestException("Sign in again.");
+        return issueAfterMfa(user, httpRequest);
+    }
+
+    private AuthResponse issueAfterMfa(IdentityUser user, HttpServletRequest httpRequest) {
         userRepository.recordSuccessfulAuthentication(user.getId(), java.time.LocalDateTime.now());
         IdentityUserPrincipal principal = IdentityUserPrincipal.create(user);
         IdentityRefreshTokenService.IssuedRefreshCredential refreshCredential =
@@ -300,11 +381,12 @@ public class IdentityAuthService {
     public TwoFactorStatusResponse beginDisableTwoFactor(String email, String currentPassword, HttpServletRequest request) {
         IdentityUser user = findTwoFactorUserForUpdate(email);
         requireTwoFactorManageable(user);
+        if (policy != null) policy.guardDisable(user.getId(), user.getRole());
         if (!user.isTwoFactorEnabled()) {
             throw new BadRequestException("Two-factor authentication is already disabled.");
         }
         verifyCurrentPassword(user, currentPassword);
-        otpService.sendTwoFactorDisableCode(user);
+        if ("EMAIL_OTP".equals(method(user))) otpService.sendTwoFactorDisableCode(user);
         return twoFactorStatus(user);
     }
 
@@ -312,10 +394,15 @@ public class IdentityAuthService {
     public TwoFactorStatusResponse confirmDisableTwoFactor(String email, String code, HttpServletRequest request) {
         IdentityUser user = findTwoFactorUserForUpdate(email);
         requireTwoFactorManageable(user);
+        if (policy != null) policy.guardDisable(user.getId(), user.getRole());
         if (!user.isTwoFactorEnabled()) {
             throw new BadRequestException("Two-factor authentication is already disabled.");
         }
-        otpService.verifyTwoFactorDisableCode(user, code);
+        if ("TOTP".equals(method(user))) {
+            if (!factors.verifyTotpAndConsume(user.getId(), code)) throw new BadRequestException("Authenticator code required.");
+            factors.revokeAllTotpForUser(user.getId());
+        } else otpService.verifyTwoFactorDisableCode(user, code);
+        if (factors != null) factors.clearRecovery(user.getId());
         user.setTwoFactorEnabled(false);
         invalidateSessionsAfterTwoFactorChange(user, "TWO_FACTOR_DISABLED");
         userRepository.save(user);

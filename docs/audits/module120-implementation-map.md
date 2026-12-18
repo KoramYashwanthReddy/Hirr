@@ -523,7 +523,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/closure/controller/SupportRoadmapClosureController.java`
-  - Endpoints: /api/v1/support/roadmap-closure/api/v1/support/roadmap-closure, /api/v1/support/roadmap-closure/catalog, /api/v1/support/roadmap-closure/scorecard, /api/v1/support/roadmap-closure/roadmap-status, /api/v1/support/roadmap-closure/release-gates, /api/v1/support/roadmap-closure/release-gates/evaluate, /api/v1/support/roadmap-closure/release-decisions, /api/v1/support/roadmap-closure/closure-summary, /api/v1/support/roadmap-closure/certify-closure, /api/v1/support/roadmap-closure/audits
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getScorecard, getRoadmapStatus, getReleaseGates, evaluateReleaseGate, getReleaseDecisions, submitReleaseDecision, getClosureSummary, certifyRoadmapClosure, getAuditLedger
 - `src/main/java/com/hyrrapp/common/closure/entity/SupportClosureAuditEntity.java`
   - Methods: onPrePersist

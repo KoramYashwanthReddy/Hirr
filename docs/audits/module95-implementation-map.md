@@ -101,7 +101,7 @@
 - `src/main/java/com/hyrrapp/modules/support/monitoring/adapter/WorkflowAutomationSourceAdapter.java`
   - Methods: getSource, findExecutions, findExecutionById, getTimelineEvents, supportsRecovery, executeRecovery
 - `src/main/java/com/hyrrapp/modules/support/monitoring/controller/AutomationMonitoringController.java`
-  - Endpoints: /api/v1/support/monitoring/api/v1/support/monitoring, /api/v1/support/monitoring/dashboard, /api/v1/support/monitoring/executions, /api/v1/support/monitoring/executions/{source}/{id}, /api/v1/support/monitoring/timeline, /api/v1/support/monitoring/investigations, /api/v1/support/monitoring/investigations/{id}, /api/v1/support/monitoring/investigations/{id}/notes, /api/v1/support/monitoring/investigations/{id}/resolve, /api/v1/support/monitoring/investigations/{id}/reopen, /api/v1/support/monitoring/recovery
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getDashboardMetrics, getUnifiedExecutions, getExecutionById, getExecutionTimeline, createInvestigation, getInvestigations, getInvestigationById, updateInvestigation, addNote, resolveInvestigation, reopenInvestigation, executeRecovery
 - `src/main/java/com/hyrrapp/modules/support/monitoring/entity/AutomationInvestigationEntity.java`
   - Methods: onPrePersist, onPreUpdate

@@ -52,6 +52,7 @@ import static com.hyrrapp.common.iam.pam.PrivilegedAccessModels.*;
 
 @Service
 public class PrivilegedAccessService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.common.iam.service.StepUpBinding stepBinding;
     private static final int MAX_PAGE_SIZE = 100;
     private static final int SCHEDULER_BATCH_SIZE = 100;
     private static final String SCHEDULER_LOCK_KEY = "IAM_PRIVILEGED_SESSION_EXPIRATION";
@@ -369,7 +370,8 @@ public class PrivilegedAccessService {
 
         Instant now = clock.instant();
         String expectedScope = policy.expectedStepUpScope(session.getId(), session.getIntentDigest());
-        StepUpAuthorizationEntity stepUp = stepUpRepo.findById(input.stepUpToken().trim())
+        StepUpAuthorizationEntity stepUp = stepUpRepo.findById(stepBinding == null ? input.stepUpToken().trim()
+                : stepBinding.storageKey(input.stepUpToken().trim()))
                 .orElseThrow(() -> new AccessDeniedException("Step-up authentication token was not found"));
         if (!issuer.getId().equals(stepUp.getUserId())) {
             throw new AccessDeniedException("Step-up token does not belong to the activating issuer");

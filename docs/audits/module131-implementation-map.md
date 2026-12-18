@@ -218,7 +218,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/accessibility/controller/AccessibilityComplianceController.java`
-  - Endpoints: /api/v1/support/accessibility/api/v1/support/accessibility, /api/v1/support/accessibility/catalog, /api/v1/support/accessibility/summary, /api/v1/support/accessibility/rules, /api/v1/support/accessibility/rules/{ruleId}, /api/v1/support/accessibility/evaluations, /api/v1/support/accessibility/evaluations/{evaluationId}, /api/v1/support/accessibility/evaluations/scan, /api/v1/support/accessibility/issues, /api/v1/support/accessibility/issues/{issueId}, /api/v1/support/accessibility/issues/{issueId}/remediate, /api/v1/support/accessibility/issues/{issueId}/verify, /api/v1/support/accessibility/preferences/{username}, /api/v1/support/accessibility/preferences, /api/v1/support/accessibility/audit-ledger
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getSummary, getAllRules, getRuleById, getAllEvaluations, getEvaluationById, runScan, getAllIssues, getIssueById, createIssue, remediateIssue, verifyIssue, getUserPreference, saveUserPreference, getAuditLedger
 - `src/main/java/com/hyrrapp/common/accessibility/entity/AccessibilityAuditLedgerEntity.java`
 - `src/main/java/com/hyrrapp/common/accessibility/entity/AccessibilityAuditRuleEntity.java`

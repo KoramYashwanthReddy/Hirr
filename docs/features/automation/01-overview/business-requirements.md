@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: automation
+# Business requirement evidence: automation
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L31 — @RequestMapping({"/api/admin/automations", "/api/admin/automation", "/api/app/admin/automations", "/api/app/admin/automation", "/api/super-admin/automations", "/api/super-admin/automation", "/api/super-admin/automation/rules", "/api/superadmin/automations", "/api/superadmin/automation"})
+- src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L31 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L38 — @GetMapping
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L44 — @GetMapping("/stats")
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L50 — @GetMapping("/{id}")
@@ -14,7 +14,7 @@ No authoritative product requirements were verified. Controller mappings below a
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L86 — @DeleteMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L92 — @GetMapping("/executions")
 - src/main/java/com/hyrrapp/modules/automation/controller/AdminAutomationController.java:L100 — @PostMapping("/executions/{id}/retry")
-- src/main/java/com/hyrrapp/modules/automation/controller/WorkflowController.java:L26 — @RequestMapping("/api/v1/workflows")
+- src/main/java/com/hyrrapp/modules/automation/controller/WorkflowController.java:L26 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/automation/controller/WorkflowController.java:L51 — @GetMapping("/catalog")
 - src/main/java/com/hyrrapp/modules/automation/controller/WorkflowController.java:L61 — @GetMapping
 - src/main/java/com/hyrrapp/modules/automation/controller/WorkflowController.java:L67 — @GetMapping("/{id}")

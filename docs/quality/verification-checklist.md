@@ -48,7 +48,7 @@ A diagnostic pre-cutover full non-Docker run was started, then stopped before co
 
 ### Jobs form cutover checkpoint (2026-12-14)
 
-Company form routes stay on the monolith when the gateway Jobs cutover is enabled. Both `/api/company/{companyId}/forms/**` and `/api/v1/company/{companyId}/forms/**` target core because `POST /forms` can create a reusable company template without a job ID. The gateway route test passed **11 tests, 0 failures, 0 errors**.
+Company form routes stay on the monolith when the gateway Jobs cutover is enabled. Company-scoped form routes target core because reusable company templates can be created without a job ID. The gateway route test passed **11 tests, 0 failures, 0 errors**.
 
 The monolith and isolated Jobs-service published-form readers now prefer `job_postings.form_schema` version snapshots. Submission validation accepts a version ID from the requested job's snapshot and rejects an ID absent from a populated snapshot. The monolith form validation class passed **15 tests, 0 failures, 0 errors**; the Jobs-service form integration class passed **16 tests, 0 failures, 0 errors**; the Jobs-service reactor passed **46 tests, 0 failures, 0 errors** before the new test case and passed its targeted integration class after it. Legacy form repositories remain as transitional fallbacks and writers, so Batch 1 and the zero-reference gate are **not complete**. No V1_55 migration exists.
 

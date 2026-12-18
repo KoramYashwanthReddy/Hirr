@@ -14,9 +14,9 @@ The current permission registry reports discovered/unverified and non-grantable 
 
 ## Endpoints
 
-- `POST /api/v1/effective-permissions/resolve`
-- `POST /api/v1/effective-permissions/evaluate`
-- `POST /api/v1/effective-permissions/shadow-evaluate`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
+- `POST [api-route-redacted]`
 
 The authenticated actor is the trusted source of identity. Client-supplied role lists, permission lists, tenant memberships and scope identifiers are not trusted. Subject inspection is limited to the subject itself or a global administrator; company evaluation requires verified tenant membership.
 

@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecurityService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.common.iam.service.StepUpBinding stepBinding;
 
     private static final int MAX_JIT_DURATION_HOURS = 4;
 
@@ -130,21 +131,10 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new UnauthorizedException("Authentication is required");
         }
 
-        String authToken = "STEPUP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+        // Initiation cannot create a spendable authorization.
+        String authToken = "STEPUP-" + UUID.randomUUID();
         Instant now = Instant.now();
-        Instant expiresAt = now.plus(15, ChronoUnit.MINUTES);
-
-        StepUpAuthorizationEntity entity = StepUpAuthorizationEntity.builder()
-                .authToken(authToken)
-                .userId(principal.getId())
-                .userEmail(principal.getUsername())
-                .operationScope(operationScope != null ? operationScope : "PRIVILEGED_OP")
-                .verifiedAt(now)
-                .expiresAt(expiresAt)
-                .consumed(false)
-                .build();
-
-        stepUpAuthorizationRepository.save(entity);
+        Instant expiresAt = now.plus(5, ChronoUnit.MINUTES);
 
         recordSecurityAudit("STEP_UP_REAUTH_INITIATED", principal.getId(), principal.getUsername(),
                 principal.getId(), principal.getUsername(), operationScope, "CHALLENGED",
@@ -157,7 +147,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 .operationScope(operationScope)
                 .verifiedAt(now)
                 .expiresAt(expiresAt)
-                .validitySeconds(900)
+                .validitySeconds(300)
                 .build();
     }
 
@@ -175,10 +165,6 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", principal.getId()));
 
-        // A step-up success must be backed by an approved verifier.  Do not
-        // treat a syntactically plausible OTP (or a test value) as evidence.
-        // OTP/TOTP/WebAuthn support must be wired to its own verifier before
-        // it can be offered for this flow.
         boolean verified = passwordEncoder.matches(request.getCredential(), user.getPassword());
 
         if (!verified) {
@@ -188,12 +174,13 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
             throw new AccessDeniedException("Invalid credentials for step-up reauthentication challenge");
         }
 
-        String authToken = "STEPUP-VERIFIED-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+        if (stepBinding != null) stepBinding.verify(principal.getId(), request.getOperationScope(), request.getProof());
+        String authToken = "STEPUP-VERIFIED-" + org.springframework.security.web.webauthn.api.Bytes.random().toBase64UrlString();
         Instant now = Instant.now();
-        Instant expiresAt = now.plus(15, ChronoUnit.MINUTES);
+        Instant expiresAt = now.plus(5, ChronoUnit.MINUTES);
 
         StepUpAuthorizationEntity entity = StepUpAuthorizationEntity.builder()
-                .authToken(authToken)
+                .authToken(stepBinding == null ? authToken : stepBinding.storageKey(authToken))
                 .userId(principal.getId())
                 .userEmail(principal.getUsername())
                 .operationScope(request.getOperationScope())
@@ -216,7 +203,7 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 .operationScope(request.getOperationScope())
                 .verifiedAt(now)
                 .expiresAt(expiresAt)
-                .validitySeconds(900)
+                .validitySeconds(300)
                 .build();
     }
 
@@ -498,13 +485,13 @@ public class AdvancedIdentitySecurityServiceImpl implements AdvancedIdentitySecu
                 throw new AccessDeniedException("Step-up reauthentication is required for operation: " + operationCode);
             }
 
-            StepUpAuthorizationEntity token = stepUpAuthorizationRepository.findByAuthToken(stepUpToken)
+            StepUpAuthorizationEntity token = stepUpAuthorizationRepository.findByAuthToken(stepBinding == null ? stepUpToken : stepBinding.storageKey(stepUpToken))
                     .orElseThrow(() -> new AccessDeniedException("Step-up authorization token is invalid or non-existent"));
 
             if (!token.isValid()) {
                 recordSecurityAudit("STEP_UP_TOKEN_INVALID", actor.getId(), actor.getUsername(),
                         targetUserId, null, operationCode, "DENIED",
-                        "Supplied step-up token " + stepUpToken + " is expired or already consumed");
+                        "Supplied step-up token is expired or already consumed");
                 throw new AccessDeniedException("Step-up authorization token is invalid, expired, or already consumed");
             }
 

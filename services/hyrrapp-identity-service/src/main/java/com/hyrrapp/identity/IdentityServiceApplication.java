@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.util.Map;
 
-@SpringBootApplication(scanBasePackages = {"com.hyrrapp.identity", "com.hyrrapp.common"})
+@SpringBootApplication(scanBasePackages = {"com.hyrrapp.identity", "com.hyrrapp.common", "com.hyrrapp.mfa"})
 @EnableScheduling
 public class IdentityServiceApplication {
 

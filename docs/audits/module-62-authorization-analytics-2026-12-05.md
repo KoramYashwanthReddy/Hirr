@@ -4,7 +4,7 @@ Date: 2026-12-05. Status: **in progress**.
 
 ## Implemented
 
-- `GET /api/v1/iam/analytics/authorization-activity` reads the existing Module 61 `app_audit_platform_events` ledger. It aggregates recorded `AUTHORIZATION` events by outcome, UTC day, and source component for a bounded date range. The response includes the latest matching record time and a coverage state. It does not infer the number of authorization requests that were never recorded.
+- `GET [api-route-redacted]` reads the existing Module 61 `app_audit_platform_events` ledger. It aggregates recorded `AUTHORIZATION` events by outcome, UTC day, and source component for a bounded date range. The response includes the latest matching record time and a coverage state. It does not infer the number of authorization requests that were never recorded.
 - Platform governance readers may query across companies. Company owners and administrators must pass a company ID and satisfy `TenantAuthorizationService.requireTenantRole` for that company. HTTP route protection and service checks both apply.
 - The existing access risk workspace shows the recorded activity with date controls, summary counts, daily bars, source breakdown, and loading, empty, error, and retry states. The page explicitly labels these as audit events with incomplete decision telemetry.
 - `V1_47__index_authorization_audit_activity.sql` adds a partial company/date index for `AUTHORIZATION` events. The compatibility baseline in `db/schema.sql` includes the same index.

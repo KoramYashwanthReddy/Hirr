@@ -1,8 +1,8 @@
-﻿# webhook mapping source index
+# webhook mapping source index
 
 Mapping source lines 17, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L15 — @RequestMapping("/api/webhooks")
+- src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L15 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L20 — @GetMapping("/events")
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L22 — @PostMapping
 - src/main/java/com/hyrrapp/modules/webhook/controller/WebhookEndpointController.java:L24 — @GetMapping

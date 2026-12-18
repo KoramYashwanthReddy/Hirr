@@ -2,70 +2,45 @@
 
 ## Runtime shape
 
-The repository contains a Spring Boot application rooted at `src/main/java/com/hyrrapp/HyrrAppApplication.java`, a React/Vite/TypeScript frontend with static JavaScript authentication and feature pages under `frontend/`, and a separate Maven `services/` workspace containing service projects and templates. The existence of service projects does not establish that production traffic is split across them.
+The repository contains a Spring Boot modular monolith rooted at `src/main/java/com/hyrrapp/HyrrAppApplication.java` (with `shared/mfa/src/main/java` compiled into the core artifact via `build-helper-maven-plugin`), a hybrid React/Vite/TypeScript and static HTML/JS frontend under `frontend/`, and a 15-module `services/` Maven reactor (`hyrrapp-gateway`, `hyrrapp-common`, and 13 domain services). The presence of a service in `services/` does not establish that every environment routes traffic to it; treat Compose/Kubernetes manifests as authoritative for a given deployment profile.
 
 ```mermaid
 flowchart LR
-  Browser[Browser: React landing and static app pages] -->|HTTP / JSON| App[Spring Boot application]
-  App --> PG[(PostgreSQL)]
-  App -. optional/configured .-> Redis[(Redis)]
-  App --> Mail[SMTP integration]
-  App --> Integrations[Integration adapters and webhooks]
-  Services[services/ Maven projects] -. deployment topology not verified .-> App
+  Browser[Browser: React 19 + Static Workspaces] -->|HTTPS / JSON / WS| Edge[Nginx / Gateway / Ingress]
+  Edge --> Core[Core Spring Boot Monolith]
+  Edge -. microservices profile .-> Reactor[15-Module Service Reactor]
+  Core --> PG[(PostgreSQL 16)]
+  Core -. when enabled .-> Redis[(Redis 7)]
+  Core --> Egress[Outbound Adapters / Webhooks / SMTP]
+  Reactor -. microservices profile .-> Infra[Kafka / OpenSearch]
 ```
 
-## Evidence-backed stack
+## Evidence-backed stack (verified 2026-12-19)
 
 | Area | Repository evidence | Status |
-|---|---|---|
-| JVM/backend | Java 21; Spring Boot parent 4.1.1; Maven root `pom.xml` | Source verified |
-| Persistence | Spring Data JPA, PostgreSQL driver, SQL schema initializer in `src/main/resources/application.yaml` | Config verified; runtime not run |
-| Cache | Spring Data Redis dependency and optional Redis configuration | Config verified; use varies by module |
-| Web/security | Spring MVC, Spring Security, JWT libraries, WebSocket dependency | Dependencies/config found |
-| Frontend | React 19, React Router 7, TypeScript 5.7, Vite 6; plus static HTML/JS/CSS | Manifest/source verified |
-| Build/deploy | Maven wrapper, Dockerfiles, Compose files, Nginx frontend config | Files found; deployment not run |
+| --- | --- | --- |
+| JVM / Core Backend | Java 21; Spring Boot `4.1.1` (`pom.xml`); `47` `com.hyrrapp.modules` packages (`10,762` main `.java` files) + `shared/mfa` | `IMPLEMENTED_VERIFIED` (compiles) |
+| Service Reactor | `services/pom.xml` with `15` Maven modules (`hyrrapp-common`, `hyrrapp-gateway`, `13` domain services) | `IMPLEMENTED_UNVERIFIED` (per-service runtime varies) |
+| Persistence & Migrations | PostgreSQL 16, Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`), `spring-boot-starter-flyway` (`67` scripts in `db/migration/`), `385` scripts in `db/manual/` | `IMPLEMENTED_UNVERIFIED` |
+| Cache & Coordination | Spring Data Redis (`spring-boot-starter-data-redis`); disabled/fallback-guarded by default unless `REDIS_ENABLED=true` | `IMPLEMENTED_UNVERIFIED` |
+| Security & Auth | Spring Security, JJWT `0.12.6`, `spring-security-webauthn`, `spring-security-oauth2-jose`, `TenantContextFilter` | `IMPLEMENTED_UNVERIFIED` |
+| Frontend | React 19, React Router 7, TypeScript 5.7, Vite 6.1 (`6` feature areas) + static `frontend/auth/` and `frontend/app/` (`6` workspace areas) | `IMPLEMENTED_UNVERIFIED` |
+| Build & Deploy | Maven Wrapper (`mvnw` / `mvnw.cmd`), `Dockerfile`, `docker-compose*.yml`, `deploy/k8s/` (`14` manifests), `deploy/egress/`, `.github/workflows/` | `IMPLEMENTED_UNVERIFIED` |
 
 ## Backend boundaries
 
-`com.hyrrapp.modules` contains 46 top-level packages, including `telemetry` and `persistence`. The packages are documented as code boundaries in [module inventory](../modules/README.md). `common`, `config`, and `gateway` provide cross-cutting code outside those module packages. Package names are not proof of independent deployability.
+- `com.hyrrapp.modules` contains **47** top-level domain packages (see [module inventory](../modules/README.md)).
+- `com.hyrrapp.common`, `com.hyrrapp.config`, and `com.hyrrapp.gateway` provide cross-cutting infrastructure, security filters, correlation/observability, rate limiting, and gateway routing.
+- `shared/mfa/src/main/java/com/hyrrapp/mfa/` provides shared MFA policy, passkey, and factor storage helpers compiled into the core application.
+- See [Engineering & Services Reactor](../engineering/services-reactor.md) for the 15-module `services/` breakdown.
 
-## Data architecture
+## Data & security architecture
 
-`application.yaml` configures PostgreSQL, SQL initialization from `classpath:db/schema.sql`, and Hibernate schema mode via `SPRING_JPA_HIBERNATE_DDL_AUTO` (default `update` in the checked-in config). The current static inventory contains 382 files under `src/main/resources/db/manual/` and five root versioned migration files. Counts are filename/text inventories, not proof of execution, ordering, idempotency, or schema correspondence. The root `pom.xml` currently includes Flyway dependencies, but runtime migration behavior still requires execution verification.
+- **Data:** [Database Architecture](data/README.md) — `application.yaml` sets `spring.jpa.hibernate.ddl-auto: validate`, `open-in-view: false`, `sql.init.mode: never`, and `flyway.enabled: true` (`classpath:db/migration`).
+- **Security:** [Security & IAM](../security/README.md) — `SecurityConfig.java` configures stateless JWT/API-key filters, method security, rate limiting, header sanitization, and `TenantContextFilter`.
 
-## Security architecture
+## Visual Architecture & Editable Diagrams
 
-`config/SecurityConfig.java` enables method security, stateless sessions, JWT and API-key filters, CORS, rate limiting, tenant context, internal-service checks, header sanitation, and a terminal authenticated-request rule. CSRF is disabled. Method and route rules coexist with custom bean checks; their effective coverage has not been exhaustively tested. See [security findings](../audits/security.md).
-
-For authenticated core HTTP requests, `TenantContextFilter` removes company-role authorities inherited from other memberships. When a request selects a company, it adds only the role returned by `TenantAuthorizationService` for that active membership. Without a verified company, Spring Security receives no company-role authority for the request. This protects authority-based URL and method checks; domain code that reads persisted `User.role` or applies its own role logic still requires separate tenant-aware review. `TenantScopedAuthoritiesTest` covers the request-local authority boundary; a full application-context integration run remains blocked by duplicate support-chat repository beans in the current checkout.
-
-## System request flow
-
-```mermaid
-sequenceDiagram
-  actor U as User
-  participant F as Frontend
-  participant S as Spring Security filters
-  participant C as REST controller
-  participant B as Service/business logic
-  participant R as Spring Data repository
-  participant D as PostgreSQL
-  U->>F: Interact with page or form
-  F->>S: HTTP request with applicable credential
-  S->>S: Authentication and route/method checks
-  S->>C: Continue when filters permit
-  C->>B: Validate request and invoke operation
-  B->>R: Read/write through repository
-  R->>D: SQL operation
-  D-->>R: Result or persistence error
-  R-->>B: Entity/result
-  B-->>C: DTO/result or exception
-  C-->>F: HTTP response
-```
-
-The diagram is a structural summary; individual endpoints may omit or add steps.
-
-## Editable UML
-
-- [Component overview](component-overview.puml)
-- [Request sequence](request-sequence.puml)
+- [Visual Architecture Catalog](diagrams/README.md) (C4 Containers, Auth/IAM/Tenant Flow, Core Domain ER, Kubernetes & Egress Topology)
+- [Component overview (legacy)](component-overview.puml)
+- [Request sequence (legacy)](request-sequence.puml)

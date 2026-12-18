@@ -1,8 +1,8 @@
-﻿# SUPER_ADMIN workflow in fraudgovernance
+# SUPER_ADMIN workflow in fraudgovernance
 
 Mapping candidates:
 
-- src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L21 — @RequestMapping("/api/v1/admin/referral-fraud-governance")
+- src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L21 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L32 — @GetMapping("/rules")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L43 — @GetMapping("/rules/{ruleCode}")
 - src/main/java/com/hyrrapp/modules/fraudgovernance/controller/FraudRuleGovernanceController.java:L52 — @PostMapping("/rules")

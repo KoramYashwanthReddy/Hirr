@@ -126,7 +126,7 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/security/controller/SupportSecurityHardeningController.java`
-  - Endpoints: /api/v1/support/security/api/v1/support/security, /api/v1/support/security/posture, /api/v1/support/security/findings, /api/v1/support/security/findings/{findingId}, /api/v1/support/security/findings/{findingId}/verify, /api/v1/support/security/events, /api/v1/support/security/evaluate-access, /api/v1/support/security/catalog
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getSecurityPosture, listSecurityFindings, getSecurityFinding, verifyFinding, listSecurityAuditEvents, evaluateAccess, getSecurityCatalog
 - `src/main/java/com/hyrrapp/modules/support/security/dto/EvaluateAccessRequest.java`
 - `src/main/java/com/hyrrapp/modules/support/security/dto/EvaluateAccessResponse.java`

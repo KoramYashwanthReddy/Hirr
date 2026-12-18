@@ -18,4 +18,4 @@ The canonical global enum is `com.hyrrapp.modules.auth.entity.Role`: `USER`, `AD
 
 ## Traceability boundary
 
-The feature/module catalog links each capability to package and controller evidence. Exhaustive requirement → role → endpoint → test traceability is `UNVERIFIED`; creating unsupported role combinations would misstate authorization. Each module page records discovered role annotations where present.
+See the [Requirements Traceability Matrix](traceability-matrix.md) for `REQ-0001`–`REQ-0010` source and verification mapping. Exhaustive requirement → role → endpoint → test traceability across all 699 controllers is `UNVERIFIED`; creating unsupported role combinations would misstate authorization. Each module page records discovered role annotations where present.

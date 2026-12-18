@@ -1,8 +1,8 @@
-﻿# dashboard frontend/backend evidence
+# dashboard frontend/backend evidence
 
 Mapping declarations:
 
-- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("/api/dashboard")
+- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L41 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L48 — @GetMapping("/applications")

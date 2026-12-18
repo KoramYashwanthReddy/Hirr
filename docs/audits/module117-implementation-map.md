@@ -152,7 +152,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/integration/controller/SupportE2EIntegrationTestingController.java`
-  - Endpoints: /api/v1/support/integration-testing/api/v1/support/integration-testing, /api/v1/support/integration-testing/catalog, /api/v1/support/integration-testing/dashboard/summary, /api/v1/support/integration-testing/suites, /api/v1/support/integration-testing/suites/{suiteId}, /api/v1/support/integration-testing/suites/{suiteId}/scenarios, /api/v1/support/integration-testing/suites/trigger, /api/v1/support/integration-testing/boundaries/health, /api/v1/support/integration-testing/boundaries/assert, /api/v1/support/integration-testing/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllSuites, getSuite, getSuiteScenarios, triggerSuite, getBoundaryHealth, executeBoundaryAssertion, getAuditEvents
 - `src/main/java/com/hyrrapp/common/integration/entity/SupportIntegrationTestAuditEntity.java`
 - `src/main/java/com/hyrrapp/common/integration/entity/SupportIntegrationTestScenarioEntity.java`

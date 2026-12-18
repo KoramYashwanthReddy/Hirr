@@ -1,15 +1,15 @@
-﻿# Functional entry-point evidence: calendar
+# Functional entry-point evidence: calendar
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L20 — @RequestMapping("/api/v1/calendar/admin")
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L20 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L26 — @GetMapping("/analytics")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L41 — @GetMapping("/audit-logs")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L51 — @GetMapping("/audit-logs/{id}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L61 — @GetMapping("/health")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L71 — @GetMapping("/export/analytics")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAdminController.java:L90 — @GetMapping("/export/audit-logs")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L21 — @RequestMapping({"/api/v1/calendar/analytics", "/api/calendar/analytics"})
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L21 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L27 — @GetMapping({"/overview", "/summary"})
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L37 — @GetMapping("/trends")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L47 — @GetMapping("/workload")
@@ -18,7 +18,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L77 — @GetMapping("/reports")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L87 — @GetMapping("/export")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAnalyticsController.java:L102 — @GetMapping("/metadata")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L25 — @RequestMapping({"/api/v1/calendar/automations", "/api/calendar/automations"})
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L25 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L31 — @GetMapping("/rules")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L41 — @GetMapping("/rules/{id}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L50 — @PostMapping("/rules")
@@ -32,7 +32,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L132 — @PostMapping("/executions/{id}/cancel")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L141 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAutomationController.java:L150 — @GetMapping("/catalog")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L19 — @RequestMapping("/api/v1/availability")
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L19 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L25 — @GetMapping("/working-hours")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L33 — @GetMapping("/working-hours/{userId}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L42 — @PutMapping("/working-hours")
@@ -52,7 +52,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L181 — @DeleteMapping("/slots/{slotId}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L190 — @PostMapping("/reserve")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarAvailabilityController.java:L200 — @PostMapping("/release/{interviewId}")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L22 — @RequestMapping({"/api/v1/calendar", "/api/calendar"})
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L22 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L30 — @GetMapping("/connections")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L38 — @DeleteMapping("/connections/{id}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L47 — @GetMapping("/connections/{id}/calendars")
@@ -71,7 +71,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L167 — @GetMapping("/events/{id}/ics")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L179 — @GetMapping("/{provider}/connect")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarConnectionController.java:L188 — @GetMapping("/{provider}/callback")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L28 — @RequestMapping("/api/v1/calendars")
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L28 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L35 — @GetMapping("/overview")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L43 — @GetMapping
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L54 — @GetMapping("/primary")
@@ -92,7 +92,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L235 — @GetMapping("/{id}/permissions")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L244 — @PostMapping("/{id}/permissions")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarCoreController.java:L255 — @DeleteMapping("/{id}/permissions/{permissionId}")
-- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarEventController.java:L17 — @RequestMapping("/api/v1/calendar-events")
+- src/main/java/com/hyrrapp/modules/calendar/controller/CalendarEventController.java:L17 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarEventController.java:L23 — @GetMapping("/{eventId}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarEventController.java:L32 — @PatchMapping("/{eventId}")
 - src/main/java/com/hyrrapp/modules/calendar/controller/CalendarEventController.java:L42 — @PutMapping("/{eventId}")

@@ -32,6 +32,7 @@ import java.util.Set;
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.JdbcFactors factors;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -156,6 +157,11 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException("New password cannot be the same as the current password");
         }
 
+        if (factors != null && factors.isEnabled()) {
+            var attributes = org.springframework.web.context.request.RequestContextHolder.currentRequestAttributes();
+            var http = ((org.springframework.web.context.request.ServletRequestAttributes) attributes).getRequest();
+            factors.authorize(user.getId(), http.getHeader("Origin"), "password", request.getProof());
+        }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setCredentialVersion(user.getCredentialVersion() + 1);
         user.setFailedAuthCount(0);

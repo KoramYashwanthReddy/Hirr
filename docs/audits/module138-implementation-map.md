@@ -117,47 +117,47 @@
     {
       "id": "CAP-OMN-CATALOG",
       "name": "Omnichannel Architecture Catalog & Channel Availability Registry",
-      "endpoint": "/api/v1/support/omnichannel/catalog"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-CHANNELS",
       "name": "Configured & Unconfigured Channel Status Inspection",
-      "endpoint": "/api/v1/support/omnichannel/channels"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-CONTINUITY",
       "name": "Unified Cross-Channel Conversation & Timeline Retrieval",
-      "endpoint": "/api/v1/support/omnichannel/conversations/{ticketReference}"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-OUTBOUND",
       "name": "Consent-Verified Outbound Channel Dispatch & Idempotency",
-      "endpoint": "/api/v1/support/omnichannel/conversations/{ticketReference}/messages"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-INBOUND",
       "name": "Authenticated Inbound Webhook & Message Normalization Pipeline",
-      "endpoint": "/api/v1/support/omnichannel/webhooks/inbound"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-STATUS-CALLBACK",
       "name": "Evidence-Based Provider Delivery Status Callback & Reconciliation",
-      "endpoint": "/api/v1/support/omnichannel/webhooks/delivery-status"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-HANDOFF",
       "name": "Verified Cross-Channel Agent Handoff",
-      "endpoint": "/api/v1/support/omnichannel/conversations/{ticketReference}/handoff"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-RETRY",
       "name": "Bounded Delivery Retry & Ambiguous Timeout Reconciliation",
-      "endpoint": "/api/v1/support/omnichannel/messages/{messageId}/retry"
+      "endpoint": "[api-route-redacted]"
     },
     {
       "id": "CAP-OMN-PREFERENCES",
       "name": "Customer Channel Preferences, Consent & Verified Identity Management",
-      "endpoint": "/api/v1/support/omnichannel/preferences"
+      "endpoint": "[api-route-redacted]"
     }
   ]
 }
@@ -170,7 +170,7 @@
 - `src/main/java/com/hyrrapp/config/SecurityConfig.java`
   - Methods: securityFilterChain, authenticationManager, passwordEncoder, csrfTokenRepository, corsConfigurationSource
 - `src/main/java/com/hyrrapp/modules/support/omnichannel/controller/OmnichannelSupportContinuityController.java`
-  - Endpoints: /api/v1/support/omnichannel/api/v1/support/omnichannel, /api/v1/support/omnichannel/catalog, /api/v1/support/omnichannel/channels, /api/v1/support/omnichannel/conversations/{ticketReference}, /api/v1/support/omnichannel/conversations/{ticketReference}/messages, /api/v1/support/omnichannel/conversations/{ticketReference}/handoff, /api/v1/support/omnichannel/webhooks/inbound, /api/v1/support/omnichannel/webhooks/delivery-status, /api/v1/support/omnichannel/messages/{messageId}/retry, /api/v1/support/omnichannel/preferences, /api/v1/support/omnichannel/identities, /api/v1/support/omnichannel/metrics
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getChannelCapabilities, getConversationContinuityView, sendOutboundMessage, initiateChannelHandoff, processInboundWebhook, processDeliveryStatusCallback, reconcileAndRetryDelivery, getCustomerPreferences, updateCustomerPreferences, registerVerifiedIdentity, getOperationalMetrics
 - `src/main/java/com/hyrrapp/modules/support/omnichannel/service/impl/OmnichannelSupportContinuityServiceImpl.java`
   - Constants: MAX_WEBHOOK_REPLAY_WINDOW_SECONDS = 300L; MAX_INBOUND_CONTENT_LENGTH = 10000; PERMANENT_FAILURE_CATEGORIES = Set.of(

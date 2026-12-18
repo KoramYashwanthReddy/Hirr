@@ -1,28 +1,37 @@
-# HirrApp repository documentation
+# HirrApp Enterprise Engineering Documentation
 
-This is the repository's sole documentation root. It describes the checked-out source as inspected on 2026-11-30. Findings use repository-relative evidence and distinguish static source inspection from executed verification. The current inventory contains 4,144 Markdown files and 986 PlantUML files under `docs/`; many feature/module pages are generated or historical and must not be treated as runtime proof.
+This is the authoritative engineering documentation root for **HirrApp** (`com.hyrrapp`), reconciled against the checked-out codebase on **2026-12-19**. Findings distinguish static source inspection from executed verification and never infer runtime behavior from filenames or roadmaps.
 
-## Start here
+> **Current repository inventory (2026-12-19):** 47 `com.hyrrapp.modules` packages (`10,762` main `.java` files, `883` `*Entity.java`, `699` `*Controller.java`, `1,170` `*Repository.java`, `1,385` test `.java` files), `shared/mfa`, `15` `services/` reactor modules, `67` Flyway SQL migrations (`db/migration/`), `385` manual SQL scripts (`db/manual/`), `6` React feature areas (`frontend/src/features/`), `6` legacy workspace areas (`frontend/app/`), `420` frontend `.mjs` test files, `4,250+` Markdown files, and `986+` PlantUML files under `docs/`.
 
-- [Architecture](architecture/README.md): runtime shape, code boundaries, data, security and integrations.
-- [Features](features/README.md): capabilities surfaced by backend controllers and frontend routes.
-- [Modules](modules/README.md): backend module packages and evidence inventory.
-- [Requirements and traceability](requirements/README.md): source-backed capabilities, roles and acceptance criteria.
-- [Audits](audits/README.md): findings, confidence and verification status.
-- [Quality](quality/README.md): tests found and commands/results.
-- [Operations](operations/README.md): configuration, build and deployment evidence.
-- [Standards](standards/README.md): evidence and status conventions used here.
-- [Glossary](glossary.md): repository terms.
-- [Documentation audit](audits/repository-documentation-audit-2026-11-30.md): current inventory, drift findings, and verification limits.
+## Canonical Documentation Map
 
-## Evidence boundary
+| Domain | Entry Point | Scope |
+| --- | --- | --- |
+| **Architecture & Diagrams** | [architecture/README.md](architecture/README.md) | System context, containers, 47 backend modules, hybrid frontend, editable `.puml` & Mermaid diagrams |
+| **APIs & Contracts** | [architecture/api-inventory.md](architecture/api-inventory.md) | High-level API boundary policy (concrete endpoint paths omitted) |
+| **Database & Migrations** | [architecture/data/README.md](architecture/data/README.md) | PostgreSQL 16, Flyway (`67` scripts), `db/manual/` (`385` scripts), `ddl-auto: validate`, `883` entities |
+| **Integrations & Events** | [architecture/integrations/README.md](architecture/integrations/README.md) | Webhooks, SSRF defense, SMTP, OAuth, calendar, payments, outbox/inbox, Kafka/OpenSearch |
+| **Security & IAM** | [security/README.md](security/README.md) | `SecurityConfig`, JJWT `0.12.6`, WebAuthn/TOTP (`shared/mfa`), `TenantContextFilter`, SSRF & egress hardening |
+| **Engineering & Services** | [engineering/README.md](engineering/README.md) | Developer onboarding, `15`-module `services/` reactor, Architecture Decision Records (ADRs) |
+| **Deployment & CI/CD** | [deployment/README.md](deployment/README.md) | Docker Compose profiles, Kubernetes (`deploy/k8s/`), egress proxy (`deploy/egress/`), GitHub Actions |
+| **Operations & Runbooks** | [operations/README.md](operations/README.md) | Configuration reference, health probes, incident troubleshooting, backup/recovery, rollback |
+| **Quality & Testing** | [quality/README.md](quality/README.md) | Backend (`1,385`), frontend (`420`), isolated DB/Redis runners, [verification checklist](quality/verification-checklist.md) |
+| **Requirements & Traceability** | [requirements/README.md](requirements/README.md) | Stable `REQ-*` identifiers, role vocabularies, [traceability matrix](requirements/traceability-matrix.md) |
+| **Compliance & Privacy** | [compliance/README.md](compliance/README.md) | Data protection, PII/financial boundaries, retention, secret/hygiene scanning, non-certification posture |
+| **Features & Modules** | [features/README.md](features/README.md) · [modules/README.md](modules/README.md) | Detailed per-feature and per-module generated/historical evidence catalogs |
+| **Audits & Standards** | [audits/README.md](audits/README.md) · [standards/README.md](standards/README.md) | Historical audit register (`85` files), evidence rules, [glossary](glossary.md) |
 
-Static counts and inventories are reproducible repository observations. A controller, entity, migration file, or test file proves that an artifact exists; it does not prove that a complete workflow works. Role combinations, end-to-end UX states, production deployment outcomes, runtime integration behavior, and full data relationships remain unverified unless linked to execution evidence. See [audit limits](audits/README.md).
+## Capability Classification Standard
 
-## Documentation maintenance rules
+All technical claims in this documentation use explicit evidence classifications:
+- **`IMPLEMENTED_VERIFIED`**: Present in source/config and backed by executed build, test, or runtime verification.
+- **`IMPLEMENTED_UNVERIFIED`**: Present in source/config/migrations; behavioral or end-to-end runtime verification not yet executed.
+- **`PARTIALLY_IMPLEMENTED`**: Core scaffolding or partial paths exist; remaining integration or migration steps are incomplete.
+- **`PLANNED` / `DEPRECATED` / `UNVERIFIED`**: Tracked explicitly without claiming production readiness.
 
-- Source code, configuration, migrations, and CI definitions are authoritative for implementation claims.
-- A document must label static inspection, executed verification, and unverified assumptions separately.
-- Update the owning index when adding or removing a feature, module, service, route, migration family, or verification command.
-- Do not describe a test, migration, service, or security control as working solely because a file or class exists.
-- Do not copy secrets, credentials, production identifiers, or private customer data into documentation.
+## Documentation Governance & Maintenance
+
+- Source code, `pom.xml`, `application*.yaml`, SQL migrations, and `.github/workflows/` are authoritative over prose.
+- Never copy secrets, credentials, production identifiers, or customer PII into documentation.
+- Run `.\scripts\audit\validate-docs.ps1` after documentation edits to verify links, Mermaid/PlantUML syntax, and secret hygiene.

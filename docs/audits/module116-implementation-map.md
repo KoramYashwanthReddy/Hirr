@@ -152,7 +152,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/workflow/controller/SupportWorkflowVerificationController.java`
-  - Endpoints: /api/v1/support/workflow-verification/api/v1/support/workflow-verification, /api/v1/support/workflow-verification/catalog, /api/v1/support/workflow-verification/dashboard/summary, /api/v1/support/workflow-verification/matrix, /api/v1/support/workflow-verification/matrix/{roleName}, /api/v1/support/workflow-verification/runs, /api/v1/support/workflow-verification/runs/{runId}, /api/v1/support/workflow-verification/runs/{runId}/records, /api/v1/support/workflow-verification/runs/trigger, /api/v1/support/workflow-verification/verify/role-access, /api/v1/support/workflow-verification/verify/ticket-lifecycle, /api/v1/support/workflow-verification/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getRoleMatrix, getRole, getAllRuns, getRun, getRunRecords, triggerVerificationRun, verifyRoleAccess, verifyTicketLifecycle, getAuditEvents
 - `src/main/java/com/hyrrapp/common/workflow/entity/SupportWorkflowExecutionRecordEntity.java`
   - Methods: prePersist

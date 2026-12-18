@@ -1,16 +1,16 @@
-﻿# Functional entry-point evidence: recruitment
+# Functional entry-point evidence: recruitment
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L93 — @GetMapping("/api/v1/recruitment/analytics/funnel")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L111 — @GetMapping("/api/v1/recruitment/analytics/offers")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L125 — @GetMapping("/api/v1/recruitment/analytics/interviews")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L143 — @GetMapping("/api/v1/recruitment/analytics/durations")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L156 — @GetMapping("/api/v1/recruitment/analytics/operations")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L167 — @GetMapping("/api/v1/recruitment/analytics/export")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L194 — @PostMapping("/api/v1/recruitment/analytics/reconcile")
-- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L209 — @GetMapping("/api/recruiter/analytics")
-- src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L25 — @RequestMapping("/api/v1/recruiter/calibration")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L93 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L111 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L125 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L143 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L156 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L167 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L194 — @PostMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/analytics/controller/RecruitmentAnalyticsController.java:L209 — @GetMapping("[api-route-redacted]")
+- src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L25 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L50 — @GetMapping("/workspaces")
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L60 — @GetMapping("/workspaces/{workspaceId}")
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L74 — @GetMapping("/workspaces/{workspaceId}/reviewers")
@@ -26,7 +26,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L195 — @GetMapping("/workspaces/{workspaceId}/consensus-history")
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L209 — @GetMapping("/workspaces/{workspaceId}/readiness")
 - src/main/java/com/hyrrapp/modules/recruitment/calibration/controller/HiringCalibrationController.java:L219 — @PostMapping("/workspaces/{workspaceId}/official-decision")
-- src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L24 — @RequestMapping({"/api/v1/salary-transparency", "/api/candidate/salary-transparency", "/api/v1/candidate/salary-transparency"})
+- src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L24 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L31 — @GetMapping("/job/{jobId}")
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L39 — @GetMapping("/offer/{offerId}")
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L52 — @PostMapping("/compare")
@@ -35,7 +35,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L91 — @PostMapping("/saved-comparisons")
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L102 — @PutMapping("/saved-comparisons/{id}")
 - src/main/java/com/hyrrapp/modules/recruitment/compensation/controller/SalaryComparisonController.java:L114 — @DeleteMapping("/saved-comparisons/{id}")
-- src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L20 — @RequestMapping({"/api/v1/recruiter/consistency", "/api/v1/admin/recruitment/consistency"})
+- src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L20 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L31 — @GetMapping({"/health", "/status"})
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L42 — @GetMapping("/discrepancies")
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L53 — @PostMapping("/reconcile/sweep")
@@ -44,11 +44,11 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L94 — @PostMapping("/reconcile/interview/{interviewId}")
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L108 — @PostMapping("/compensate/interview/{interviewId}")
 - src/main/java/com/hyrrapp/modules/recruitment/consistency/controller/RecruitmentConsistencyOperationsController.java:L123 — @PostMapping("/compensate/offer/{offerId}")
-- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java:L18 — @RequestMapping({"/api/candidate/communications", "/api/v1/candidate/communications"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java:L18 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java:L25 — @GetMapping("/my")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java:L33 — @PostMapping("/{communicationId}/read")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateCommunicationController.java:L42 — @PostMapping("/{communicationId}/reply")
-- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L23 — @RequestMapping({"/api/candidate/offers", "/api/v1/candidate/offers"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L23 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L31 — @GetMapping
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L42 — @GetMapping("/{id}")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L51 — @PostMapping("/{id}/viewed")
@@ -56,11 +56,11 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L73 — @PostMapping("/{id}/counterproposal")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L83 — @PostMapping("/{id}/accept")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidateOfferController.java:L93 — @PostMapping("/{id}/decline")
-- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java:L18 — @RequestMapping({"/api/candidate/pre-hire", "/api/v1/candidate/pre-hire"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java:L18 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java:L25 — @GetMapping("/my-workflow")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java:L32 — @PostMapping("/cases/{caseId}/submit-evidence")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/CandidatePreHireController.java:L41 — @GetMapping("/cases/{caseId}/evidence")
-- src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L35 — @RequestMapping({"/api/recruitment/decisions", "/api/v1/recruitment/decisions"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L35 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L83 — @GetMapping("/eligibility")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L95 — @PostMapping("/draft")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L107 — @PostMapping
@@ -75,7 +75,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L227 — @GetMapping("/applications/{applicationId}")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L239 — @GetMapping("/offer-eligibility/{applicationId}")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/HiringCollaborationController.java:L251 — @GetMapping
-- src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L35 — @RequestMapping({"/api/recruitment/offers", "/api/v1/recruitment/offers"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L35 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L82 — @PostMapping("/validate")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L93 — @PostMapping("/draft")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L104 — @PostMapping
@@ -91,7 +91,7 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L235 — @GetMapping("/pending")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L248 — @GetMapping("/{id}/delivery-eligibility")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/JobOfferController.java:L260 — @GetMapping
-- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L29 — @RequestMapping({"/api/recruitment/communications", "/api/v1/recruitment/communications", "/api/recruiter/communications"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L29 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L77 — @PostMapping("/send")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L88 — @GetMapping("/application/{applicationId}")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L98 — @GetMapping("/candidate/{candidateId}")
@@ -101,4 +101,4 @@ Unique operations and contracts are not normalized.
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L139 — @GetMapping("/templates")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L148 — @PostMapping("/templates/preview")
 - src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterCommunicationController.java:L161 — @GetMapping
-- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterOfferDeliveryController.java:L28 — @RequestMapping({"/api/recruitment/offers", "/api/v1/recruitment/offers"})
+- src/main/java/com/hyrrapp/modules/recruitment/controller/RecruiterOfferDeliveryController.java:L28 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})

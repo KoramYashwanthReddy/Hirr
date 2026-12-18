@@ -1,8 +1,8 @@
-﻿# cache frontend/backend evidence
+# cache frontend/backend evidence
 
 Mapping declarations:
 
-- src/main/java/com/hyrrapp/modules/cache/distributed/controller/SuperAdminDistributedCacheController.java:L22 — @RequestMapping({"/api/v1/admin/cache/distributed", "/api/super-admin/cache/distributed"})
+- src/main/java/com/hyrrapp/modules/cache/distributed/controller/SuperAdminDistributedCacheController.java:L22 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/cache/distributed/controller/SuperAdminDistributedCacheController.java:L32 — @GetMapping("/metrics")
 - src/main/java/com/hyrrapp/modules/cache/distributed/controller/SuperAdminDistributedCacheController.java:L37 — @GetMapping("/policies")
 - src/main/java/com/hyrrapp/modules/cache/distributed/controller/SuperAdminDistributedCacheController.java:L42 — @PostMapping("/evict")

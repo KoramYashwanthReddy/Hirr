@@ -22,8 +22,12 @@ public class DevelopmentTwoFactorChallengeStore implements TwoFactorChallengeSto
     private final RedisKeyService redisKeyService;
     private final Map<String, StoredChallenge> challenges = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Value("${hyrrapp.auth.authenticator-storage-enabled:false}")
+    private boolean authenticatorStorage;
+
     @jakarta.annotation.PostConstruct
     void logDevelopmentStore() {
+        if (authenticatorStorage) throw new IllegalStateException("Authenticator storage requires Redis challenges.");
         log.info("Redis is disabled; using process-local 2FA challenges for development only.");
     }
 
@@ -45,6 +49,14 @@ public class DevelopmentTwoFactorChallengeStore implements TwoFactorChallengeSto
         }
         return Optional.of(new TwoFactorChallengeStore.Challenge(
                 challenge.userId(), challenge.credentialVersion()));
+    }
+
+    @Override
+    public synchronized Optional<TwoFactorChallengeStore.Challenge> consume(String tempToken) {
+        String key = key(tempToken);
+        StoredChallenge challenge = challenges.remove(key);
+        if (challenge == null || Instant.now().isAfter(challenge.expiresAt())) return Optional.empty();
+        return Optional.of(new TwoFactorChallengeStore.Challenge(challenge.userId(), challenge.credentialVersion()));
     }
 
     @Override

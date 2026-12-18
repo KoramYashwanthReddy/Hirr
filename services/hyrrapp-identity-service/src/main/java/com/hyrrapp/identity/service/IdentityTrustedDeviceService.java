@@ -25,6 +25,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class IdentityTrustedDeviceService {
+    @org.springframework.beans.factory.annotation.Autowired private com.hyrrapp.mfa.MfaPolicy mfaPolicy;
     static final String COOKIE_NAME = "HYRR_TRUSTED_DEVICE";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final IdentityTrustedDeviceRepository deviceRepository;
@@ -54,7 +55,7 @@ public class IdentityTrustedDeviceService {
             device.setRevokedAt(Instant.now());
             deviceRepository.save(device);
         });
-        if (!"TRUST".equals(choice)) {
+        if (!"TRUST".equals(choice) || (mfaPolicy != null && !mfaPolicy.allowTrust(userId, user.getRole()))) {
             clearCookie(response);
             return Map.of("trusted", false, "trustChoice", "DONT_TRUST",
                     "message", "This device will require two-factor verification at sign-in.");

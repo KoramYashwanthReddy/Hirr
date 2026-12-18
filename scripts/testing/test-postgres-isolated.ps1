@@ -29,7 +29,7 @@ try {
     } while ((Get-Date) -lt $deadline)
     if ($LASTEXITCODE -ne 0) { throw 'Disposable PostgreSQL did not become ready.' }
 
-    & "$PSScriptRoot\..\mvnw.cmd" test "-Dtest=$Tests" '-Dpostgres.test.required=true' `
+    & "$PSScriptRoot\..\..\mvnw.cmd" test "-Dtest=$Tests" '-Dpostgres.test.required=true' `
         "-Dtest.postgres.url=jdbc:postgresql://127.0.0.1:$publishedPort/$databaseName" `
         "-Dtest.postgres.user=$databaseUser" "-Dtest.postgres.password=$databasePassword"
     if ($LASTEXITCODE -ne 0) { throw "Maven tests failed with exit code $LASTEXITCODE." }

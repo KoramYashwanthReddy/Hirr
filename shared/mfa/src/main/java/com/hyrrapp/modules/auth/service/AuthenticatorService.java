@@ -12,6 +12,8 @@ public interface AuthenticatorService {
     void revoke(long userId, String credentialRef, String currentPassword);
     List<String> regenerateRecoveryCodes(long userId, String currentPassword);
     boolean consumeRecoveryCode(long userId, String code);
+    /** Administrator-approved recovery: revoke all factors/devices/sessions and require re-enrollment. */
+    void recoverLostFactor(long userId, String approvalId);
 
     record TotpEnrollment(String credentialRef, String secret, String provisioningUri) { }
     record AuthenticatorSummary(String credentialRef, String factorType, String displayName, String status,

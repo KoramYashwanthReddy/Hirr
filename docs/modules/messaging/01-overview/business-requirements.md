@@ -1,8 +1,8 @@
-﻿# Business requirement evidence: messaging
+# Business requirement evidence: messaging
 
 No authoritative product requirements were verified. Controller mappings below are implementation evidence, not business intent.
 
-- src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L32 — @RequestMapping({"/api/v1/admin/messaging", "/api/super-admin/messaging"})
+- src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L32 — @RequestMapping({"[api-route-redacted]", "[api-route-redacted]"})
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L45 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L53 — @GetMapping("/dlq")
 - src/main/java/com/hyrrapp/modules/messaging/reliability/controller/SuperAdminMessagingReliabilityController.java:L65 — @GetMapping("/dlq/{id}")

@@ -73,29 +73,75 @@ export function initTwoFactorForm(onBackCallback) {
         }
     }
 
+    let hasKey = false;
+    const activeCode = document.getElementById('active-totp-code');
+    const keyButton = document.getElementById('btn-key-enroll');
+
+    async function proof(action) {
+        const recovery = document.getElementById('replacement-code');
+        if (recovery.value && ['register', 'totp'].includes(action)) {
+            const recoveryCode = recovery.value.trim();
+            recovery.value = '';
+            return { recoveryCode };
+        }
+        if (!hasKey) {
+            const code = activeCode.value;
+            activeCode.value = '';
+            return { code };
+        }
+        const { data } = await settingsApi.stepOptions(action);
+        const key = await navigator.credentials.get({
+            publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(data.publicKey)
+        });
+        if (!key) throw new Error('Verification cancelled.');
+        return { id: data.id, credential: key.toJSON() };
+    }
+
+    keyButton?.addEventListener('click', async () => {
+        if (!authenticatorPassword.value) return setMessage('Enter your current password.', 'error');
+        if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON)
+            return setMessage('Use a browser with passkey support over HTTPS.', 'error');
+        keyButton.disabled = true;
+        try {
+            const { data } = await settingsApi.passkeyOptions(authenticatorPassword.value, await proof('register'));
+            const key = await navigator.credentials.create({
+                publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(data.publicKey)
+            });
+            if (!key) throw new Error('Registration cancelled.');
+            await settingsApi.registerKey({ id: data.id, credential: key.toJSON() });
+            setMessage('Passkey added. Sign in again.', 'success');
+        } catch (error) { setMessage(error.message || 'Could not register passkey.', 'error'); }
+        finally { keyButton.disabled = false; authenticatorPassword.value = ''; }
+    });
+
     async function loadAuthenticators() {
         if (!authenticatorList) return;
         authenticatorList.replaceChildren();
         try {
             const response = await settingsApi.getAuthenticators();
             const items = response?.data || [];
+            const active = items.filter(item => item.status === 'ACTIVE');
+            hasKey = active.some(item => item.factorType === 'WEBAUTHN');
+            document.getElementById('active-totp-label').hidden = hasKey || !active.length;
             for (const item of items) {
                 const row = document.createElement('div');
                 const label = document.createElement('span');
-                label.textContent = `${item.displayName || item.factorType} · ${item.status}`;
+                label.textContent = `${item.displayName || item.factorType} · ${item.status} · ${item.credentialRef.slice(0, 8)}`;
                 row.append(label);
                 if (item.status === 'ACTIVE') {
                     const revoke = document.createElement('button');
                     revoke.type = 'button';
                     revoke.textContent = 'Remove';
                     revoke.addEventListener('click', async () => {
-                        const password = window.prompt('Confirm your current password to remove this authenticator.');
-                        if (!password) return;
+                        const password = authenticatorPassword.value;
+                        if (!password) return setMessage('Enter your current password.', 'error');
+                        revoke.disabled = true;
                         try {
-                            await settingsApi.revokeAuthenticator(item.credentialRef, password);
+                            await settingsApi.revokeAuthenticator(item.credentialRef, password, await proof('remove:' + item.credentialRef));
                             await loadAuthenticators();
                             setMessage('Authenticator removed. Review your remaining sign-in and recovery methods.', 'success');
                         } catch (error) { setMessage(error?.message || 'Could not remove authenticator.', 'error'); }
+                        finally { revoke.disabled = false; authenticatorPassword.value = ''; }
                     });
                     row.append(' ', revoke);
                 }
@@ -111,7 +157,7 @@ export function initTwoFactorForm(onBackCallback) {
         if (!password) return setMessage('Enter your current password to add an authenticator.', 'error');
         totpEnrollButton.disabled = true;
         try {
-            const response = await settingsApi.beginTotpEnrollment(password);
+            const response = await settingsApi.beginTotpEnrollment(password, await proof('totp'));
             const enrollment = response?.data;
             if (!enrollment?.secret) throw new Error(response?.message || 'Enrollment could not be started.');
             totpSecret.textContent = enrollment.secret;
@@ -145,7 +191,7 @@ export function initTwoFactorForm(onBackCallback) {
         if (!password) return setMessage('Enter your current password to generate recovery codes.', 'error');
         recoveryButton.disabled = true;
         try {
-            const response = await settingsApi.regenerateRecoveryCodes(password);
+            const response = await settingsApi.regenerateRecoveryCodes(password, await proof('codes'));
             const codes = response?.data;
             if (!Array.isArray(codes) || !codes.length) throw new Error(response?.message || 'Recovery codes were not generated.');
             recoveryOutput.textContent = codes.join('\n');

@@ -153,7 +153,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/slo/controller/SloReliabilityController.java`
-  - Endpoints: /api/v1/support/slo/api/v1/support/slo, /api/v1/support/slo/catalog, /api/v1/support/slo/summary, /api/v1/support/slo/slis, /api/v1/support/slo/slis/{sliId}, /api/v1/support/slo/slos, /api/v1/support/slo/slos/{sloId}, /api/v1/support/slo/slos/{sloId}/approve, /api/v1/support/slo/evaluations, /api/v1/support/slo/evaluations/evaluate, /api/v1/support/slo/alert-rules, /api/v1/support/slo/alerts, /api/v1/support/slo/alerts/{alertId}, /api/v1/support/slo/alerts/{alertId}/acknowledge, /api/v1/support/slo/alerts/{alertId}/resolve, /api/v1/support/slo/audit-ledger
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getSummary, listSlis, getSliById, createSli, listSlos, getSloById, createSlo, approveSlo, listEvaluations, evaluateSlo, listAlertRules, listAlerts, getAlertById, acknowledgeAlert, resolveAlert, getAuditLedger
 - `src/main/java/com/hyrrapp/common/slo/dto/CreateSloRequest.java`
 - `src/main/java/com/hyrrapp/common/slo/entity/SliDefinitionEntity.java`

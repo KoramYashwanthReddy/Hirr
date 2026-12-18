@@ -109,7 +109,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/modules/support/analytics/performance/controller/SupportPerformanceAnalyticsController.java`
-  - Endpoints: /api/v1/support/analytics/api/v1/support/analytics, /api/v1/support/analytics/agents/performance, /api/v1/support/analytics/agents/{agentId}, /api/v1/support/analytics/teams/performance, /api/v1/support/analytics/teams/{teamId}, /api/v1/support/analytics/queues/performance, /api/v1/support/analytics/queues/{queueId}, /api/v1/support/analytics/departments/performance, /api/v1/support/analytics/departments/{departmentId}, /api/v1/support/analytics/performance/comparison, /api/v1/support/analytics/performance/metric-definitions
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getAgentPerformance, getAgentDetail, getTeamPerformance, getTeamDetail, getQueuePerformance, getQueueDetail, getDepartmentPerformance, getDepartmentDetail, comparePerformance, getPerformanceMetricDefinitions
 - `src/main/java/com/hyrrapp/modules/support/analytics/performance/dto/AgentDetailPerformanceDto.java`
 - `src/main/java/com/hyrrapp/modules/support/analytics/performance/dto/AgentPerformanceDto.java`

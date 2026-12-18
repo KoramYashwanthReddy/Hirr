@@ -12,7 +12,7 @@ Module 49 (`com.hyrrapp.common.iam.compliance`) provides centralized compliance 
 - `iam_compliance_assessments`: Idempotent effectiveness assessments failing closed to `GAP_OPEN` / `UNVERIFIED` when evidence is missing/outdated/tampered or `IAM-R1`..`IAM-R6` recovery blockers remain open.
 - `iam_compliance_audit_history`: Append-only audit trail protected by `trg_iam_compliance_history_immutable` (`42501`).
 
-## API Endpoints (`/api/v1/iam/compliance`)
+## API Endpoints (`[api-route-redacted]`)
 
 - `GET /dashboard`, `GET /policies`, `POST /policies`, `POST /policies/{id}/approve`
 - `GET /controls`, `POST /controls`, `GET /controls/{id}/export`, `GET /controls/{id}/history`

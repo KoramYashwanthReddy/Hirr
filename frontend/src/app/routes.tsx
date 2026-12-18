@@ -24,6 +24,7 @@ import {
   ForgotPasswordPage,
   ResetPasswordPage,
   TwoFactorPage,
+  AuthenticatorManagementPanel,
   DeviceTrustPage,
   OAuthCallbackPage,
   InvitationAcceptancePage,
@@ -292,6 +293,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route path="/auth/reset-password/index.html" element={<ResetPasswordPage />} />
 
       {/* Two-Factor Authentication routes */}
+      <Route path="/auth/authenticators" element={<main className="mx-auto max-w-xl p-6"><AuthenticatorManagementPanel /></main>} />
       <Route path="/2fa" element={<TwoFactorPage />} />
       <Route path="/2fa/" element={<TwoFactorPage />} />
       <Route path="/2fa.html" element={<TwoFactorPage />} />

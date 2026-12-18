@@ -124,7 +124,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/contract/controller/SupportContractGovernanceController.java`
-  - Endpoints: /api/v1/support/contract-governance/api/v1/support/contract-governance, /api/v1/support/contract-governance/catalog, /api/v1/support/contract-governance/dashboard/summary, /api/v1/support/contract-governance/api-contracts, /api/v1/support/contract-governance/api-contracts/{contractId}, /api/v1/support/contract-governance/event-contracts, /api/v1/support/contract-governance/event-contracts/{contractId}, /api/v1/support/contract-governance/verifications, /api/v1/support/contract-governance/verifications/trigger, /api/v1/support/contract-governance/baselines, /api/v1/support/contract-governance/baselines/{baselineId}/approve, /api/v1/support/contract-governance/compatibility/analyze
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllApiContracts, getApiContract, registerApiContract, getAllEventContracts, getEventContract, registerEventContract, getAllVerifications, triggerVerification, getAllBaselines, approveBaseline, analyzeCompatibility
 - `src/main/java/com/hyrrapp/common/contract/dto/ApiContractDto.java`
 - `src/main/java/com/hyrrapp/common/contract/dto/ApproveBaselineRequest.java`

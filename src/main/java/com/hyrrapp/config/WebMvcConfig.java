@@ -114,6 +114,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/device-trust/", "/dist/index.html");
         addRoute(registry, "/device-trust.html", "/dist/index.html");
 
+        addRoute(registry, "/auth/authenticators", "/dist/index.html");
         addRoute(registry, "/auth/2fa", "/dist/index.html");
         addRoute(registry, "/auth/2fa/", "/dist/index.html");
         addRoute(registry, "/auth/2fa.html", "/dist/index.html");

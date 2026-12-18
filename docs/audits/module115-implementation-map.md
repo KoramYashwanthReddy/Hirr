@@ -112,7 +112,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/release/controller/SupportReleaseGovernanceController.java`
-  - Endpoints: /api/v1/support/release-governance/api/v1/support/release-governance, /api/v1/support/release-governance/catalog, /api/v1/support/release-governance/dashboard/summary, /api/v1/support/release-governance/releases, /api/v1/support/release-governance/releases/{releaseId}, /api/v1/support/release-governance/releases/{releaseId}/evaluate-readiness, /api/v1/support/release-governance/releases/{releaseId}/approve, /api/v1/support/release-governance/releases/{releaseId}/deploy, /api/v1/support/release-governance/releases/{releaseId}/deployments, /api/v1/support/release-governance/releases/{releaseId}/assess-rollback, /api/v1/support/release-governance/releases/{releaseId}/rollback, /api/v1/support/release-governance/releases/{releaseId}/rollbacks, /api/v1/support/release-governance/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllReleases, getRelease, createRelease, evaluateReadiness, approveRelease, executeDeployment, getDeployments, assessRollbackEligibility, executeRollback, getRollbacks, getAuditEvents
 - `src/main/java/com/hyrrapp/common/release/entity/SupportReleaseAuditEventEntity.java`
   - Methods: prePersist

@@ -43,7 +43,7 @@ The reusable `scripts/audit/verify_jobs_drop_migration.py --postgres-bin <bin>`
 check starts and stops an isolated PostgreSQL cluster on a random loopback port.
 It verifies removal, retained columns/rows, repeat safety, and rollback for an
 unexpected FK. It never connects to the developer's host database and is not a
-full historical Flyway replay. See `verification_checklist.md` for test results
+full historical Flyway replay. See `docs/quality/verification-checklist.md` for test results
 and the explicit retained-table inventory.
 
 ## Service applications

@@ -1,8 +1,8 @@
-﻿# Functional entry-point evidence: fraudring
+# Functional entry-point evidence: fraudring
 
 Unique operations and contracts are not normalized.
 
-- src/main/java/com/hyrrapp/modules/fraudring/controller/FraudRingController.java:L22 — @RequestMapping("/api/v1/admin/referral-fraud-rings")
+- src/main/java/com/hyrrapp/modules/fraudring/controller/FraudRingController.java:L22 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/fraudring/controller/FraudRingController.java:L33 — @PostMapping("/analyze")
 - src/main/java/com/hyrrapp/modules/fraudring/controller/FraudRingController.java:L48 — @GetMapping("/clusters")
 - src/main/java/com/hyrrapp/modules/fraudring/controller/FraudRingController.java:L62 — @GetMapping("/clusters/{id}")

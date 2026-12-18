@@ -1,0 +1,11 @@
+{
+  "files.exclude": {
+    ".m2": true,
+    ".m2-audit": true,
+    "**/target": true,
+    "frontend/dist": true,
+    "frontend/node_modules": true,
+    "frontend/*.tsbuildinfo": true
+  },
+  "explorer.fileNesting.enabled": false
+}

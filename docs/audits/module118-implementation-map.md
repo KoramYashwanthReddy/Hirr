@@ -153,7 +153,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/acceptance/controller/SupportAcceptanceTestingController.java`
-  - Endpoints: /api/v1/support/acceptance-testing/api/v1/support/acceptance-testing, /api/v1/support/acceptance-testing/catalog, /api/v1/support/acceptance-testing/dashboard/summary, /api/v1/support/acceptance-testing/campaigns, /api/v1/support/acceptance-testing/campaigns/{campaignId}, /api/v1/support/acceptance-testing/campaigns/{campaignId}/executions, /api/v1/support/acceptance-testing/defects, /api/v1/support/acceptance-testing/campaigns/trigger, /api/v1/support/acceptance-testing/dimensions/scorecards, /api/v1/support/acceptance-testing/benchmark/run, /api/v1/support/acceptance-testing/audit-events
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getDashboardSummary, getAllCampaigns, getCampaign, getCampaignExecutions, getAllDefects, triggerCampaign, getDimensionScorecards, runBenchmark, getAuditEvents
 - `src/main/java/com/hyrrapp/common/acceptance/entity/SupportAcceptanceAuditEntity.java`
 - `src/main/java/com/hyrrapp/common/acceptance/entity/SupportAcceptanceCampaignEntity.java`

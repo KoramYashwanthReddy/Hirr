@@ -1,8 +1,8 @@
-﻿# dashboard mapping source index
+# dashboard mapping source index
 
 Mapping source lines 12, not unique endpoint count.
 
-- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("/api/dashboard")
+- src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L28 — @RequestMapping("[api-route-redacted]")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L34 — @GetMapping
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L41 — @GetMapping("/summary")
 - src/main/java/com/hyrrapp/modules/dashboard/controller/DashboardController.java:L48 — @GetMapping("/applications")

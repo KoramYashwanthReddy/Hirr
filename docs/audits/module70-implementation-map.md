@@ -76,13 +76,13 @@
 - `src/main/java/com/hyrrapp/modules/support/authorization/security/SupportSecurityEvaluator.java`
   - Methods: hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, hasPermission, resolveUserCompanyScope, canAccessTicket, canModifyTicket, canCloseTicket, canAssignTicket, canReadInternalNotes, canCreateInternalNote, canReadAttachments, canReadEmailDeliveries, canRetryEmailDelivery, canAccessChatSession, canAcceptChatSession, canConvertChatToTicket, canViewIdentityResolution, canManageIdentityLinks, canViewDeliveryTracking, canManageDeliveryRecovery, canViewSlaPolicies, canManageSlaPolicies
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/BillingConsolidatedAuditController.java`
-  - Endpoints: /api/v1/support/billing/audits/api/v1/support/billing/audits, /api/v1/support/billing/audits, /api/v1/support/billing/audits/cases/{caseId}, /api/v1/support/billing/audits/verifications/{verificationId}
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: searchAuditEvents, getAuditsByCaseId, getAuditsByVerificationId
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/BillingReportingController.java`
-  - Endpoints: /api/v1/support/billing/reports/api/v1/support/billing/reports, /api/v1/support/billing/reports/operational-summary, /api/v1/support/billing/reports/resolution-performance, /api/v1/support/billing/reports/financial-outcomes, /api/v1/support/billing/reports/financial-amounts, /api/v1/support/billing/reports/export
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getOperationalCaseSummary, getResolutionPerformance, getFinancialCaseOutcomes, getFinancialAmountSummaries, exportReport
 - `src/main/java/com/hyrrapp/modules/support/billing/controller/BillingResolutionVerificationController.java`
-  - Endpoints: /api/v1/support/billing/api/v1/support/billing, /api/v1/support/billing/cases/{caseId}/resolutions/submit, /api/v1/support/billing/cases/{caseId}/resolutions/{verificationId}/verify, /api/v1/support/billing/cases/{caseId}/resolutions/{verificationId}/reverify, /api/v1/support/billing/cases/{caseId}/reopen-after-verification, /api/v1/support/billing/cases/{caseId}/verification, /api/v1/support/billing/verifications/{id}, /api/v1/support/billing/verifications
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: submitResolution, verifyResolution, requestReverification, reopenCaseAfterFailedVerification, getVerificationByCaseId, getVerificationById, searchVerifications
 - `src/main/java/com/hyrrapp/modules/support/billing/dto/ApprovePlanChangeRequest.java`
 - `src/main/java/com/hyrrapp/modules/support/billing/dto/AssignBillingCaseRequest.java`

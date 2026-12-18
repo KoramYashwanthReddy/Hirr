@@ -169,7 +169,7 @@
 
 ## Verified Backend Code & Endpoints
 - `src/main/java/com/hyrrapp/common/secrets/controller/SecretsManagementController.java`
-  - Endpoints: /api/v1/support/secrets-management/api/v1/support/secrets-management, /api/v1/support/secrets-management/catalog, /api/v1/support/secrets-management/summary, /api/v1/support/secrets-management/secrets, /api/v1/support/secrets-management/secrets/{secretKey}/versions, /api/v1/support/secrets-management/rotate, /api/v1/support/secrets-management/retire, /api/v1/support/secrets-management/validate-config, /api/v1/support/secrets-management/audit-ledger
+  - Endpoints: [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted], [api-route-redacted]
   - Methods: getCatalog, getSummary, getSecrets, getSecretVersions, rotateCredential, retireSecretVersion, validateConfiguration, getAuditLedger
 - `src/main/java/com/hyrrapp/common/secrets/dto/ProductionConfigValidationResultDto.java`
 - `src/main/java/com/hyrrapp/common/secrets/dto/RetireSecretVersionRequest.java`

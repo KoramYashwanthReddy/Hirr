@@ -4,7 +4,7 @@ Date: 2026-12-05. This review covers the checked-out enterprise audit service, i
 
 ## Implemented in this pass
 
-- Restricted `/api/v1/audit/**` reads and integrity verification to platform audit, security, compliance, and administration roles; audit mutations require administration, security, or compliance roles. The public `/api/v1/audit/catalog` route remains public.
+- Restricted `[api-route-redacted]` reads and integrity verification to platform audit, security, compliance, and administration roles; audit mutations require administration, security, or compliance roles. The public `[api-route-redacted]` route remains public.
 - Reused `app_audit_platform_events` and its chain partition service. Event metadata serialization now fails explicitly instead of silently recording `{}`. Missing event correlation IDs use the request correlation context. Full-chain verification checks genesis presence and the partition's stored tail, detecting missing head or tail records.
 - Added Flyway migration `V1_46__protect_audit_platform_events_append_only.sql` and updated the compatibility baseline with a PostgreSQL trigger rejecting event UPDATE and DELETE. No retention period was introduced.
 - Replaced Audit Admin dashboard sample rows, sample chain state, simulated successful verification, and simulated signed export with backend audit events, summary, integrity verification, error display, pagination, and an explicitly unsigned export of the loaded page.

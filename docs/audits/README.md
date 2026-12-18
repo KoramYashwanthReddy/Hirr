@@ -1,5 +1,7 @@
 # Audit register
 
+See the [enterprise readiness audit](enterprise-readiness-audit.md) for remediation evidence and remaining blockers.
+
 Audit date: 2026-11-16 (client local date). Scope: checked-out repository source, build/configuration, SQL artifacts, frontend routes/files, test inventories, and Git status. `.env` values were not read.
 
 ## Findings
@@ -30,7 +32,7 @@ See [security](security.md), [data and migrations](data-and-migrations.md), and 
 
 ## Enterprise IAM audit
 
-The repository-wide identity, roles, permissions, authorization, tenant isolation, entitlement, frontend workspace, service, verification, and roadmap assessment is in [enterprise-iam/README.md](enterprise-iam/README.md). The portable single-file handoff is [enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md](enterprise-iam/HIAM-ENTERPRISE-IAM-AUDIT.md). It is a static discovery audit dated 2026-12-01 and must not be read as production certification or as evidence that proposed IAM components already exist.
+The repository-wide identity, roles, permissions, authorization, tenant isolation, entitlement, frontend workspace, service, verification, and roadmap assessment was previously referenced at `enterprise-iam/README.md` (`HIAM-ENTERPRISE-IAM-AUDIT.md`, dated 2026-12-01; those files are not present in the current checkout). See the [2026-12-04 production readiness report](enterprise-production-readiness-2026-12-04.md) and the Module 58–70 IAM integration reviews below for the preserved IAM audit evidence in this repository.
 
 ## Enterprise production readiness and delivery plan
 
